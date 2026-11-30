@@ -153,14 +153,16 @@ export default class TransactionsPage extends BasePage {
     }
     const block = 'Long note text for limit check. '
     const text = block.repeat(Math.ceil(1100 / block.length)).slice(0, 1100).trim()
-    await this.tap(input)
-    await input.setValue(text)
+    // The selector matches the placeholder, which changes once text is typed; keep the element itself.
+    const field = await input.getElement()
+    await field.click()
+    await field.setValue(text)
     await browser.pause(800)
-    const typed = String(await input.getAttribute('value').catch(() => '') || '')
+    const typed = String(await field.getAttribute('value').catch(() => '') || '')
     console.log(`[Transactions] personal note accepted ${typed.length} of ${text.length} characters (iOS)`)
     if (typed.length < 1000) throw new Error(`TC3334: the personal note stopped at ${typed.length} characters; it should accept 1000+`)
     // Leave nothing behind: clear the field before going back.
-    await input.clearValue().catch(() => {})
+    await field.clearValue().catch(() => {})
     await browser.hideKeyboard().catch(() => {})
     const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Transactions", "Home", "Back"}')
     if (await back.isExisting().catch(() => false)) await this.tap(back).catch(() => {})
