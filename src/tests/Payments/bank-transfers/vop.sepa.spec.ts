@@ -4,15 +4,16 @@ import BankTransferSepaIndividualPage from '../../../pages/BankTransferSepaIndiv
 import VopPage from '../../../pages/VopPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('VOP - SEPA (Android)', function () {
+describe('VOP - SEPA', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()
 
   before(async function () {
-    if (!browser.isAndroid) return this.skip()
+    if (!(browser.isAndroid || browser.isIOS)) return this.skip()
     await loginPage.loginFlow(AUTH)
-    await BankTransferSepaIndividualPage.openSepaToReviewPaymentAndroid(11)
+    if (browser.isIOS) await BankTransferSepaIndividualPage.openSepaToReview(11)
+    else await BankTransferSepaIndividualPage.openSepaToReviewPaymentAndroid(11)
   })
 
   it('VOP-1.1 VOP sheet is displayed after Review Payment', async function () {
