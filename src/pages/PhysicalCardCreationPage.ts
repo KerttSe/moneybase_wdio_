@@ -1721,6 +1721,95 @@ class PhysicalCardCreationPage extends BasePage {
     if (await leftPin.isDisplayed().catch(() => false)) throw new Error('TC3230: a mismatched PIN must not move past the PIN step')
   }
 
+  /* ---------- order-form rules on iOS (stops before the OTP; never calls cleanup, so no card is blocked) ---------- */
+
+  private readonly createPinTitleIOS = '-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Create your card PIN"'
+  private readonly confirmPinTitleIOS = '-ios predicate string:type == "XCUIElementTypeStaticText" AND label CONTAINS[c] "confirm" AND label CONTAINS[c] "PIN"'
+
+  private async setFieldIOS(field: ChainablePromiseElement, value: string) {
+    await this.tap(field)
+    await field.clearValue().catch(() => {})
+    if (value) await field.setValue(value)
+    await browser.hideKeyboard().catch(() => {})
+    await browser.pause(600)
+  }
+
+  /** Taps Next on Card Delivery and reports whether Create card PIN opened. */
+  private async nextOpensCreatePinIOS() {
+    await this.tap(this.confirmAddressBtnIOS).catch(() => {})
+    return $(this.createPinTitleIOS).waitForExist({ timeout: 6000 }).then(() => true).catch(() => false)
+  }
+
+  /** Opens Add New Card, picks the physical card and confirms the default design, stopping on Card Delivery. */
+  public async openPhysicalCardDeliveryFormIOS() {
+    await this.openCardsTabIOS()
+    await this.startAddNewCardIOS()
+    await this.choosePhysicalCardTypeIOS()
+    await this.confirmDefaultDesignIOS()
+    await this.addressLine1IOS.waitForExist({ timeout: 20000, timeoutMsg: 'Card Delivery address form did not open (iOS)' })
+  }
+
+  /**
+   * TC3223 on iOS: Next stays on Card Delivery while Line 1 or City is empty and opens Create card PIN with
+   * Line 2 empty. (iOS reports the Next button as disabled even when it works, so the screen it opens is checked.)
+   */
+  public async verifyDeliveryRequiredFieldsIOS() {
+    await this.setFieldIOS(this.addressLine1IOS, '')
+    await this.setFieldIOS(this.cityIOS, 'Valletta')
+    await this.setFieldIOS(this.postCodeIOS, 'VLT 1010')
+    if (await this.nextOpensCreatePinIOS()) throw new Error('TC3223: Next should not leave Card Delivery with Address Line 1 empty')
+    await this.setFieldIOS(this.addressLine1IOS, 'Triq it-Torri 12')
+    await this.setFieldIOS(this.cityIOS, '')
+    if (await this.nextOpensCreatePinIOS()) throw new Error('TC3223: Next should not leave Card Delivery with City empty')
+    await this.setFieldIOS(this.cityIOS, 'Valletta')
+    await this.setFieldIOS(this.addressLine2IOS, '')
+    if (!(await this.nextOpensCreatePinIOS())) throw new Error('TC3223: Next should open Create card PIN with Address Line 2 empty')
+  }
+
+  private async clearPinIOS() {
+    const field = $('~OTP_input_field')
+    await field.clearValue().catch(() => {})
+    if (String(await field.getAttribute('value').catch(() => '')).replace(/\D/g, '').length) {
+      await this.tap(this.otpEntryIOS).catch(() => {})
+      await browser.keys(Array(4).fill('\uE003')).catch(() => {})
+    }
+    await browser.pause(500)
+  }
+
+  /**
+   * TC3226 on iOS: PIN 0000 is refused and Create card PIN stays open. BrowserStack accepts the app's alert
+   * automatically, so the 1234/2580 "choice" warnings (TC3227, TC3229) cannot be asserted here.
+   */
+  public async verifyBlockedPinIOS() {
+    await $(this.createPinTitleIOS).waitForExist({ timeout: 15000, timeoutMsg: 'Create card PIN screen is not open (iOS)' })
+    await this.typeOtpIOS('0000')
+    await browser.pause(3000)
+    if (await $(this.confirmPinTitleIOS).isExisting().catch(() => false)) throw new Error('TC3226: PIN 0000 should be blocked, but Confirm card PIN opened')
+    await $(this.createPinTitleIOS).waitForExist({ timeout: 5000, timeoutMsg: 'TC3226: Create card PIN should stay open after 0000' })
+    await this.clearPinIOS()
+  }
+
+  /** TC3230 on iOS: a different confirmation PIN shows an inline error and goes no further (no OTP, no order). */
+  public async verifyConfirmPinMismatchIOS() {
+    await this.typeOtpIOS('4826')
+    await $(this.confirmPinTitleIOS).waitForExist({ timeout: 15000, timeoutMsg: 'TC3230: Confirm card PIN screen did not open after a valid PIN (iOS)' })
+    await this.typeOtpIOS('4827')
+    const mismatch = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "match" OR label CONTAINS[c] "do not" OR label CONTAINS[c] "incorrect" OR label CONTAINS[c] "try again")')
+    await mismatch.waitForExist({ timeout: 10000, timeoutMsg: 'TC3230: no inline mismatch error after a different confirmation PIN (iOS)' })
+    console.log(`[PhysicalCard] iOS confirm mismatch: "${await mismatch.getAttribute('label').catch(() => '')}"`)
+    const leftPin = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "verification code" OR label CONTAINS[c] "Order Summary" OR label CONTAINS[c] "successfully")')
+    if (await leftPin.isExisting().catch(() => false)) throw new Error('TC3230: a mismatched PIN must not move past the PIN step')
+  }
+
+  /** Leaves the order flow on iOS before any OTP (nav-bar back buttons until Add Card shows), so no card is created. */
+  public async abandonCardOrderIOS() {
+    for (let i = 0; i < 6 && !(await this.addNewCardBtnIOS.isDisplayed().catch(() => false)); i += 1) {
+      const back = $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]')
+      if (await back.isExisting().catch(() => false)) await this.tap(back).catch(() => {})
+      await browser.pause(1200)
+    }
+  }
+
   /** Leaves the order flow before any OTP, so no card is created. */
   public async abandonCardOrderAndroid() {
     for (let i = 0; i < 6 && !(await this.addNewCardBtnAndroid.isDisplayed().catch(() => false)); i += 1) {
