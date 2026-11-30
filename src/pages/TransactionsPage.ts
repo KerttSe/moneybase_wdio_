@@ -158,7 +158,14 @@ export default class TransactionsPage extends BasePage {
     await field.click()
     await field.setValue(text)
     await browser.pause(800)
-    const typed = String(await field.getAttribute('value').catch(() => '') || '')
+    // The SwiftUI field is re-rendered while typing, so the element's value can read back empty; read the typed
+    // text from the page source instead (the TextField whose value starts with the typed block).
+    let typed = String(await field.getAttribute('value').catch(() => '') || '')
+    if (!typed.startsWith(block.trim().slice(0, 10))) {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const m = src.match(/<XCUIElementType(?:TextField|TextView)[^>]* value="(Long note text[^"]*)"/)
+      typed = m ? m[1].replace(/&amp;/g, '&').replace(/&#10;/g, '\n') : typed
+    }
     console.log(`[Transactions] personal note accepted ${typed.length} of ${text.length} characters (iOS)`)
     if (typed.length < 1000) throw new Error(`TC3334: the personal note stopped at ${typed.length} characters; it should accept 1000+`)
     // Leave nothing behind: clear the field before going back.
