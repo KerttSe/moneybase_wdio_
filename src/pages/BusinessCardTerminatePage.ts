@@ -197,7 +197,9 @@ class BusinessCardTerminatePage extends BasePage {
   private get selfUserOptionIOS() {
     // The new build opens the user sheet over Manage Cards, whose list also shows card holders by name;
     // prefer the row inside the sheet (assignBusinessCardUserSelection_screen).
-    return $(`//*[@name="assignBusinessCardUserSelection_screen"]//XCUIElementTypeStaticText[@name="${BH_SELF_NAME}" or @label="${BH_SELF_NAME}"]/ancestor::XCUIElementTypeCell[1]`)
+    // The sheet's user cells are not always nested under the element named assignBusinessCardUserSelection_screen;
+    // match the user cell by its own name (assignBusinessCardUserSelection_button_select_<phone>) first.
+    return $(`(//XCUIElementTypeCell[starts-with(@name,"assignBusinessCardUserSelection_button_select")][.//XCUIElementTypeStaticText[@name="${BH_SELF_NAME}" or @label="${BH_SELF_NAME}"]] | //*[@name="assignBusinessCardUserSelection_screen"]//XCUIElementTypeStaticText[@name="${BH_SELF_NAME}" or @label="${BH_SELF_NAME}"]/ancestor::XCUIElementTypeCell[1])[1]`)
   }
 
   private get selfUserOptionLegacyIOS() {
