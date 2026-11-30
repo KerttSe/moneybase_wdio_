@@ -2554,6 +2554,69 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.confirmReviewBeneficiaryIOS()
   }
 
+  /* ---------- US / USD beneficiary on iOS (country picker sets US Dollar; address cells take focus on tap) ---------- */
+
+  async openAnotherPersonBeneficiaryIOS() {
+    await this.startAddBeneficiaryIOS()
+    await this.chooseAnotherPersonIOS()
+    await this.countryPickerIOS.waitForExist({ timeout: 15000, timeoutMsg: 'Add Beneficiary country screen did not open (iOS)' })
+  }
+
+  async selectUnitedStatesUsdIOS() {
+    await this.tap(this.countryPickerIOS)
+    await this.countrySearchInputIOS.waitForExist({ timeout: 15000 })
+    await this.countrySearchInputIOS.setValue('United States')
+    const us = $('-ios predicate string:type IN {"XCUIElementTypeStaticText","XCUIElementTypeCell","XCUIElementTypeButton"} AND (label BEGINSWITH "United States" OR name BEGINSWITH "United States")')
+    await us.waitForExist({ timeout: 15000, timeoutMsg: 'United States not listed in the country picker (iOS)' })
+    await this.tap(us)
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "United States of America"')
+      .waitForExist({ timeout: 10000, timeoutMsg: 'Bank Country did not change to United States of America (iOS)' })
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "US Dollar"')
+      .waitForExist({ timeout: 10000, timeoutMsg: 'Currency should switch to US Dollar for a US bank (iOS)' })
+    await this.tap(this.countryContinueBtnIOS)
+    await $('~addBeneficiary_textInput_account').waitForExist({ timeout: 15000, timeoutMsg: 'US beneficiary details screen did not open (iOS)' })
+  }
+
+  private async setUsdDetailIOS(id: string, value: string) {
+    const field = $(`~${id}`)
+    await field.waitForExist({ timeout: 10000, timeoutMsg: `${id} not found on the US beneficiary details (iOS)` })
+    await this.tap(field)
+    await field.clearValue().catch(() => {})
+    await field.setValue(value)
+  }
+
+  async fillUsdBeneficiaryDetailsIOS(params: { name: string; surname: string; account: string; bic: string; bankName: string }) {
+    await this.setUsdDetailIOS('addBeneficiary_textInput_name', params.name)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_surname', params.surname)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_account', params.account)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_bic', params.bic)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_bankName', params.bankName)
+    await browser.hideKeyboard().catch(() => {})
+    await this.tap(this.countryContinueBtnIOS)
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Address Line 1"')
+      .waitForExist({ timeout: 20000, timeoutMsg: 'US beneficiary address screen did not open after details (iOS)' })
+  }
+
+  /** The address rows show their label until tapped; the text field appears in the row once it has focus. */
+  private async setAddressRowIOS(label: string, value: string) {
+    const row = `//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@name="${label}"]]`
+    await this.tap($(`${row}//XCUIElementTypeStaticText[@name="${label}"]`))
+    await browser.pause(500)
+    const field = $(`(${row}//XCUIElementTypeTextField | ${row}/following-sibling::XCUIElementTypeCell[1]//XCUIElementTypeTextField)[1]`)
+    if (await field.isExisting().catch(() => false)) await field.setValue(value)
+    else await browser.keys(value.split(''))
+    await browser.pause(300)
+  }
+
+  async fillUsdBeneficiaryAddressIOS(address: { addressLine1: string; city: string; postCode: string }) {
+    await this.setAddressRowIOS('Address Line 1', address.addressLine1)
+    await this.setAddressRowIOS('City', address.city)
+    await this.setAddressRowIOS('Post Code', address.postCode)
+    await browser.hideKeyboard().catch(() => {})
+    const cont = $('(//XCUIElementTypeButton[@name="addBeneficiary_button_continue"] | //XCUIElementTypeStaticText[@label="Continue"])[1]')
+    await this.tap(cont)
+  }
+
   async confirmSmokeBeneficiaryIOS(params: {
     name: string
     surname: string

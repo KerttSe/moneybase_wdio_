@@ -4,6 +4,7 @@ import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import { AUTH } from '../../../data/credentials'
 import { getUSAccountNumberForTest } from '../../../data/usAccounts'
 import { generateUniqueSwiftBic } from '../../../helpers/bic.helper'
+import { stopAfterFailedStep } from '../../../helpers/sequentialSmoke.helper'
 
 function randomBeneficiaryDetails() {
   const firstNames = ['Alex', 'Danieltest', 'Mark', 'Nina', 'Sofiatest', 'Victor']
@@ -48,59 +49,80 @@ describe('Add Beneficiary - Another person (USD) - step by step', function () {
   }
 
   before(async function () {
-    if (!browser.isAndroid) this.skip()
+    if (!(browser.isAndroid || browser.isIOS)) this.skip()
     await loginPage.loginFlow(AUTH)
   })
 
-  it('AB-USD-1.1 Open Pay tab', async function () {
-    await addBeneficiaryPage.openPayTabForBeneficiaryAndroid()
-  })
+  if (browser.isIOS) {
+    const step = stopAfterFailedStep()
+    it('AB-USD-1.1 Open Add Beneficiary and choose Another person (iOS)', step(async function () {
+      await addBeneficiaryPage.openAnotherPersonBeneficiaryIOS()
+    }))
+    it('AB-USD-1.2 Select United States; currency switches to US Dollar (iOS)', step(async function () {
+      await addBeneficiaryPage.selectUnitedStatesUsdIOS()
+    }))
+    it('AB-USD-1.3 Enter name, account number, BIC/SWIFT and bank name, then continue (iOS)', step(async function () {
+      console.log(`[TEST] Using account number: ${accountNumber}, SWIFT: ${bic}, bank: ${bankName}`)
+      await addBeneficiaryPage.fillUsdBeneficiaryDetailsIOS({ name: beneficiary.name, surname: beneficiary.surname, account: accountNumber, bic, bankName })
+    }))
+    it('AB-USD-1.4 Enter beneficiary address and continue (iOS)', step(async function () {
+      await addBeneficiaryPage.fillUsdBeneficiaryAddressIOS(address)
+    }))
+    it('AB-USD-1.5 Confirm review, OTP and verify beneficiary created (iOS)', step(async function () {
+      await addBeneficiaryPage.confirmReviewBeneficiaryIOS()
+      await addBeneficiaryPage.waitForOtpAndSubmitIOS(accountNumber)
+    }))
+  } else {
+    it('AB-USD-1.1 Open Pay tab', async function () {
+      await addBeneficiaryPage.openPayTabForBeneficiaryAndroid()
+    })
 
-  it('AB-USD-1.2 Tap New Transfer / Add button', async function () {
-    await addBeneficiaryPage.tapNewTransferOrAddAndroid()
-  })
+    it('AB-USD-1.2 Tap New Transfer / Add button', async function () {
+      await addBeneficiaryPage.tapNewTransferOrAddAndroid()
+    })
 
-  it('AB-USD-1.3 Tap Add Beneficiary', async function () {
-    await addBeneficiaryPage.tapAddBeneficiaryBtnAndroid()
-  })
+    it('AB-USD-1.3 Tap Add Beneficiary', async function () {
+      await addBeneficiaryPage.tapAddBeneficiaryBtnAndroid()
+    })
 
-  it('AB-USD-1.4 Select beneficiary type', async function () {
-    await addBeneficiaryPage.chooseAnotherPersonAndroid()
-  })
+    it('AB-USD-1.4 Select beneficiary type', async function () {
+      await addBeneficiaryPage.chooseAnotherPersonAndroid()
+    })
 
-  it('AB-USD-1.5 Select country for SWIFT payment', async function () {
-    await addBeneficiaryPage.selectCountryForBeneficiaryAndroid('USD')
-  })
+    it('AB-USD-1.5 Select country for SWIFT payment', async function () {
+      await addBeneficiaryPage.selectCountryForBeneficiaryAndroid('USD')
+    })
 
-  it('AB-USD-1.6 Select USD wallet / currency', async function () {
-    await addBeneficiaryPage.selectCurrencyForBeneficiaryAndroid('USD')
-  })
+    it('AB-USD-1.6 Select USD wallet / currency', async function () {
+      await addBeneficiaryPage.selectCurrencyForBeneficiaryAndroid('USD')
+    })
 
-  it('AB-USD-1.7 Enter beneficiary name', async function () {
-    await addBeneficiaryPage.enterBeneficiaryNameUSAndroid(beneficiary.name, beneficiary.surname)
-  })
+    it('AB-USD-1.7 Enter beneficiary name', async function () {
+      await addBeneficiaryPage.enterBeneficiaryNameUSAndroid(beneficiary.name, beneficiary.surname)
+    })
 
-  it('AB-USD-1.8 Enter account number', async function () {
-    console.log(`[TEST] Using account number: ${accountNumber}`)
-    await addBeneficiaryPage.enterBeneficiaryAccountNumberUSAndroid(accountNumber)
-  })
+    it('AB-USD-1.8 Enter account number', async function () {
+      console.log(`[TEST] Using account number: ${accountNumber}`)
+      await addBeneficiaryPage.enterBeneficiaryAccountNumberUSAndroid(accountNumber)
+    })
 
-  it('AB-USD-1.9 Enter BIC/SWIFT code', async function () {
-    console.log(`[TEST] Using SWIFT: ${bic}`)
-    await addBeneficiaryPage.enterBeneficiaryBicUSAndroid(bic)
-  })
+    it('AB-USD-1.9 Enter BIC/SWIFT code', async function () {
+      console.log(`[TEST] Using SWIFT: ${bic}`)
+      await addBeneficiaryPage.enterBeneficiaryBicUSAndroid(bic)
+    })
 
-  it('AB-USD-1.10 Enter bank name and continue', async function () {
-    console.log(`[TEST] Using bank name: ${bankName}`)
-    await addBeneficiaryPage.enterBeneficiaryBankNameUSAndroid(bankName)
-    await addBeneficiaryPage.continueFromDetailsAndroid()
-  })
+    it('AB-USD-1.10 Enter bank name and continue', async function () {
+      console.log(`[TEST] Using bank name: ${bankName}`)
+      await addBeneficiaryPage.enterBeneficiaryBankNameUSAndroid(bankName)
+      await addBeneficiaryPage.continueFromDetailsAndroid()
+    })
 
-  it('AB-USD-1.11 Enter beneficiary address and continue', async function () {
-    await addBeneficiaryPage.fillBeneficiaryAddressUSAndroid(address)
-  })
+    it('AB-USD-1.11 Enter beneficiary address and continue', async function () {
+      await addBeneficiaryPage.fillBeneficiaryAddressUSAndroid(address)
+    })
 
-  it('AB-USD-1.12 Confirm OTP and verify beneficiary created successfully', async function () {
-    await addBeneficiaryPage.waitForOtpAndSubmitAndroid()
-  })
+    it('AB-USD-1.12 Confirm OTP and verify beneficiary created successfully', async function () {
+      await addBeneficiaryPage.waitForOtpAndSubmitAndroid()
+    })
+  }
 })
