@@ -311,7 +311,9 @@ class PersonalDetailsPage extends BasePage {
       const warnings = (await screenTexts()).filter((t) => t && !baseline.has(t) && /name|character|letter|invalid|valid|only|minimum|at least/i.test(t))
       const save = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "Save" OR label == "Save")')
       const saveEnabled = String(await save.getAttribute('enabled').catch(() => 'true')) === 'true'
-      console.log(`[PersonalDetails] iOS first name "${value}": warnings [${warnings.join(' | ')}], Save enabled ${saveEnabled}`)
+      const shown = String(await fresh().getAttribute('value').catch(() => ''))
+      const texts = (await screenTexts()).filter((t) => t && !baseline.has(t))
+      console.log(`[PersonalDetails] iOS first name "${value}": field shows "${shown}", new texts [${texts.join(' | ')}], warnings [${warnings.join(' | ')}], Save enabled ${saveEnabled}`)
       return warnings.length > 0 || !saveEnabled
     }
     try {
