@@ -975,6 +975,15 @@ class BankTransferSepaIndividualPage extends BasePage {
       ? $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label IN {"Fee", "Transfer Fee"} OR label BEGINSWITH[c] "Fee:")')
       : $('(//*[@text="Fee" or @text="Transfer Fee" or @content-desc="Fee" or starts-with(@content-desc,"Fee:")])[1]')
     if (!await feeRow.isDisplayed()) return
+    if (browser.isIOS) {
+      // XCUITest cannot step to the parent row ('..'); on the review the fee value is the next text after "Fee".
+      const feeValue = String(await $('//XCUIElementTypeStaticText[@label="Fee" or @label="Transfer Fee"]/following::XCUIElementTypeStaticText[1]').getAttribute('label').catch(() => '') || '')
+      const amounts = feeValue.match(/[€£$]\s*\d+(?:[.,]\d{2})?|\b\d+[.,]\d{2}\s*(?:EUR|GBP|USD)\b/g) || []
+      if (amounts.length === 0 || amounts.some(amount => /[1-9]/.test(amount))) {
+        throw new Error(`The SEPA review fee row was present without an observable zero fee (got "${feeValue}")`)
+      }
+      return
+    }
     const value = await feeRow.getText()
     const row = feeRow.$('..')
     const content = [value, await feeRow.getAttribute(browser.isIOS ? 'label' : 'content-desc'), await row.getText()]
