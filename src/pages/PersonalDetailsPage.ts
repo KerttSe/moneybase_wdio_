@@ -1,5 +1,5 @@
 import BasePage from './BasePage'
-import { $, browser } from '@wdio/globals'
+import { $, $$, browser } from '@wdio/globals'
 
 class PersonalDetailsPage extends BasePage {
   // ── Navigation entry points ───────────────────────────────────────────────
@@ -287,6 +287,45 @@ class PersonalDetailsPage extends BasePage {
    * TC2975 (Android): the first name rejects a short or numeric value, shown as the field warning or a disabled Save.
    * Nothing is saved: the screen is left with Back and any discard prompt is accepted.
    */
+  /** iOS: the first name is the first text field after the mobile number row (fields carry no First/Last label). */
+  private get firstNameFieldAfterMobileIOS() {
+    return $('(//XCUIElementTypeStaticText[@name="Mobile Number"]/following::XCUIElementTypeButton[1]/following::XCUIElementTypeTextField[1])[1]')
+  }
+
+  /**
+   * TC2975 on iOS: a 1-character or numeric first name is rejected (an inline warning, or Save stays disabled).
+   * The original name is typed back before leaving, so nothing changes even if the app saves on exit.
+   */
+  async verifyFirstNameValidationIOS() {
+    const fresh = () => this.firstNameFieldAfterMobileIOS
+    await fresh().waitForExist({ timeout: 15000, timeoutMsg: 'First name field not found on Personal Details (iOS)' })
+    const original = String(await fresh().getAttribute('value'))
+    await this.tap(fresh())
+    await browser.pause(1500) // the edit-confirmation alert is accepted by BrowserStack
+    const screenTexts = async () => (await $$('//XCUIElementTypeStaticText').map((t) => t.getAttribute('label').catch(() => ''))).map(String)
+    const baseline = new Set(await screenTexts())
+    const rejected = async (value: string) => {
+      await fresh().clearValue().catch(() => {})
+      await fresh().setValue(value)
+      await browser.pause(1200)
+      const warnings = (await screenTexts()).filter((t) => t && !baseline.has(t) && /name|character|letter|invalid|valid|only|minimum|at least/i.test(t))
+      const save = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "Save" OR label == "Save")')
+      const saveEnabled = String(await save.getAttribute('enabled').catch(() => 'true')) === 'true'
+      console.log(`[PersonalDetails] iOS first name "${value}": warnings [${warnings.join(' | ')}], Save enabled ${saveEnabled}`)
+      return warnings.length > 0 || !saveEnabled
+    }
+    try {
+      if (!(await rejected('A'))) throw new Error('TC2975: a 1-character first name should be rejected (iOS)')
+      if (!(await rejected('Ann3'))) throw new Error('TC2975: a first name with digits should be rejected (iOS)')
+    } finally {
+      await fresh().clearValue().catch(() => {})
+      await fresh().setValue(original).catch(() => {})
+      await browser.hideKeyboard().catch(() => undefined)
+      const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "More" OR label == "More" OR name == "Back")')
+      if (await back.isExisting().catch(() => false)) await this.tap(back).catch(() => {})
+    }
+  }
+
   async verifyFirstNameValidationAndroid() {
     const field = this.firstNameInputAndroid
     const warning = $('//*[@resource-id="com.moneybase.qa:id/textNameWarning"]')

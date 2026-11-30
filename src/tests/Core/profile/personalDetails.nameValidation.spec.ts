@@ -6,18 +6,19 @@ import pd from '../../../pages/PersonalDetailsPage'
 import { AUTH } from '../../../data/credentials'
 
 // Types invalid first names and leaves without saving.
-describe('Personal Details name validation (Android)', function () {
+describe('Personal Details name validation', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 
   before(async function () {
-    if (!browser.isAndroid) return this.skip()
+    if (!(browser.isAndroid || browser.isIOS)) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
     await pd.navigateToPersonalDetails()
   })
 
   it('First name rejects a 1-character and a numeric value [TC2975]', step(async function () {
-    await pd.verifyFirstNameValidationAndroid()
+    if (browser.isIOS) await pd.verifyFirstNameValidationIOS()
+    else await pd.verifyFirstNameValidationAndroid()
   }))
 })

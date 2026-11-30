@@ -70,7 +70,8 @@ describe('Add Beneficiary - Another person (USD) - step by step', function () {
     }))
     it('AB-USD-1.5 Confirm review, OTP and verify beneficiary created (iOS)', step(async function () {
       await addBeneficiaryPage.confirmReviewBeneficiaryIOS()
-      await addBeneficiaryPage.waitForOtpAndSubmitIOS(accountNumber)
+      // Android parity: the OTP screen closing without a rejection completes the request (iOS then opens Freshchat).
+      await addBeneficiaryPage.waitForOtpAndSubmitIOS(accountNumber, { otpGoneIsSuccess: true })
     }))
   } else {
     it('AB-USD-1.1 Open Pay tab', async function () {

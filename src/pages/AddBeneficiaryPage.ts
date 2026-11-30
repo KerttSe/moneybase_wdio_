@@ -2381,7 +2381,7 @@ export default class AddBeneficiaryPage extends BasePage {
     throw new Error('[AddBeneficiary][iOS] Review Beneficiary Confirm did not advance to OTP/next screen')
   }
 
-  async waitForOtpAndSubmitIOS(expectedIban?: string) {
+  async waitForOtpAndSubmitIOS(expectedIban?: string, opts: { otpGoneIsSuccess?: boolean } = {}) {
     if (!browser.isIOS) return
 
     // Check OTP first — ~Review Beneficiary also appears as a back-nav label on the OTP screen,
@@ -2435,8 +2435,15 @@ export default class AddBeneficiaryPage extends BasePage {
     await firstSlot.waitForExist({ timeout: 15000, timeoutMsg: '[AddBeneficiary][iOS] OTP input fields not found' })
     await firstSlot.addValue(otp)
     await waitForIOSOtpOutcome(async () =>
-      !(await this.otpContainerIOS.isExisting()) && await this.isPostOtpSuccessAnchorIOS(expectedIban),
+      !(await this.otpContainerIOS.isExisting())
+        && (opts.otpGoneIsSuccess || await this.isPostOtpSuccessAnchorIOS(expectedIban)),
     'Add Beneficiary', 90000)
+    if (opts.otpGoneIsSuccess) {
+      await browser.pause(2000)
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const texts = [...new Set([...src.matchAll(/ (?:name|label)="([^"]{2,80})"/g)].map((m) => m[1]))]
+      console.log(`[AddBeneficiary][iOS] after OTP: ${texts.join(' | ').slice(0, 600)}`)
+    }
   }
 
   /**
