@@ -246,7 +246,14 @@ class MoreMenuPage extends BasePage {
     } else {
       await this.text('Documents').waitForDisplayed({ timeout: 10000, timeoutMsg: 'More menu rows did not load' })
     }
-    const initials = await this.headerInitials()
+    // The new iOS build shows the holder name(s) in the More title bar ("Las Vegas", or "Las & Harry" for a joint
+    // account) next to a profile photo, with no initials avatars; count holders from that name on iOS.
+    const holderNameIOS = browser.isIOS
+      ? String(await $('//XCUIElementTypeNavigationBar[@name="More"]//XCUIElementTypeStaticText[@name!="More"]').getAttribute('label').catch(() => '') || '')
+      : ''
+    const initials = browser.isIOS
+      ? holderNameIOS.split(' & ').map((n) => n.trim()).filter(Boolean)
+      : await this.headerInitials()
     const names = browser.isIOS
       ? $('//XCUIElementTypeStaticText[contains(@label," & ")]')
       : $('//*[contains(@resource-id,"more_screen")]//android.widget.TextView[contains(@text," & ")]')
