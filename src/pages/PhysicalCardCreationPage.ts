@@ -324,7 +324,8 @@ class PhysicalCardCreationPage extends BasePage {
   }
 
   private get freezeButtonIOS() {
-    return $('~cards_button_freeze')
+    // New iOS build: the Freeze action is a "Freeze" text under the card, without the cards_button_freeze id.
+    return $('(//*[@name="cards_button_freeze"] | //XCUIElementTypeButton[.//XCUIElementTypeStaticText[@name="Freeze"]] | //XCUIElementTypeStaticText[@name="Freeze"])[1]')
   }
 
   private get freezeTextAndroid() {
@@ -364,7 +365,7 @@ class PhysicalCardCreationPage extends BasePage {
   }
 
   private get unfreezeButtonIOS() {
-    return $('~cards_button_unfreeze')
+    return $('(//*[@name="cards_button_unfreeze"] | //XCUIElementTypeButton[.//XCUIElementTypeStaticText[@name="Unfreeze"]] | //XCUIElementTypeStaticText[@name="Unfreeze"])[1]')
   }
 
   private get blockButtonIOS() {
@@ -1575,8 +1576,10 @@ class PhysicalCardCreationPage extends BasePage {
     await this.waitForOtpEntryIOS()
     const resolvedOtp = await this.getPhysicalCardOtp()
     await this.enterOtpIOS(resolvedOtp)
+    // Success: the Apple Wallet proposal, or the new card's details (Freeze plus the delivery tracker).
+    const tracker = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label IN {"Ordered", "We are working on your card."})')
     await waitForIOSOtpOutcome(async () =>
-      await this.applePayProposalCloseBtnIOS.isExisting() || await this.freezeButtonIOS.isExisting(),
+      await this.applePayProposalCloseBtnIOS.isExisting() || await this.freezeButtonIOS.isExisting() || await tracker.isExisting(),
     'Physical Card')
     await this.closeApplePayProposalIOS()
   }
