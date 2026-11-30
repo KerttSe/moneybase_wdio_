@@ -675,9 +675,14 @@ export default class AuthenticationPage extends BasePage {
         timeout: 10000,
         timeoutMsg: `${tc}: ${label} should be selected immediately`,
       })
+      // The choice is saved to the backend in the background; give it time before leaving, and give the reopened
+      // screen time to load the saved value (iOS reopened on the previous option when left immediately).
+      await browser.pause(2000)
       await this.backFromTheme()
       await this.openPrivacySettings()
-      if (!await this.isSettingsOptionSelected(this.privacyOption(label))) {
+      const kept = await browser.waitUntil(() => this.isSettingsOptionSelected(this.privacyOption(label)), { timeout: 10000, interval: 1000 })
+        .then(() => true).catch(() => false)
+      if (!kept) {
         throw new Error(`${tc}: ${label} should remain selected when Privacy Settings is reopened`)
       }
     }
