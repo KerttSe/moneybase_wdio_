@@ -231,7 +231,8 @@ class PersonalDetailsPage extends BasePage {
 
   async verifyMobileEditCanBeCancelled() {
     const mobile = browser.isIOS
-      ? $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeCell"} AND (name CONTAINS[c] "editMobile" OR label BEGINSWITH[c] "Mobile Number" OR label BEGINSWITH[c] "Phone Number")')
+      // New iOS build: "Mobile Number" is a plain text and its edit control is the unlabeled icon button after it.
+      ? $('(//XCUIElementTypeButton[contains(@name,"editMobile")] | //XCUIElementTypeCell[starts-with(@label,"Mobile Number") or starts-with(@label,"Phone Number")] | //XCUIElementTypeStaticText[@name="Mobile Number" or @name="Phone Number"]/following::XCUIElementTypeButton[1])[1]')
       // 2.27.0: the mobile row (layout_mobile_number) edits through its pencil icon, labelled "Mobile Number".
       : $('(//*[contains(@resource-id,"layout_mobile_number")]//*[contains(@resource-id,"icon_pencil")] | //*[contains(@resource-id,"editMobile") or contains(@resource-id,"editPhone")] | //*[@text="Mobile number" or @text="Mobile Number" or @text="Phone number"]/ancestor::*[@clickable="true"][1])[1]')
     await mobile.waitForDisplayed({ timeout: 10000 })
