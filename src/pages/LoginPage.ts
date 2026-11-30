@@ -255,6 +255,11 @@ export class LoginPage extends BasePage {
       await this.waitForLoginEntry(async () => {
         await this.dismissIOSAlerts()
         await this.dismissIOSPermissionAlertsIfPresent().catch(() => {})
+        // A resumed session can open on the "Add your new card to Apple Wallet" proposal; close it first.
+        if (await this.applePayProposalCloseBtn.isExisting().catch(() => false)) {
+          await this.applePayProposalCloseBtn.click().catch(() => {})
+          await browser.pause(1000)
+        }
         // A resumed onboarding session can reopen Onfido's document picker; leave it.
         const onfido = $('-ios predicate string:name BEGINSWITH "Onfido."')
         if (await onfido.isExisting().catch(() => false)) {
