@@ -336,7 +336,7 @@ class BusinessCardTerminatePage extends BasePage {
     })
 
     const noResults = browser.isIOS
-      ? $('-ios predicate string:label IN {"No results", "No cards found", "No results found"}')
+      ? $('-ios predicate string:label IN {"No results", "No cards found", "No results found"} OR label BEGINSWITH[c] "No Results for"')
       : $('//*[@text="No results" or @text="No cards found" or @text="No results found"]')
     await noResults.waitForDisplayed({ timeout: 10000 })
   }
