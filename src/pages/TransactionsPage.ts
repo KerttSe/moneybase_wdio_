@@ -162,6 +162,11 @@ export default class TransactionsPage extends BasePage {
     // text from the page source instead (the TextField whose value starts with the typed block).
     let typed = String(await field.getAttribute('value').catch(() => '') || '')
     if (!typed.startsWith(block.trim().slice(0, 10))) {
+      // A fresh lookup by the typed text returns the full value; the page source truncates values at 512 chars.
+      typed = String(await $('-ios predicate string:type IN {"XCUIElementTypeTextField", "XCUIElementTypeTextView"} AND value BEGINSWITH "Long note text"')
+        .getAttribute('value').catch(() => '') || '')
+    }
+    if (!typed.startsWith(block.trim().slice(0, 10))) {
       const src = String(await browser.getPageSource().catch(() => ''))
       const m = src.match(/<XCUIElementType(?:TextField|TextView)[^>]* value="(Long note text[^"]*)"/)
       typed = m ? m[1].replace(/&amp;/g, '&').replace(/&#10;/g, '\n') : typed
