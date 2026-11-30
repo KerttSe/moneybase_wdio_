@@ -2074,6 +2074,11 @@ class HomeScreenPage extends BasePage {
       const action = browser.isIOS
         ? $(`//XCUIElementTypeStaticText[@label="${row}"]/ancestor::*[self::XCUIElementTypeButton or self::XCUIElementTypeCell][1]`)
         : $(`(//*[@text="${row}" or @content-desc="${row}"]/ancestor-or-self::*[@clickable="true"][1])[1]`)
+      // iOS: the last Total Wealth row (Cash) can sit under the tab bar; scroll Home up a little until it shows.
+      for (let i = 0; browser.isIOS && i < 3 && !(await action.isDisplayed().catch(() => false)); i++) {
+        await browser.execute('mobile: swipe', { direction: 'up', velocity: 400 }).catch(() => {})
+        await browser.pause(700)
+      }
       await action.waitForDisplayed({ timeout: 10000 })
       if (browser.isAndroid) {
         await this.liftAboveBottomNavAndroid(action)
