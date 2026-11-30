@@ -169,7 +169,10 @@ export default class TransactionsPage extends BasePage {
     console.log(`[Transactions] personal note accepted ${typed.length} of ${text.length} characters (iOS)`)
     if (typed.length < 1000) throw new Error(`TC3334: the personal note stopped at ${typed.length} characters; it should accept 1000+`)
     // Leave nothing behind: clear the field before going back.
-    await field.clearValue().catch(() => {})
+    // Clear through a fresh lookup (the typed text), so no note is left behind even if the element went stale.
+    const typedField = $('-ios predicate string:type IN {"XCUIElementTypeTextField", "XCUIElementTypeTextView"} AND value BEGINSWITH "Long note text"')
+    if (await typedField.isExisting().catch(() => false)) await typedField.clearValue().catch(() => {})
+    else await field.clearValue().catch(() => {})
     await browser.hideKeyboard().catch(() => {})
     const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Transactions", "Home", "Back"}')
     if (await back.isExisting().catch(() => false)) await this.tap(back).catch(() => {})
