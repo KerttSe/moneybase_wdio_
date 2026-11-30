@@ -212,6 +212,53 @@ export default class TransactionsPage extends BasePage {
    * TC3327: choosing the US Dollar wallet in Filter lists only that wallet's transactions, and the choice is
    * still applied after leaving Transactions and opening it again. The filter is reset to All Accounts after.
    */
+  /* ---------- iOS wallet filter (new build: Transactions › filter › "Select wallet" sheet) ---------- */
+
+  private async selectWalletFilterIOS(wallet: string) {
+    await this.tap(this.filterBtnIOS, 10000)
+    await $('//XCUIElementTypeNavigationBar[@name="Select wallet"]').waitForExist({ timeout: 10000, timeoutMsg: '"Select wallet" sheet did not open (iOS)' })
+    await this.tap($(`//XCUIElementTypeStaticText[@name="${wallet}" or @label="${wallet}"]`), 10000)
+    await $('//XCUIElementTypeNavigationBar[@name="Select wallet"]').waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+    await browser.pause(1500)
+  }
+
+  private async visibleAmountsIOS() {
+    const labels = await $$('-ios predicate string:type == "XCUIElementTypeStaticText" AND visible == 1 AND label MATCHES "^[-+]?[^0-9 ]{0,3}[0-9][0-9,]*[.,][0-9]{2}.*$"')
+      .map((el) => el.getAttribute('label').catch(() => ''))
+    return labels.map(String).filter((t) => /[€$£]|[A-Z]{1,3}\$|CHF|zł|kr/.test(t))
+  }
+
+  private async assertOnlyUsdIOS(tc: string, when: string) {
+    const amounts = await this.visibleAmountsIOS()
+    if (!amounts.some((a) => a.includes('$'))) throw new Error(`${tc}: ${when}, the list shows no USD amount (${amounts.join(', ')})`)
+    const euro = amounts.filter((a) => a.includes('\u20ac'))
+    if (euro.length) throw new Error(`${tc}: ${when}, the USD filter still lists EUR wallet transactions: ${euro.join(', ')}`)
+  }
+
+  private async leaveTransactionsToHomeIOS() {
+    const back = $('//XCUIElementTypeNavigationBar[@name="Transactions"]//XCUIElementTypeButton[@name="Home" or @label="Home"]')
+    if (await back.isExisting().catch(() => false)) await this.tap(back)
+    await this.showAllBtnIOS.waitForExist({ timeout: 15000 })
+  }
+
+  /** TC3327 on iOS: the US Dollar wallet filter lists only USD transactions and is kept after reopening. */
+  async verifyWalletFilterPersistsIOS() {
+    await this.tapShowAll()
+    await this.transactionsHeaderIOS.waitForExist({ timeout: 15000 })
+    try {
+      await this.selectWalletFilterIOS('US Dollar')
+      await this.assertOnlyUsdIOS('TC3327', 'after choosing US Dollar')
+      await this.leaveTransactionsToHomeIOS()
+      await this.tapShowAll()
+      await this.transactionsHeaderIOS.waitForExist({ timeout: 15000 })
+      await browser.pause(1500)
+      await this.assertOnlyUsdIOS('TC3327', 'after leaving and reopening Transactions')
+    } finally {
+      await this.selectWalletFilterIOS('All Accounts').catch(() => {})
+      await this.leaveTransactionsToHomeIOS().catch(() => {})
+    }
+  }
+
   async verifyWalletFilterPersistsAndroid() {
     await this.openTransactionsFromHomeAndroid()
     try {
