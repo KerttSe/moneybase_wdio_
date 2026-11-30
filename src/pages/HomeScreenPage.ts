@@ -2094,6 +2094,12 @@ class HomeScreenPage extends BasePage {
         : $(`//*[@text="${title}" or @content-desc="${title}"]`)
       await destination.waitForDisplayed({ timeout: 15000 })
       if (browser.isIOS && !(await navTab('Home').isExisting().catch(() => false))) {
+        // Portfolio can open with a "Columns Scrolling" tip over it (NEXT); close the tip first, or Back does nothing.
+        const tipNext = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label ==[c] "NEXT" OR label ==[c] "Got it" OR label ==[c] "Done")')
+        for (let i = 0; i < 4 && await tipNext.isExisting().catch(() => false); i++) {
+          await this.tap(tipNext).catch(() => {})
+          await browser.pause(600)
+        }
         // Portfolio (new iOS build) covers the tab bar; its Back is a text, not a button.
         await this.tap($('//XCUIElementTypeButton[@name="Back" or @label="Back"] | //XCUIElementTypeStaticText[@name="Back" and @visible="true"]'))
         await navTab('Home').waitForExist({ timeout: 10000 }).catch(() => {})
