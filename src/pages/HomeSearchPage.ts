@@ -289,7 +289,10 @@ class HomeSearchPage extends BasePage {
       }
       await HomeScreenPage.ensureIndividualAccount()
       await query()
-      await this.searchSection('Beneficiaries').waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC2958: retail search for "ma" should list beneficiaries' })
+      // iOS lists beneficiaries as rows with an IBAN (e.g. "Bank Beneficiary … MT96 MMEB …") without a
+      // "Beneficiaries" section title; check the IBAN rows, as Android does.
+      const ibanRow = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "^[A-Z]{2}[0-9]{2}[ A-Z0-9]{16,}$"')
+      await ibanRow.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC2958: retail search for "ma" should list beneficiaries (rows with an IBAN)' })
       console.log(`[Home Search] retail "ma" sections: ${(await this.sectionTitles()).join(', ')}`)
       await this.dismissSearch()
 
@@ -298,7 +301,7 @@ class HomeSearchPage extends BasePage {
       await this.searchSection('Instruments').waitForDisplayed({ timeout: 15000 }).catch(() => {})
       const business = await this.sectionTitles()
       console.log(`[Home Search] business "ma" sections: ${business.join(', ')}`)
-      if (business.includes('Beneficiaries')) throw new Error('TC2958: business search should not list beneficiaries')
+      if (business.includes('Beneficiaries') || await ibanRow.isDisplayed().catch(() => false)) throw new Error('TC2958: business search should not list beneficiaries')
       const extra = business.filter((t) => !['Recent', 'Transactions', 'Instruments'].includes(t))
       if (extra.length) throw new Error(`TC2958: business search should be limited to Recent, Transactions and Instruments, also showed [${extra.join(', ')}]`)
       await this.dismissSearch()

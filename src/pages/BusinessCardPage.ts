@@ -1269,6 +1269,14 @@ class BusinessCardPage extends BasePage {
         await browser.pause(800)
         const confirm = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Select" OR name == "Select")')
         if (await confirm.isExisting().catch(() => false)) await this.tap(confirm).catch(() => {})
+        // A user who already holds the maximum cards of this type raises "User card limit reached"; close it and
+        // try the next user.
+        const limit = $('-ios predicate string:type IN {"XCUIElementTypeNavigationBar", "XCUIElementTypeStaticText"} AND label == "User card limit reached"')
+        if (await limit.waitForExist({ timeout: 2000 }).then(() => true).catch(() => false)) {
+          await this.tap($('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "alert_button_close" OR label == "OK")')).catch(() => {})
+          await limit.waitForExist({ reverse: true, timeout: 5000 }).catch(() => {})
+          continue
+        }
         const chosen = await browser.waitUntil(
           async () => !(await sheet.isExisting().catch(() => false)) && !(await selectUser.isExisting().catch(() => false)),
           { timeout: 6000, interval: 400 },

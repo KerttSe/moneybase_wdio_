@@ -633,7 +633,10 @@ export default class AuthenticationPage extends BasePage {
 
   private privacyOption(label: 'Everyone' | 'My Contacts' | 'Switch Off') {
     if (browser.isIOS) {
-      return $(`//XCUIElementTypeCell[@label="${label}" or .//XCUIElementTypeStaticText[@label="${label}"]] | //XCUIElementTypeButton[@label="${label}"]`)
+      // New iOS build, as Android 2.27.0: "My Contacts Only" and "Switch off".
+      const names = label === 'My Contacts' ? ['My Contacts', 'My Contacts Only'] : label === 'Switch Off' ? ['Switch Off', 'Switch off'] : [label]
+      const match = names.map((n) => `@label="${n}"`).join(' or ')
+      return $(`(//XCUIElementTypeCell[${match} or .//XCUIElementTypeStaticText[${match}]] | //XCUIElementTypeButton[${match}] | //XCUIElementTypeStaticText[${match}])[1]`)
     }
     // 2.27.0 renamed the Android options to "My Contacts Only" and "Switch off".
     const text = label === 'My Contacts'

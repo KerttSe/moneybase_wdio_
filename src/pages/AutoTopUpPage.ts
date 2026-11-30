@@ -1402,8 +1402,9 @@ export default class AutoTopUpPage extends BasePage {
     if (!(await body.getText()).includes('after 30 days')) {
       throw new Error('TC3350: Add New Card must explain the 30-day availability rule')
     }
-    await $('-ios predicate string:name == "autoTopUpRationaleModal_button_makeDeposit" OR (type == "XCUIElementTypeButton" AND label == "Make Deposit")').waitForDisplayed({ timeout: 5000 })
-    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name IN {"autoTopUpRationaleModal_button_close", "modal_button_close", "close"} OR label IN {"Close", "Cancel"})')
+    // New iOS build: "Make Deposit" is a text in the alert view and the close button is alert_button_close.
+    await $('-ios predicate string:name == "autoTopUpRationaleModal_button_makeDeposit" OR (type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText"} AND label == "Make Deposit")').waitForDisplayed({ timeout: 5000 })
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name IN {"autoTopUpRationaleModal_button_close", "modal_button_close", "alert_button_close", "close"} OR label IN {"Close", "Cancel"})')
     await this.tap(close)
     await title.waitForDisplayed({ reverse: true, timeout: 10000 })
     await this.cardPicker.waitForDisplayed({ timeout: 10000 })
