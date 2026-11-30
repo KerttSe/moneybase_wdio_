@@ -69,8 +69,14 @@ class MoreMenuPage extends BasePage {
 
   private async openItemIOS(label: string) {
     await this.openMore()
-    const row = $(`//XCUIElementTypeStaticText[(@name="${label}" or @label="${label}") and @visible="true"]`)
+    // A taller More header (joint holders) can push rows below the fold; scroll the row into view first.
+    const row = $(`//XCUIElementTypeStaticText[@name="${label}" or @label="${label}"]`)
     await row.waitForExist({ timeout: 10000, timeoutMsg: `More row "${label}" not found (iOS)` })
+    if (!(await row.isDisplayed().catch(() => false))) {
+      await browser.execute('mobile: scroll', { predicateString: `name == "${label}" OR label == "${label}"`, toVisible: true }).catch(async () => {
+        await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+      })
+    }
     await this.tap(row)
   }
 
@@ -215,11 +221,12 @@ class MoreMenuPage extends BasePage {
   /** Initials avatars (two capital letters) shown in the More header. */
   private async headerInitials() {
     if (browser.isIOS) {
-      // iOS More header: initials avatars are two-capital texts above the first row (Moneybase Club).
+      // iOS More header: initials avatars sit above the first row (Moneybase Club); the new build renders them as
+      // an image named with the initials (Home shows Image "AA"), older builds as a two-capital text.
       const clubY = Number(await $('//XCUIElementTypeStaticText[@name="Moneybase Club"]').getLocation('y').catch(() => 400))
       const out: string[] = []
-      for (const el of await $$('//XCUIElementTypeStaticText')) {
-        const t = String((await el.getAttribute('label').catch(() => '')) || '')
+      for (const el of await $$('//XCUIElementTypeStaticText | //XCUIElementTypeImage')) {
+        const t = String((await el.getAttribute('label').catch(() => '')) || (await el.getAttribute('name').catch(() => '')) || '')
         if (/^[A-Z]{2}$/.test(t) && Number(await el.getLocation('y').catch(() => 9999)) < clubY) out.push(t)
       }
       return out
