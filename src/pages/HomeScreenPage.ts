@@ -2104,7 +2104,17 @@ class HomeScreenPage extends BasePage {
         }
         // Portfolio (new iOS build) covers the tab bar; its Back is a text, not a button.
         await this.tap(backIOS)
-        await backIOS.waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+        if (!(await backIOS.waitForExist({ reverse: true, timeout: 3000 }).then(() => true).catch(() => false))) {
+          // An element tap on the "Back" text does not reach the custom header; tap by coordinates, on the chevron
+          // just left of the word, then on the word itself.
+          const r = await browser.getElementRect(await backIOS.elementId).catch(() => null)
+          if (r) {
+            for (const x of [Math.max(5, Math.round(r.x - 12)), Math.round(r.x + r.width / 2)]) {
+              await browser.execute('mobile: tap', { x, y: Math.round(r.y + r.height / 2) }).catch(() => {})
+              if (await backIOS.waitForExist({ reverse: true, timeout: 3000 }).then(() => true).catch(() => false)) break
+            }
+          }
+        }
       }
       await this.tapHomeTab()
       await this.waitForHomeLoaded()
