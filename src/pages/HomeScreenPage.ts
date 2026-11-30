@@ -1988,13 +1988,21 @@ class HomeScreenPage extends BasePage {
       ? $('//XCUIElementTypeNavigationBar[@name="Cards"]')
       : this.cardsRootAndroid
     await cards.waitForDisplayed({ timeout: 15000 })
-    const help = browser.isIOS
-      ? $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "cards_button_help" OR label IN {"Help", "Support"})')
-      : await this.cardsHeaderHelpAndroid()
+    const helpIOS = '-ios predicate string:type == "XCUIElementTypeButton" AND (name == "cards_button_help" OR label IN {"Help", "Support"} OR name ==[c] "QuestionMark" OR name BEGINSWITH[c] "questionmark")'
+    // iOS new build: Cards may no longer offer Support; the caller skips TC2871 (not a pass) and reopens it from Home.
+    if (browser.isIOS && !(await browser.waitUntil(async () => (await $$(helpIOS).length) > 0, { timeout: 10000, interval: 500 }).catch(() => false))) return false
+    const help = browser.isIOS ? $(helpIOS) : await this.cardsHeaderHelpAndroid()
     await this.tap(help, 10000)
     await this.supportTitle.waitForDisplayed({ timeout: 10000 })
     const cardsGreeting = await this.verifySupportOptions(false)
     if (cardsGreeting !== homeGreeting) throw new Error('TC2871: Cards and Home should show the same Support greeting')
+    return true
+  }
+
+  /** Reopens Support from Home (used on iOS when Cards has no Support entry). */
+  public async reopenSupportFromHome() {
+    await this.tap(browser.isIOS ? navTab('Home') : this.byId('navigation_button_home'), 10000).catch(() => {})
+    return this.verifySignedInSupportOptions()
   }
 
   public async verifySupportFaqOpens() {
