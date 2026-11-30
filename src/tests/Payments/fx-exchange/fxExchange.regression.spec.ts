@@ -11,8 +11,9 @@ describe('FX Exchange', function () {
 
   before(async function () {
     if (!(browser.isAndroid || browser.isIOS)) return this.skip()
-    // On BrowserStack the Exchange web view shows the Device Security block instead of the form.
-    if (process.env.BROWSERSTACK === 'true') return this.skip()
+    // On BrowserStack the Android Exchange web view shows the Device Security block instead of the form; the new
+    // iOS build opens FX Exchange on BrowserStack (homeScreen passes through it), so only Android is skipped there.
+    if (process.env.BROWSERSTACK === 'true' && browser.isAndroid) return this.skip()
     await loginPage.loginFlow(AUTH)
     await fxExchangePage.openFromHome()
   })

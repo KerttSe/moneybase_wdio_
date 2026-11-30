@@ -69,7 +69,9 @@ class FXExchangePage extends BasePage {
     if (browser.isAndroid) {
       return $('//*[@text="From Wallet" or @content-desc="From Wallet"]')
     }
-    return $('~From Wallet')
+    // New iOS build (web view): once a source wallet is chosen, "From Wallet" is replaced by its flag
+    // ("flag-GBP GBP"); the first flag element on the form is the From side, above "To Wallet".
+    return $('(//*[@name="From Wallet"] | //XCUIElementTypeOther[starts-with(@name,"flag-")])[1]')
   }
 
   private get toWalletCandidates(): WdioEl[] {
@@ -82,6 +84,8 @@ class FXExchangePage extends BasePage {
     return [
       $('~To Wallet'),
       $('-ios predicate string: name == "To Wallet" OR label == "To Wallet"'),
+      // Once chosen, "To Wallet" is replaced by its flag; the second flag on the form is the To side.
+      $('(//XCUIElementTypeOther[starts-with(@name,"flag-")])[2]'),
     ]
   }
 
@@ -89,7 +93,8 @@ class FXExchangePage extends BasePage {
     if (browser.isAndroid) {
       return $('//*[@text="To Wallet" or @content-desc="To Wallet"]')
     }
-    return $('~To Wallet')
+    // New iOS build (web view): "To Wallet" is replaced by its flag once chosen (second flag on the form).
+    return $('(//*[@name="To Wallet"] | (//XCUIElementTypeOther[starts-with(@name,"flag-")])[2])[1]')
   }
 
   private get activeTypingField() {
