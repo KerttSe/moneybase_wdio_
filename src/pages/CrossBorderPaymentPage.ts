@@ -333,6 +333,18 @@ class CrossBorderPaymentPage extends BasePage {
     const info = browser.isIOS
       ? $('-ios predicate string:type == "XCUIElementTypeButton" AND (name CONTAINS[c] "feeInfo" OR label IN {"Fee information", "Payment breakdown"})')
       : $('//*[contains(@resource-id,"feeInfo") or @content-desc="Fee information" or @content-desc="Payment breakdown"]')
+    if (browser.isIOS && !await info.waitForExist({ timeout: 4000 }).then(() => true).catch(() => false)) {
+      // The new iOS build, like Android 2.27.0, has no breakdown button on Review Payment (it lists To, IBAN, BIC,
+      // Amount, Type, Fee). Review must show the amount and fee; a rate, if shown, must keep six decimals.
+      await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Amount"').waitForExist({ timeout: 10000, timeoutMsg: 'TC3287: Review Payment should show the amount' })
+      await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Fee"').waitForExist({ timeout: 10000, timeoutMsg: 'TC3287: Review Payment should show the fee' })
+      const rateOnReview = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label BEGINSWITH[c] "Exchange rate" OR label ==[c] "Rate")')
+      if (visible && await rateOnReview.isExisting().catch(() => false)) {
+        const texts = await $$('//XCUIElementTypeStaticText').map(el => el.getAttribute('label').catch(() => ''))
+        if (!texts.some(text => /\b\d+[.,]\d{6}\b/.test(String(text)))) throw new Error('TC3287: the exchange rate should display six decimal places')
+      }
+      return
+    }
     if (browser.isAndroid && !await info.waitForDisplayed({ timeout: 4000 }).then(() => true).catch(() => false)) {
       // 2.27.0 shows neither a breakdown button nor an exchange rate on Review Payment, even from the EUR
       // wallet. Review must still show the amount and fee; a rate, if it returns, must keep six decimals.
