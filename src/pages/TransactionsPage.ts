@@ -138,6 +138,36 @@ export default class TransactionsPage extends BasePage {
    * TC3334: the personal note on a transaction takes a 1000+ character text without a limit.
    * The note is never saved: the edit is left with Back.
    */
+  /** TC3334 on iOS: the transaction details "Add personal note" field accepts 1000+ characters (nothing is saved). */
+  async verifyPersonalNoteHasNoLimitIOS() {
+    await HomeScreenPage.ensureHomeBeforeSectionLookup()
+    const row = $('(//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="To" or starts-with(@label,"Deposit") or starts-with(@label,"From") or starts-with(@label,"To ")]])[1]')
+    await row.waitForExist({ timeout: 20000, timeoutMsg: 'No transaction on Home Recent Activity (iOS)' })
+    await this.tap(row)
+    const input = $('-ios predicate string:type IN {"XCUIElementTypeTextField", "XCUIElementTypeTextView"} AND (placeholderValue == "Add personal note" OR value == "Add personal note" OR name CONTAINS[c] "personalNote")')
+    await input.waitForExist({ timeout: 15000, timeoutMsg: 'Transaction details did not open (no personal note field)' })
+    if (!(await input.isDisplayed().catch(() => false))) {
+      await browser.execute('mobile: scroll', { predicateString: 'placeholderValue == "Add personal note"', toVisible: true }).catch(async () => {
+        await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+      })
+    }
+    const block = 'Long note text for limit check. '
+    const text = block.repeat(Math.ceil(1100 / block.length)).slice(0, 1100).trim()
+    await this.tap(input)
+    await input.setValue(text)
+    await browser.pause(800)
+    const typed = String(await input.getAttribute('value').catch(() => '') || '')
+    console.log(`[Transactions] personal note accepted ${typed.length} of ${text.length} characters (iOS)`)
+    if (typed.length < 1000) throw new Error(`TC3334: the personal note stopped at ${typed.length} characters; it should accept 1000+`)
+    // Leave nothing behind: clear the field before going back.
+    await input.clearValue().catch(() => {})
+    await browser.hideKeyboard().catch(() => {})
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Transactions", "Home", "Back"}')
+    if (await back.isExisting().catch(() => false)) await this.tap(back).catch(() => {})
+    const discard = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Discard", "Cancel", "Don\'t Save"}')
+    if (await discard.waitForExist({ timeout: 2000 }).then(() => true).catch(() => false)) await this.tap(discard).catch(() => {})
+  }
+
   async verifyPersonalNoteHasNoLimitAndroid() {
     await HomeScreenPage.ensureHomeBeforeSectionLookup()
     const row = $('(//*[starts-with(@text,"Deposit by Card") or starts-with(@text,"To ") or starts-with(@text,"From ")]/ancestor-or-self::*[@clickable="true"][1])[1]')

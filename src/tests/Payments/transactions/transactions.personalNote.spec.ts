@@ -6,18 +6,19 @@ import TransactionsPage from '../../../pages/TransactionsPage'
 import { AUTH } from '../../../data/credentials'
 
 // Types a long personal note and leaves without saving it.
-describe('Transaction personal note (Android)', function () {
+describe('Transaction personal note', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
   const page = new TransactionsPage()
 
   before(async function () {
-    if (!browser.isAndroid) return this.skip()
+    if (!(browser.isAndroid || browser.isIOS)) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
   })
 
   it('Personal note accepts more than 1000 characters [TC3334]', step(async function () {
-    await page.verifyPersonalNoteHasNoLimitAndroid()
+    if (browser.isIOS) await page.verifyPersonalNoteHasNoLimitIOS()
+    else await page.verifyPersonalNoteHasNoLimitAndroid()
   }))
 })
