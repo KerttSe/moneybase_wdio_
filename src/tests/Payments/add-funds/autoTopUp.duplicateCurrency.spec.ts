@@ -5,7 +5,7 @@ import AutoTopUpPage from '../../../pages/AutoTopUpPage'
 import { AUTH } from '../../../data/credentials'
 
 // Creates a Euro auto top-up rule, checks that a second Euro rule is blocked, and deletes the rule after.
-describe('Auto Top-Up one rule per currency (Android)', function () {
+describe('Auto Top-Up one rule per currency', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
   const page = new AutoTopUpPage()
@@ -13,7 +13,7 @@ describe('Auto Top-Up one rule per currency (Android)', function () {
   let created = false
 
   before(async function () {
-    if (!browser.isAndroid) return this.skip()
+    if (!(browser.isAndroid || browser.isIOS)) return this.skip()
     if (!AUTH.cardLastFour) throw new Error('CONFIGURATION_ERROR: selected account cardLastFour is required')
     await loginPage.loginFlow(AUTH)
     await page.selectSmokeAutoTopUpCard(rule)
@@ -23,12 +23,14 @@ describe('Auto Top-Up one rule per currency (Android)', function () {
   })
 
   after(async function () {
-    if (!browser.isAndroid || !created) return
-    await page.leaveToHomeAndroid().catch(() => {})
+    if (!created) return
+    if (browser.isIOS) await page.leaveToHomeIOS().catch(() => {})
+    else await page.leaveToHomeAndroid().catch(() => {})
     await page.verifyAndDeleteAutoTopUpFromHomeFlow({ amount: rule.amount })
   })
 
   it('A second Euro rule warns that auto top-up is already enabled and keeps Save disabled [TC3340]', step(async function () {
-    await page.verifySecondRuleForSameCurrencyBlockedAndroid()
+    if (browser.isIOS) await page.verifySecondRuleForSameCurrencyBlockedIOS()
+    else await page.verifySecondRuleForSameCurrencyBlockedAndroid()
   }))
 })

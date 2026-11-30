@@ -1432,6 +1432,33 @@ export default class AutoTopUpPage extends BasePage {
    * TC3340 (Android): with an active Euro rule, Add new on the Auto Top-Up list defaults to Euro, warns that
    * auto top-up is already enabled for that currency, and keeps Save disabled. Nothing is saved.
    */
+  /** TC3340 on iOS: a second Euro rule warns that auto top-up is already enabled and keeps Save blocked. */
+  async verifySecondRuleForSameCurrencyBlockedIOS() {
+    if (!(await this.addNewBtn.isExisting().catch(() => false))) {
+      await this.openFromHome()
+      await this.goToAutoTopUpList()
+    }
+    await this.addNewBtn.waitForExist({ timeout: 15000, timeoutMsg: 'TC3340: the Auto Top-Up list should offer Add New next to the active rule' })
+    await this.tap(this.addNewBtn)
+    await this.currencyPicker.waitForExist({ timeout: 15000, timeoutMsg: 'Add New did not open Auto Top-Up details (iOS)' })
+    await $('-ios predicate string:(name == "autoTopup_item_currencyPicker" OR name == "autoTopUpDetails_picker_currency") AND label CONTAINS "Euro" OR (type == "XCUIElementTypeStaticText" AND label == "Euro")')
+      .waitForExist({ timeout: 10000, timeoutMsg: 'TC3340: Add New should start on Euro' })
+    await $('-ios predicate string:type IN {"XCUIElementTypeStaticText", "XCUIElementTypeTextView"} AND label CONTAINS[c] "already enabled"')
+      .waitForExist({ timeout: 10000, timeoutMsg: 'TC3340: no warning that auto top-up is already enabled for Euro' })
+    await this.verifySaveEnabled(false)
+  }
+
+  /** Back out of the Auto Top-Up screens to Home on iOS (nav-bar back buttons, then the Home tab). */
+  async leaveToHomeIOS() {
+    for (let i = 0; i < 4; i += 1) {
+      const back = $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]')
+      if (await $('~Home').isDisplayed().catch(() => false)) break
+      if (await back.isExisting().catch(() => false)) await this.tap(back).catch(() => {})
+      await browser.pause(1000)
+    }
+    await this.tap($('~Home')).catch(() => {})
+  }
+
   async verifySecondRuleForSameCurrencyBlockedAndroid() {
     await this.openFromHome()
     await this.goToAutoTopUpList()
