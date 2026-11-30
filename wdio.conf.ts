@@ -178,6 +178,9 @@ const isMochaSkipError = (error: Error) => {
 }
 
 let browserStackFailureReported = false
+// Tests that really passed in this session. A session that ends with none (every test skipped, e.g. an
+// Android-only spec on iOS) is renamed "<platform> :: SKIPPED :: <spec>" so it is not counted as a pass.
+let testsPassedInSession = 0
 
 const markBrowserStackFailure = async (error: Error) => {
   if (!useBrowserStack) return
@@ -491,6 +494,7 @@ export const config: WebdriverIO.Config = {
 
   beforeSession: function (_config, capabilities, specs) {
     browserStackFailureReported = false
+    testsPassedInSession = 0
     const specName = specs.length > 0 ? basename(specs[0]) : 'unknown-spec'
     const requested = capabilities as Record<string, unknown>
     const sessionCaps = (requested.alwaysMatch as Record<string, unknown> | undefined) ?? requested
@@ -522,7 +526,17 @@ export const config: WebdriverIO.Config = {
     const platform = String(browser.capabilities.platformName ?? platformFilter ?? 'unknown')
     const specName = specs.length > 0 ? basename(specs[0]) : 'unknown-spec'
     const suiteName = cliSuiteTag ? `${cliSuiteTag} :: ` : ''
-    const sessionName = `${platform} :: ${suiteName}${specName}`
+    const skippedOnly = result === 0 && testsPassedInSession === 0
+    const sessionName = `${platform} :: ${skippedOnly ? 'SKIPPED :: ' : ''}${suiteName}${specName}`
+    if (skippedOnly) {
+      console.log(`[WDIO] SKIPPED-ONLY session: no test passed on ${platform} for ${specName}; not a pass for coverage`)
+      await browser
+        .execute(`browserstack_executor: ${JSON.stringify({
+          action: 'annotate',
+          arguments: { data: `SKIPPED: no test ran on ${platform} (${specName})`, level: 'warn' },
+        })}`)
+        .catch(() => {})
+    }
     await browser
       .execute(`browserstack_executor: ${JSON.stringify({
         action: 'setSessionName',
@@ -552,7 +566,8 @@ export const config: WebdriverIO.Config = {
     }
   },
 
-  afterTest: async function (test, context, { error }) {
+  afterTest: async function (test, context, { error, passed }) {
+    if (passed && !error) testsPassedInSession += 1
     if (!error) return
     if (isMochaSkipError(error)) {
       console.log(`[WDIO] Skipped test ignored for BrowserStack failure status: ${test.title}`)
