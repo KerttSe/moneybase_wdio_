@@ -261,8 +261,13 @@ export default class TransactionsPage extends BasePage {
   private async assertOnlyUsdIOS(tc: string, when: string) {
     const amounts = await this.visibleAmountsIOS()
     if (!amounts.some((a) => a.includes('$'))) throw new Error(`${tc}: ${when}, the list shows no USD amount (${amounts.join(', ')})`)
-    const euro = amounts.filter((a) => a.includes('\u20ac'))
-    if (euro.length) throw new Error(`${tc}: ${when}, the USD filter still lists EUR wallet transactions: ${euro.join(', ')}`)
+    // Judge per row: an exchange into USD shows its EUR leg in euro ("-€13.33") and belongs to the USD wallet; only a
+    // row with euro amounts, no dollar amount and no exchange wording is a EUR wallet transaction.
+    const rows = await $$('//XCUIElementTypeCell[.//XCUIElementTypeStaticText]').map(async (cell) =>
+      (await cell.$$('.//XCUIElementTypeStaticText').map((t) => t.getAttribute('label').catch(() => ''))).map(String))
+    const euroOnly = rows.filter((labels) => labels.some((l) => l.includes('\u20ac') && /[0-9]/.test(l))
+      && !labels.some((l) => l.includes('$')) && !labels.some((l) => /exchang/i.test(l)))
+    if (euroOnly.length) throw new Error(`${tc}: ${when}, the USD filter still lists EUR wallet transactions: ${euroOnly.map((r) => r.join(' ')).join(' | ')}`)
   }
 
   private async leaveTransactionsToHomeIOS() {
