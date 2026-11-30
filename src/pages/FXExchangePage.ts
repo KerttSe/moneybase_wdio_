@@ -1247,7 +1247,8 @@ class FXExchangePage extends BasePage {
   }
 
   public async tapSwitchButtonIOS() {
-    const switchButton = $('//XCUIElementTypeButton[@visible="true" and not(@name="Exchange") and not(@name="History") and not(@name="Back") and not(@name="Close") and not(@name="Continue")]')
+    // The swap control is the only unnamed button between the two wallets; the "New"/"History" tabs come first in the tree.
+    const switchButton = $('(//XCUIElementTypeButton[@visible="true" and (not(@name) or @name="")] | //XCUIElementTypeButton[@visible="true" and not(@name="New") and not(@name="Exchange") and not(@name="History") and not(@name="Back") and not(@name="Close") and not(@name="Continue")])[1]')
     await this.tapElementCenter(switchButton, 10000)
     await browser.pause(500)
     await markBrowserStackStep('Tapped iOS FX swap button')
