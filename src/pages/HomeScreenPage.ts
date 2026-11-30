@@ -2009,7 +2009,7 @@ class HomeScreenPage extends BasePage {
     await this.tap(this.supportOption('FAQ'), 10000)
     await this.supportTitle.waitForDisplayed({ reverse: true, timeout: 15000 })
     const heading = browser.isIOS
-      ? $('-ios predicate string:type == "XCUIElementTypeNavigationBar" AND label IN {"FAQ", "FAQs", "Help Center", "Frequently Asked Questions"}')
+      ? $('-ios predicate string:type == "XCUIElementTypeNavigationBar" AND (label IN {"FAQ", "FAQs", "Help Center", "Frequently Asked Questions"} OR name IN {"FAQ", "FAQs", "Help Center", "Frequently Asked Questions"})')
       // Android 2.27.0 opens the Freshchat "FAQs" screen.
       : $('//*[@text="FAQ" or @text="FAQs" or @text="Help Center" or @text="Frequently Asked Questions"]')
     await heading.waitForDisplayed({ timeout: 15000 })
