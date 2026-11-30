@@ -6,6 +6,18 @@ import { navTab } from '../helpers/navTab'
 class AppLifecyclePage {
   async verifyWelcomeCarousel() {
     await browser.switchContext('NATIVE_APP')
+    if (browser.isIOS) {
+      // BrowserStack installs the app fresh for each session. The new iOS build's Welcome carousel is
+      // welcomeToMoneybase_screen with slide texts and Sign in; the mobile-number or passcode entry must not show.
+      await $('~welcomeToMoneybase_screen').waitForExist({ timeout: 30000, timeoutMsg: 'Expected the Welcome carousel on the first launch of Moneybase (iOS)' })
+      await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "global payments" OR label CONTAINS[c] "SEPA transfers" OR label CONTAINS[c] "company finances")')
+        .waitForExist({ timeout: 10000, timeoutMsg: 'TC2845: the Welcome carousel shows no slide text' })
+      await $('~welcomeToMoneybase_button_signIn').waitForExist({ timeout: 10000, timeoutMsg: 'TC2845: the Welcome carousel has no Sign in' })
+      for (const sel of ['~register_input_mobileNumber', '-ios predicate string:name BEGINSWITH "loginKeyPad_"']) {
+        if (await $(sel).isExisting().catch(() => false)) throw new Error(`TC2845: first launch should show the Welcome carousel, not ${sel}`)
+      }
+      return
+    }
     const next = $('//*[contains(@resource-id,"welcomeToMoneybase_button_next")]')
     await next.waitForDisplayed({
       timeout: 30000,
