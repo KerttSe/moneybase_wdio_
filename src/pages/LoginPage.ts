@@ -1210,7 +1210,8 @@ async waitForPostOtpNextStep(timeout = 30000) {
 	      (browser.isAndroid && await this.postOtpContinueBtnAndroidFallback.isDisplayed().catch(() => false)) ||
 	      (browser.isIOS && await this.postOtpContinueBtnIOSFallback.isDisplayed().catch(() => false))
 	    const successVisible = await this.verificationSuccessScreen.isDisplayed().catch(() => false)
-	    const applePay = await this.applePayProposalCloseBtn.isDisplayed().catch(() => false)
+	    // SwiftUI can report the Apple Wallet proposal's "Not now" as not displayed while it is on screen.
+	    const applePay = await this.applePayProposalCloseBtn.isExisting().catch(() => false)
 		    const home = await this.isHomeLoaded()
 	    const mainShellShown = await this.isAndroidMainShellShown()
 	    const passcodeShown = await this.isIOSPasscodeScreenShown()
@@ -1257,7 +1258,7 @@ private async skipIOSBiometricOfferIfShown() {
 
 /** 3) Optional: close ApplePay (in-app) */
 async closeApplePayIfVisible() {
-  const visible = await this.applePayProposalCloseBtn.isDisplayed().catch(() => false)
+  const visible = await this.applePayProposalCloseBtn.isExisting().catch(() => false)
   if (!visible) return
 
   await this.tap(this.applePayProposalCloseBtn)
