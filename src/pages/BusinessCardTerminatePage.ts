@@ -892,8 +892,17 @@ class BusinessCardTerminatePage extends BasePage {
     } else {
       this.ownVirtualActiveCountBeforeCreateIOS = await this.getOwnVirtualActiveCountIOS()
     }
-    await this.tap(btn)
     const cardTypeRow = browser.isIOS ? this.cardTypeRowIOS : this.cardTypeRowAndroid
+    if (browser.isIOS) {
+      // Manage Cards keeps loading ("Loading…" spinner) after the cleanup; a tap then does nothing.
+      await $('-ios predicate string:type == "XCUIElementTypeActivityIndicator" OR label == "Loading…"')
+        .waitForExist({ reverse: true, timeout: 30000 }).catch(() => {})
+    }
+    await this.tap(btn)
+    for (let attempt = 0; browser.isIOS && attempt < 2; attempt += 1) {
+      if (await cardTypeRow.waitForExist({ timeout: 6000 }).then(() => true).catch(() => false)) break
+      if (await btn.isExisting().catch(() => false)) await this.tap(btn).catch(() => {})
+    }
     await cardTypeRow.waitForExist({
       timeout: 15000,
       timeoutMsg: 'Assign Card form did not open (Card Type row not found)',

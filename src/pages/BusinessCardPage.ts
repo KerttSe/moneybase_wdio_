@@ -1261,9 +1261,9 @@ class BusinessCardPage extends BasePage {
       await this.tap(this.lasVegasUserOptionIOS, 3000)
     } else {
       const lasVegasRow = $(`${sheetRows}[.//XCUIElementTypeStaticText[@name="Las Vegas" or @label="Las Vegas"]]`)
-      const candidates = (await lasVegasRow.isExisting().catch(() => false))
-        ? [lasVegasRow]
-        : [1, 2, 3, 4, 5].map(i => $(`(${sheetRows})[${i}]`))
+      // Las Vegas first; if Las Vegas is at its card limit, fall through to the other users in the sheet.
+      const others = [1, 2, 3, 4, 5, 6, 7, 8].map(i => $(`(${sheetRows})[${i}]`))
+      const candidates = (await lasVegasRow.isExisting().catch(() => false)) ? [lasVegasRow, ...others] : others
       for (const row of candidates) {
         await this.tap(row as unknown as WdioEl, 3000).catch(() => {})
         await browser.pause(800)
