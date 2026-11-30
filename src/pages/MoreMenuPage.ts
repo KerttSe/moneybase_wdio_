@@ -251,8 +251,13 @@ class MoreMenuPage extends BasePage {
     const holderNameIOS = browser.isIOS
       ? String(await $('//XCUIElementTypeNavigationBar[@name="More"]//XCUIElementTypeStaticText[@name!="More"]').getAttribute('label').catch(() => '') || '')
       : ''
+    // A joint account adds a holders row ("Las & Harry") with an initials image per holder ("HK", "LV").
+    const initialsImagesIOS = browser.isIOS
+      ? (await $$('//XCUIElementTypeImage[string-length(@name)=2]').map((el) => el.getAttribute('name').catch(() => '')))
+        .map(String).filter((n) => /^[A-Z]{2}$/.test(n))
+      : []
     const initials = browser.isIOS
-      ? holderNameIOS.split(' & ').map((n) => n.trim()).filter(Boolean)
+      ? (initialsImagesIOS.length ? initialsImagesIOS : holderNameIOS.split(' & ').map((n) => n.trim()).filter(Boolean))
       : await this.headerInitials()
     const names = browser.isIOS
       ? $('//XCUIElementTypeStaticText[contains(@label," & ")]')
