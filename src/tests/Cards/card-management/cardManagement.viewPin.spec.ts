@@ -3,13 +3,13 @@ import { LoginPage } from '../../../pages/LoginPage'
 import CardManagementPage from '../../../pages/CardManagementPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('Card Management - View PIN (Android)', function () {
+describe('Card Management - View PIN', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const loginPage = new LoginPage()
   const cardManagementPage = CardManagementPage
 
   beforeEach(async function () {
-    if (!browser.isAndroid) return this.skip()
+    if (!(browser.isAndroid || browser.isIOS)) return this.skip()
     await loginPage.loginFlow(AUTH)
     await cardManagementPage.ensureIndividualAccount()
   })

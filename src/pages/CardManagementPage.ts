@@ -701,6 +701,14 @@ class CardManagementPage extends BasePage {
   }
 
   public async viewCardPinForCard(lastFour: string, passcode: string) {
+    if (browser.isIOS) {
+      // Same reveal as the PIN timeout spec (OTP from the API, then the View PIN passcode), then Done.
+      if ((AUTH.individualAccountCode ?? 'VEG40002') === 'VEG40002') await HomeScreenPage.ensureJointAccount()
+      await this.verifyCardPinDisplayed(passcode)
+      await this.tap(this.pinDoneButtonIOS)
+      await this.pinNavBarIOS.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'Done did not close the PIN screen (iOS)' })
+      return
+    }
     await this.revealCardPinForCardAndroid(lastFour, passcode)
     await this.pinDoneButtonAndroid.waitForDisplayed({ timeout: 10000 })
     await this.tap(this.pinDoneButtonAndroid)
