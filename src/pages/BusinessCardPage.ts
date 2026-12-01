@@ -1261,10 +1261,30 @@ class BusinessCardPage extends BasePage {
       await this.tap(this.lasVegasUserOptionIOS, 3000)
     } else {
       const lasVegasRow = $(`${sheetRows}[.//XCUIElementTypeStaticText[@name="Las Vegas" or @label="Las Vegas"]]`)
-      // Las Vegas first; if Las Vegas is at its card limit, fall through to the other users in the sheet.
-      const others = [1, 2, 3, 4, 5, 6, 7, 8].map(i => $(`(${sheetRows})[${i}]`))
-      const candidates = (await lasVegasRow.isExisting().catch(() => false)) ? [lasVegasRow, ...others] : others
-      for (const row of candidates) {
+      // Las Vegas first; if Las Vegas is at its card limit, try every other user in the sheet, scrolling the list
+      // for users below the fold (Android also walks the whole list until one is under the limit).
+      const tried = new Set<string>()
+      const blocked: string[] = []
+      const nextRow = async (): Promise<WebdriverIO.Element | undefined> => {
+        for (let scroll = 0; scroll < 4; scroll++) {
+          const rows = await $$(sheetRows).getElements().catch(() => [] as WebdriverIO.Element[])
+          for (const row of rows) {
+            const name = String(await row.getAttribute('name').catch(() => ''))
+            if (name && !tried.has(name)) { tried.add(name); return row }
+          }
+          const last = rows[rows.length - 1]
+          if (!last) return undefined
+          const { x, y } = await last.getLocation()
+          await browser.execute('mobile: dragFromToForDuration', { duration: 0.4, fromX: Math.round(x + 150), fromY: Math.round(y), toX: Math.round(x + 150), toY: Math.max(220, Math.round(y - 380)) }).catch(() => {})
+          await browser.pause(700)
+        }
+        return undefined
+      }
+      const firstChoice = (await lasVegasRow.isExisting().catch(() => false)) ? await lasVegasRow.getElement() : undefined
+      if (firstChoice) tried.add(String(await firstChoice.getAttribute('name').catch(() => '')))
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const row = attempt === 0 && firstChoice ? firstChoice : await nextRow()
+        if (!row) break
         await this.tap(row as unknown as WdioEl, 3000).catch(() => {})
         await browser.pause(800)
         const confirm = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Select" OR name == "Select")')
@@ -1273,6 +1293,7 @@ class BusinessCardPage extends BasePage {
         // try the next user.
         const limit = $('-ios predicate string:type IN {"XCUIElementTypeNavigationBar", "XCUIElementTypeStaticText"} AND label == "User card limit reached"')
         if (await limit.waitForExist({ timeout: 2000 }).then(() => true).catch(() => false)) {
+          blocked.push(String(await row.getAttribute('name').catch(() => '')).replace('assignBusinessCardUserSelection_button_select_', ''))
           await this.tap($('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "alert_button_close" OR label == "OK")')).catch(() => {})
           await limit.waitForExist({ reverse: true, timeout: 5000 }).catch(() => {})
           continue
@@ -1283,6 +1304,7 @@ class BusinessCardPage extends BasePage {
         ).then(() => true).catch(() => false)
         if (chosen) break
       }
+      if (blocked.length) console.log(`[BusinessCard] users at their card limit (iOS): ${blocked.join(', ')}; tried ${tried.size}`)
     }
 
     await browser.waitUntil(
