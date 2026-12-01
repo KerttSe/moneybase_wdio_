@@ -636,7 +636,10 @@ class CardManagementPage extends BasePage {
   public async ensureIndividualAccount() {
     if (browser.isAndroid) {
       await this.ensureAndroidIndividualAccount()
+      return
     }
+    // iOS: a login can resume on the business identity (e.g. ROG on XER00249, which has no card); switch back.
+    if (browser.isIOS) await HomeScreenPage.ensureIndividualAccount()
   }
 
   /**
