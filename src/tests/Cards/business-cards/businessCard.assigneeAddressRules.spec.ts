@@ -6,12 +6,12 @@ import BusinessCardPage from '../../../pages/BusinessCardPage'
 import { AUTH } from '../../../data/credentials'
 
 // Walks the business physical card assignment to the address form and leaves without submitting.
-describe('Business card assignee address rules (Android)', function () {
+describe('Business card assignee address rules', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 
   before(async function () {
-    if (!browser.isAndroid) return this.skip()
+    if (!(browser.isAndroid || browser.isIOS)) return this.skip()
     await loginPage.loginFlow(AUTH)
     await HomeScreenPage.ensureBusinessAccount()
     await BusinessCardPage.openCardsTab()
@@ -24,10 +24,12 @@ describe('Business card assignee address rules (Android)', function () {
   })
 
   after(async function () {
+    if (browser.isIOS) return BusinessCardPage.leaveAssignCardIOS()
     for (let i = 0; i < 5; i += 1) await browser.back().catch(() => {})
   })
 
   it('Assign Card needs Line 1, City and Post Code; Line 2 is optional [TC3401]', step(async function () {
-    await BusinessCardPage.verifyAssigneeAddressRequiredFieldsAndroid()
+    if (browser.isIOS) await BusinessCardPage.verifyAssigneeAddressRequiredFieldsIOS()
+    else await BusinessCardPage.verifyAssigneeAddressRequiredFieldsAndroid()
   }))
 })

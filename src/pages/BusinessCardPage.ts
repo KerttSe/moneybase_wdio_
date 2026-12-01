@@ -1947,6 +1947,78 @@ class BusinessCardPage extends BasePage {
     if (!(await this.isAssignSubmitEnabledAndroid())) throw new Error('TC3401: submit should be enabled again with all required fields')
   }
 
+  /* ---------- assignee address rules (iOS) ---------- */
+
+  // iOS address form: each text field follows its label text (Address Line 1/2, City, Post Code); no field ids.
+  private assigneeAddressFieldIOS(label: string) {
+    return $(`//XCUIElementTypeStaticText[@name="${label}"]/following::XCUIElementTypeTextField[1]`)
+  }
+
+  private async setAssigneeAddressFieldIOS(label: string, value: string) {
+    const field = this.assigneeAddressFieldIOS(label)
+    await field.waitForExist({ timeout: 10000, timeoutMsg: `TC3401: ${label} field not found on the iOS address form` })
+    await this.tap(field)
+    await field.clearValue().catch(() => {})
+    const left = String(await field.getAttribute('value').catch(() => '') ?? '')
+    if (left && left !== label) await browser.keys(Array(left.length + 2).fill('\uE003')).catch(() => {})
+    if (value) await field.setValue(value)
+    await browser.hideKeyboard().catch(() => {})
+    await browser.pause(600)
+  }
+
+  private get getPhysicalCardBtnIOS() {
+    return $('(//XCUIElementTypeButton[@name="Get Physical Card" or @label="Get Physical Card"] | //XCUIElementTypeStaticText[@name="Get Physical Card"])[1]')
+  }
+
+  /** Taps Get Physical Card while a required field is empty; the address form must stay and no card is created. */
+  private async verifyAssigneeSubmitBlockedIOS(label: string) {
+    await this.tap(this.getPhysicalCardBtnIOS).catch(() => {})
+    const success = $('-ios predicate string:label CONTAINS[c] "assigned successfully" OR label CONTAINS[c] "added successfully"')
+    if (await success.waitForExist({ timeout: 6000 }).then(() => true).catch(() => false)) {
+      throw new Error(`TC3401: the card was assigned with ${label} empty (iOS)`)
+    }
+    if (!(await $('//XCUIElementTypeStaticText[@name="Address Line 1"]').isExisting().catch(() => false))) {
+      throw new Error(`TC3401: Get Physical Card left the address form with ${label} empty (iOS)`)
+    }
+  }
+
+  /**
+   * TC3401 on iOS: Line 1, City and Post Code are required, Line 2 is optional. Get Physical Card is only tapped
+   * while a required field is empty (a blocked submit); with Line 2 empty it is compared with the filled form and
+   * never tapped, so no card is created. The original values are typed back.
+   */
+  public async verifyAssigneeAddressRequiredFieldsIOS() {
+    await $('//XCUIElementTypeStaticText[@name="Address Line 1"]').waitForExist({ timeout: 20000, timeoutMsg: 'TC3401: assignee address form did not open (iOS)' })
+    const read = async (label: string) => String(await this.assigneeAddressFieldIOS(label).getAttribute('value').catch(() => '') ?? '')
+    const original: Record<string, string> = {}
+    for (const label of ['Address Line 1', 'Address Line 2', 'City', 'Post Code']) original[label] = await read(label)
+    const btnEnabled = async () => String(await this.getPhysicalCardBtnIOS.getAttribute('enabled').catch(() => '')) === 'true'
+    const filledEnabled = await btnEnabled()
+
+    await this.setAssigneeAddressFieldIOS('Address Line 2', '')
+    const errorText = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "required" OR label CONTAINS[c] "enter" OR label CONTAINS[c] "invalid")')
+    if (await errorText.isExisting().catch(() => false)) throw new Error('TC3401: clearing Address Line 2 showed a field error (iOS)')
+    if ((await btnEnabled()) !== filledEnabled) throw new Error('TC3401: Get Physical Card changed state with only Address Line 2 empty (iOS)')
+
+    for (const [label, fallback] of [['Post Code', 'VLT 1010'], ['City', 'Valletta'], ['Address Line 1', 'Triq il-Kbira 1']] as const) {
+      await this.setAssigneeAddressFieldIOS(label, '')
+      await this.verifyAssigneeSubmitBlockedIOS(label)
+      await this.setAssigneeAddressFieldIOS(label, original[label] || fallback)
+    }
+    console.log(`[BusinessCard] TC3401 iOS: Line 2 optional (button state ${filledEnabled}), Line 1/City/Post Code block submit`)
+  }
+
+  /** Leaves the iOS Assign Card flow without submitting (back to Select a Card, then close the sheet). */
+  public async leaveAssignCardIOS() {
+    for (let i = 0; i < 3; i++) {
+      const back = $('(//XCUIElementTypeNavigationBar[@name="Assign Card"]//XCUIElementTypeButton)[1]')
+      if (await back.isExisting().catch(() => false)) await back.click().catch(() => {})
+      const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "close" OR name CONTAINS "button_close")')
+      if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
+      await browser.pause(1000)
+    }
+  }
+
   /* ---------- report sheet on a frozen card (Android; Block is never tapped) ---------- */
 
   private cardsId(name: string) {
