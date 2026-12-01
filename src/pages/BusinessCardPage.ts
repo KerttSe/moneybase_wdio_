@@ -1285,24 +1285,39 @@ class BusinessCardPage extends BasePage {
       for (let attempt = 0; attempt < 25; attempt++) {
         const row = attempt === 0 && firstChoice ? firstChoice : await nextRow()
         if (!row) break
+        // A user who already holds the maximum cards of this type raises "User card limit reached" a few seconds
+        // after the tap; an alert left open swallows every later tap, so close it before and after each try.
+        const limit = $('-ios predicate string:type IN {"XCUIElementTypeNavigationBar", "XCUIElementTypeStaticText"} AND label == "User card limit reached"')
+        const closeLimit = async () => {
+          if (!(await limit.isExisting().catch(() => false))) return
+          const ok = $('(//*[@name="alert_button_OK"] | //XCUIElementTypeButton[@name="alert_button_close"])[1]')
+          await ok.click().catch(() => {})
+          await limit.waitForExist({ reverse: true, timeout: 5000 }).catch(() => {})
+        }
+        await closeLimit()
+        const name = String(await row.getAttribute('name').catch(() => '')).replace('assignBusinessCardUserSelection_button_select_', '')
         await this.tap(row as unknown as WdioEl, 3000).catch(() => {})
         await browser.pause(800)
         const confirm = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Select" OR name == "Select")')
         if (await confirm.isExisting().catch(() => false)) await this.tap(confirm).catch(() => {})
-        // A user who already holds the maximum cards of this type raises "User card limit reached"; close it and
-        // try the next user.
-        const limit = $('-ios predicate string:type IN {"XCUIElementTypeNavigationBar", "XCUIElementTypeStaticText"} AND label == "User card limit reached"')
-        if (await limit.waitForExist({ timeout: 2000 }).then(() => true).catch(() => false)) {
-          blocked.push(String(await row.getAttribute('name').catch(() => '')).replace('assignBusinessCardUserSelection_button_select_', ''))
-          await this.tap($('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "alert_button_close" OR label == "OK")')).catch(() => {})
-          await limit.waitForExist({ reverse: true, timeout: 5000 }).catch(() => {})
+        let outcome: 'limit' | 'chosen' | 'none' = 'none'
+        await browser.waitUntil(async () => {
+          if (await limit.isExisting().catch(() => false)) { outcome = 'limit'; return true }
+          if (!(await sheet.isExisting().catch(() => false)) && !(await selectUser.isExisting().catch(() => false))) {
+            outcome = 'chosen'
+            return true
+          }
+          return false
+        }, { timeout: 8000, interval: 400 }).catch(() => {})
+        if (outcome === 'limit') {
+          blocked.push(name)
+          await closeLimit()
           continue
         }
-        const chosen = await browser.waitUntil(
-          async () => !(await sheet.isExisting().catch(() => false)) && !(await selectUser.isExisting().catch(() => false)),
-          { timeout: 6000, interval: 400 },
-        ).then(() => true).catch(() => false)
-        if (chosen) break
+        if (outcome === 'chosen') {
+          console.log(`[BusinessCard] assignee chosen (iOS): ${name}`)
+          break
+        }
       }
       if (blocked.length) console.log(`[BusinessCard] users at their card limit (iOS): ${blocked.join(', ')}; tried ${tried.size}`)
     }
