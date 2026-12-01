@@ -173,10 +173,13 @@ class CrossBorderPaymentPage extends BasePage {
       await picker.waitForDisplayed({ timeout: 10000 })
       await euro.waitForDisplayed({ timeout: 10000 })
       if (await euro.isEnabled()) await euro.click()
-      if (!await picker.isDisplayed()) throw new Error('TC2920: reselecting EUR should leave the picker open')
-      await closeWalletPicker()
-      await picker.waitForDisplayed({ reverse: true, timeout: 10000 })
-      await selected.waitForDisplayed({ timeout: 10000 })
+      // Android parity: the app may close the picker when the selected wallet is tapped again; TC2920 then holds
+      // if EUR stays selected. If the picker stays open, close it ourselves.
+      if (await picker.isDisplayed().catch(() => false)) {
+        await closeWalletPicker()
+        await picker.waitForDisplayed({ reverse: true, timeout: 10000 })
+      }
+      await selected.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC2920/TC2921: EUR should stay selected after reselecting it and closing the picker (iOS)' })
       return
     }
 

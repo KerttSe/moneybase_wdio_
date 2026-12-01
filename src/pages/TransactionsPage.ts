@@ -303,7 +303,13 @@ export default class TransactionsPage extends BasePage {
       await this.leaveTransactionsToHomeIOS()
       await this.tapShowAll()
       await this.transactionsHeaderIOS.waitForExist({ timeout: 15000 })
-      await browser.pause(1500)
+      // The reopened list can first render the cached unfiltered rows; give the kept filter time to apply,
+      // then judge once more so a real reset still fails with the rows it shows.
+      const applied = await browser.waitUntil(
+        async () => this.assertOnlyUsdIOS('TC3327', 'after reopening').then(() => true).catch(() => false),
+        { timeout: 15000, interval: 1500 },
+      ).catch(() => false)
+      if (!applied) console.log('[Transactions] TC3327 iOS: the USD filter was not applied within 15s of reopening')
       await this.assertOnlyUsdIOS('TC3327', 'after leaving and reopening Transactions')
     } finally {
       await this.selectWalletFilterIOS('All Accounts').catch(() => {})
