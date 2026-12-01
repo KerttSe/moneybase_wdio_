@@ -1300,7 +1300,7 @@ class BusinessCardPage extends BasePage {
         await browser.pause(800)
         const confirm = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Select" OR name == "Select")')
         if (await confirm.isExisting().catch(() => false)) await this.tap(confirm).catch(() => {})
-        let outcome: 'limit' | 'chosen' | 'none' = 'none'
+        let outcome = 'none' as 'limit' | 'chosen' | 'none'
         await browser.waitUntil(async () => {
           if (await limit.isExisting().catch(() => false)) { outcome = 'limit'; return true }
           if (!(await sheet.isExisting().catch(() => false)) && !(await selectUser.isExisting().catch(() => false))) {
