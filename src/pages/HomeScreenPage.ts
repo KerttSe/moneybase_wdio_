@@ -596,24 +596,11 @@ class HomeScreenPage extends BasePage {
 
     if (browser.isIOS) await this.openIOSSubAccountsSheet()
     else await this.openAndroidSubAccountsSheet()
-    // iOS hides the Sub Accounts search field until the list is pulled down;
+    // iOS shows a search field in the Sub Accounts sheet only with more sub-accounts than our logins have (design);
     // accept only the sheet's own field, never the More screen's search behind the sheet.
     const search = browser.isIOS
       ? $('-ios predicate string:name == "switchSubidentity_input_search"')
       : this.accountSelectionRootAndroid.$('.//android.widget.EditText')
-    if (browser.isIOS && !(await search.waitForDisplayed({ timeout: 3000 }).catch(() => false))) {
-      // The sheet hides its search field until the list is pulled down (scrolled to the very top).
-      for (let i = 0; i < 3 && !(await search.isDisplayed().catch(() => false)); i++) {
-        const row = await $('-ios predicate string:name BEGINSWITH "switchSubidentity_item_"')
-        const { x, y } = await row.getLocation()
-        const { width } = await row.getSize()
-        const fromX = Math.round(x + width / 2)
-        await browser.execute('mobile: dragFromToForDuration', {
-          duration: 0.3, fromX, fromY: Math.round(y + 10), toX: fromX, toY: Math.round(y + 260),
-        }).catch(() => {})
-        await browser.pause(800)
-      }
-    }
     await search.waitForDisplayed({ timeout: 10000 }).catch(async (error) => {
       const src = String(await browser.getPageSource().catch(() => ''))
       const texts = [...new Set([...src.matchAll(/ (?:name|label|text|content-desc)="([^"]{1,60})"/g)].map((m) => m[1]))]
