@@ -60,12 +60,13 @@ class PersonalDetailsPage extends BasePage {
     return $('//*[@resource-id="com.moneybase.qa:id/textSurname"]')
   }
 
+  // New iOS build: the name fields carry no First/Last label; they are the 1st and 2nd text fields after the mobile row.
   private get firstNameInputIOS() {
-    return $('-ios predicate string:type == "XCUIElementTypeTextField" AND (label CONTAINS "First" OR name CONTAINS "First" OR value CONTAINS "First")')
+    return $('(//XCUIElementTypeTextField[contains(@label,"First") or contains(@name,"First")] | //XCUIElementTypeStaticText[@name="Mobile Number"]/following::XCUIElementTypeButton[1]/following::XCUIElementTypeTextField[1])[1]')
   }
 
   private get lastNameInputIOS() {
-    return $('-ios predicate string:type == "XCUIElementTypeTextField" AND (label CONTAINS "Last" OR name CONTAINS "Last" OR value CONTAINS "Last")')
+    return $('(//XCUIElementTypeTextField[contains(@label,"Last") or contains(@name,"Last")] | //XCUIElementTypeStaticText[@name="Mobile Number"]/following::XCUIElementTypeButton[1]/following::XCUIElementTypeTextField[2])[1]')
   }
 
   private get saveButtonAndroid() {
@@ -142,7 +143,7 @@ class PersonalDetailsPage extends BasePage {
     await browser.waitUntil(
       async () => {
         const el = browser.isIOS
-          ? $('-ios predicate string:label CONTAINS "First" OR name CONTAINS "First"')
+          ? this.firstNameInputIOS
           : this.firstNameContainerAndroid()
         return el.isDisplayed().catch(() => false)
       },
@@ -154,7 +155,7 @@ class PersonalDetailsPage extends BasePage {
     await browser.waitUntil(
       async () => {
         const el = browser.isIOS
-          ? $('-ios predicate string:label CONTAINS "Last" OR name CONTAINS "Last"')
+          ? this.lastNameInputIOS
           : this.lastNameContainerAndroid()
         return el.isDisplayed().catch(() => false)
       },
