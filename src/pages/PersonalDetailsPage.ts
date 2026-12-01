@@ -163,7 +163,28 @@ class PersonalDetailsPage extends BasePage {
     )
   }
 
+  /**
+   * iOS: Email and Address sit below the fold on Personal Details; scroll down between checks and log the
+   * screen if the field never shows.
+   */
+  private async waitForFieldIOS(selector: string, what: string, timeout: number) {
+    const el = $(selector)
+    const deadline = Date.now() + Math.max(timeout, 15000)
+    for (let scroll = 0; Date.now() < deadline; scroll++) {
+      if (await el.isDisplayed().catch(() => false)) return
+      if (scroll < 4) await browser.execute('mobile: scroll', { direction: 'down' }).catch(() => {})
+      await browser.pause(700)
+    }
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const texts = [...new Set([...src.matchAll(/ (?:name|label|value)="([^"]{1,60})"/g)].map((m) => m[1]))]
+    console.log(`[PersonalDetails] ${what} not found (iOS); screen shows: ${texts.join(' | ').slice(0, 1500)}`)
+    throw new Error(`${what} field not visible on Personal Details`)
+  }
+
   async verifyEmailFieldVisible(timeout = 8000) {
+    if (browser.isIOS) {
+      return this.waitForFieldIOS('-ios predicate string:label CONTAINS[c] "Email" OR name CONTAINS[c] "Email" OR value CONTAINS "@"', 'Email', timeout)
+    }
     await browser.waitUntil(
       async () => {
         const el = browser.isIOS
@@ -176,6 +197,9 @@ class PersonalDetailsPage extends BasePage {
   }
 
   async verifyAddressFieldVisible(timeout = 8000) {
+    if (browser.isIOS) {
+      return this.waitForFieldIOS('-ios predicate string:label CONTAINS[c] "Address" OR name CONTAINS[c] "Address"', 'Address', timeout)
+    }
     await browser.waitUntil(
       async () => {
         const el = browser.isIOS
@@ -191,6 +215,11 @@ class PersonalDetailsPage extends BasePage {
 
   async editFirstName(value: string, timeout = 10000) {
     const field = browser.isIOS ? this.firstNameInputIOS : this.firstNameInputAndroid
+    // iOS: the Email/Address checks scroll down; bring the name fields back on screen.
+    for (let i = 0; browser.isIOS && i < 3 && !(await field.isDisplayed().catch(() => false)); i++) {
+      await browser.execute('mobile: scroll', { direction: 'up' }).catch(() => {})
+      await browser.pause(500)
+    }
     await field.waitForDisplayed({ timeout })
     await field.clearValue()
     await field.setValue(value)
