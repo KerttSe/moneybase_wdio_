@@ -11,16 +11,17 @@ const BENEFICIARY = {
   country: 'Spain',
 }
 
-describe('VOP - Beneficiary Creation (Android)', function () {
+describe('VOP - Beneficiary Creation', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()
   const addBeneficiaryPage = new AddBeneficiaryPage()
 
   before(async function () {
-    if (!browser.isAndroid) return this.skip()
+    if (!(browser.isAndroid || browser.isIOS)) return this.skip()
     await loginPage.loginFlow(AUTH)
-    await addBeneficiaryPage.navigateBeneficiaryToVopAndroid(BENEFICIARY)
+    if (browser.isIOS) await addBeneficiaryPage.navigateBeneficiaryToVopIOS(BENEFICIARY)
+    else await addBeneficiaryPage.navigateBeneficiaryToVopAndroid(BENEFICIARY)
   })
 
   it('VOP-2.1 VOP screen is displayed after submitting beneficiary details', async function () {

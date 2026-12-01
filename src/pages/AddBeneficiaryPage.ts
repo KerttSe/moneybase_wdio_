@@ -1623,17 +1623,18 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.selectCurrencyForBeneficiaryAndroid(currency)
   }
 
-  async continueFromCountrySelectionIOS() {
+  async continueFromCountrySelectionIOS(country = 'Malta') {
     if (!browser.isIOS) return
 
     await this.countryPickerIOS.waitForExist({ timeout: 15000 })
     await this.tap(this.countryPickerIOS)
 
     await this.countrySearchInputIOS.waitForExist({ timeout: 15000 })
-    await this.type(this.countrySearchInputIOS, 'Malta')
+    await this.type(this.countrySearchInputIOS, country)
 
-    await this.monacoOptionIOS.waitForExist({ timeout: 15000 })
-    await this.tap(this.monacoOptionIOS)
+    const option = country === 'Malta' ? this.monacoOptionIOS : $(`~${country}`)
+    await option.waitForExist({ timeout: 15000 })
+    await this.tap(option)
 
     await this.countryContinueBtnIOS.waitForExist({ timeout: 15000 })
     await this.tap(this.countryContinueBtnIOS)
@@ -2522,6 +2523,16 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.fillBeneficiaryDetailsAndroid(params)
     await this.continueFromDetailsAndroid()
     await this.waitForPostDetailsTransitionAndroid()
+  }
+
+  /** iOS: Add Beneficiary up to the Verification of Payee screen (shown before Review and OTP; nothing is created). */
+  async navigateBeneficiaryToVopIOS(params: { name: string; surname: string; iban: string; country?: string }) {
+    if (!browser.isIOS) return
+    await this.startAddBeneficiaryIOS()
+    await this.chooseAnotherPersonIOS()
+    await this.continueFromCountrySelectionIOS(params.country || 'Malta')
+    await this.fillBeneficiaryDetailsIOS(params)
+    await this.continueFromDetailsIOS()
   }
 
   async addBeneficiaryAnotherPersonIOS(params: {
