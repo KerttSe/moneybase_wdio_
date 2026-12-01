@@ -940,11 +940,13 @@ class CardManagementPage extends BasePage {
     const explicitOtp = process.env.CARD_MANAGEMENT_OTP || process.env.CARD_OTP
     if (explicitOtp) return explicitOtp.replace(/\D/g, '').slice(0, 6)
 
-    if (process.env.CARD_MANAGEMENT_OTP_USE_API !== 'true') {
+    // iOS rejects the 000000 placeholder ("Entered code is incorrect"); the code must come from the OTP API.
+    if (process.env.CARD_MANAGEMENT_OTP_USE_API !== 'true' && !browser.isIOS) {
       return '000000'
     }
 
-    const phone = process.env.CARD_MANAGEMENT_OTP_PHONE || process.env.OTP_PHONE || process.env.MB_PHONE || ''
+    // The logged-in slot's OTP phone (e.g. MB_ROG_OTP_PHONE), not the global OTP_PHONE of the primary login.
+    const phone = process.env.CARD_MANAGEMENT_OTP_PHONE || AUTH.otpPhone || process.env.OTP_PHONE || process.env.MB_PHONE || ''
     if (!phone) throw new Error('Card PIN OTP phone is not configured. Set CARD_MANAGEMENT_OTP_PHONE, OTP_PHONE, or MB_PHONE')
 
     const fetchDelayMs = Number(process.env.CARD_MANAGEMENT_OTP_FETCH_DELAY_MS || process.env.OTP_FETCH_DELAY_MS || 0)
@@ -1072,7 +1074,8 @@ class CardManagementPage extends BasePage {
     if (!browser.isIOS || !(await this.currentPasscodeNavBarIOS.isExisting().catch(() => false))) return
 
     await this.verifyViewPinPasscodeGateDisplayed()
-    const digits = passcode.replace(/\D/g, '')
+    // The View PIN passcode can differ from the login passcode; CARD_MANAGEMENT_PASSCODE overrides it.
+    const digits = (process.env.CARD_MANAGEMENT_PASSCODE || passcode).replace(/\D/g, '')
     if (digits.length === 0) throw new Error('Card PIN passcode is empty')
 
     for (const digit of digits) {
