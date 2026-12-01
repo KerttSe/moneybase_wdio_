@@ -1608,11 +1608,23 @@ class HomeScreenPage extends BasePage {
       const generate = $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText"} AND label == "Generate Statement"')
       await generate.waitForDisplayed({ timeout: 15000 })
       await this.tap(generate)
+      // The iOS app shows no "report sent" text: it closes the statement sheet and returns to Home (Android parity).
       const confirmation = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "statement" OR label CONTAINS[c] "report") AND (label CONTAINS[c] "sent" OR label CONTAINS[c] "emailed" OR label CONTAINS[c] "successfully")')
-      await confirmation.waitForDisplayed({
-        timeout: 30000,
-        timeoutMsg: 'TC2932: statement generation did not show a report-sent success confirmation',
-      })
+      const error = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "went wrong" OR label CONTAINS[c] "try again" OR label CONTAINS[c] "failed" OR label CONTAINS[c] "offline")')
+      const landed = $('-ios predicate string:(type == "XCUIElementTypeStaticText" AND label IN {"Recent Activity", "Deposit details", "Details"}) OR (type == "XCUIElementTypeTabBar")')
+      let outcome = ''
+      await browser.waitUntil(async () => {
+        if (await error.isDisplayed().catch(() => false)) {
+          throw new Error(`TC2932: statement generation showed an error: ${await error.getAttribute('label').catch(() => '')}`)
+        }
+        if (await confirmation.isDisplayed().catch(() => false)) { outcome = 'report-sent confirmation'; return true }
+        if (!(await generate.isDisplayed().catch(() => false)) && await landed.isDisplayed().catch(() => false)) {
+          outcome = 'sheet closed, back on Home/wallet'
+          return true
+        }
+        return false
+      }, { timeout: 30000, interval: 700, timeoutMsg: 'TC2932: Generate Statement did not complete and return to Home or the wallet (iOS)' })
+      console.log(`[Statement] iOS after Generate: ${outcome}`)
       return
     }
     await this.verifyGenerateStatementAndroid()
