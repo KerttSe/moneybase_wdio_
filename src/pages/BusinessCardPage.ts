@@ -1280,6 +1280,8 @@ class BusinessCardPage extends BasePage {
         }
         return undefined
       }
+      // The sheet opens with a progress indicator; the user rows arrive a moment later.
+      await $(`(${sheetRows})[1]`).waitForExist({ timeout: 20000 }).catch(() => {})
       const firstChoice = (await lasVegasRow.isExisting().catch(() => false)) ? await lasVegasRow.getElement() : undefined
       if (firstChoice) tried.add(String(await firstChoice.getAttribute('name').catch(() => '')))
       for (let attempt = 0; attempt < 25; attempt++) {
