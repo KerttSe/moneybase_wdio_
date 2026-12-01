@@ -198,7 +198,9 @@ class PersonalDetailsPage extends BasePage {
 
   async verifyAddressFieldVisible(timeout = 8000) {
     if (browser.isIOS) {
-      return this.waitForFieldIOS('-ios predicate string:label CONTAINS[c] "Address" OR name CONTAINS[c] "Address"', 'Address', timeout)
+      // New iOS build: the address lines carry no "Address" label; line 1 is the 3rd text field after the mobile
+      // row (after first and last name), above "Country of Residence".
+      return this.waitForFieldIOS('(//XCUIElementTypeTextField[contains(@label,"Address") or contains(@name,"Address")] | //XCUIElementTypeStaticText[@name="Mobile Number"]/following::XCUIElementTypeButton[1]/following::XCUIElementTypeTextField[3][following::XCUIElementTypeStaticText[@name="Country of Residence"]])[1]', 'Address', timeout)
     }
     await browser.waitUntil(
       async () => {
