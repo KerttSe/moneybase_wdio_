@@ -2788,7 +2788,12 @@ export default class OrdersPage extends BasePage {
     await this.waitForAnyDisplayed([ordersTab], 20000, 'Orders tab in Invest (iOS)')
     await this.tapFirstDisplayed([ordersTab], 'Orders tab in Invest (iOS)')
     const active = this.iosPredicate('type == "XCUIElementTypeStaticText" AND (name ==[c] "ACTIVE" OR label ==[c] "ACTIVE")')
-    if (!(await active.waitForDisplayed({ timeout: 15000 }).then(() => true).catch(() => false))) return false
+    if (!(await active.waitForDisplayed({ timeout: 15000 }).then(() => true).catch(() => false))) {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const texts = [...new Set([...src.matchAll(/ (?:name|label)="([^"]{1,60})"/g)].map((m) => m[1]))]
+      console.log(`[Orders] no ACTIVE order; Orders shows: ${texts.join(' | ').slice(0, 1500)}`)
+      return false
+    }
 
     await this.openActiveOrderDetailsIOS()
     const failure = this.iosPredicate('type == "XCUIElementTypeStaticText" AND label == "Something went wrong"')
