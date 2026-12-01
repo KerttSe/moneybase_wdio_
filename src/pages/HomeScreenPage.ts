@@ -596,20 +596,21 @@ class HomeScreenPage extends BasePage {
 
     if (browser.isIOS) await this.openIOSSubAccountsSheet()
     else await this.openAndroidSubAccountsSheet()
-    // iOS hides the Sub Accounts search field until the list is pulled down;
+    // iOS shows the Sub Accounts search field only once the sheet is dragged up to full height;
     // accept only the sheet's own field, never the More screen's search behind the sheet.
     const search = browser.isIOS
       ? $('-ios predicate string:name == "switchSubidentity_input_search"')
       : this.accountSelectionRootAndroid.$('.//android.widget.EditText')
     if (browser.isIOS && !(await search.waitForDisplayed({ timeout: 3000 }).catch(() => false))) {
-      // The sheet hides its search field until the list is pulled down (scrolled to the very top).
-      for (let i = 0; i < 3 && !(await search.isDisplayed().catch(() => false)); i++) {
+      // Dragging the list down closes the sheet; dragging it up expands it and reveals the search field.
+      for (let i = 0; i < 2 && !(await search.isDisplayed().catch(() => false)); i++) {
         const row = await $('-ios predicate string:name BEGINSWITH "switchSubidentity_item_"')
+        if (!(await row.isExisting().catch(() => false))) break
         const { x, y } = await row.getLocation()
         const { width } = await row.getSize()
         const fromX = Math.round(x + width / 2)
         await browser.execute('mobile: dragFromToForDuration', {
-          duration: 0.3, fromX, fromY: Math.round(y + 10), toX: fromX, toY: Math.round(y + 260),
+          duration: 0.3, fromX, fromY: Math.round(y + 10), toX: fromX, toY: Math.max(80, Math.round(y - 420)),
         }).catch(() => {})
         await browser.pause(800)
       }
