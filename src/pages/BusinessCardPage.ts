@@ -1253,7 +1253,9 @@ class BusinessCardPage extends BasePage {
     // there if listed, otherwise the first selectable user, and confirm the name replaced "Select User".
     const selectUser = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label == "Select User" OR name == "person_placeholder")')
     const sheet = $('~assignBusinessCardUserSelection_screen')
-    const sheetRows = '//*[@name="assignBusinessCardUserSelection_screen"]//XCUIElementTypeCell[starts-with(@name,"assignBusinessCardUserSelection_button_select")]'
+    // The user cells are not descendants of the element named assignBusinessCardUserSelection_screen; match them by
+    // their own id prefix (only the sheet uses it).
+    const sheetRows = '//XCUIElementTypeCell[starts-with(@name,"assignBusinessCardUserSelection_button_select")]'
     await this.tap((await selectUser.isExisting().catch(() => false)) ? selectUser : this.cardAssigneeRowIOS, 3000)
     const hasSheet = await sheet.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)
     if (!hasSheet) {
