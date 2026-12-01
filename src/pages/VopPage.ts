@@ -54,8 +54,9 @@ class VopPage extends BasePage {
     return $('~verificationOfPayee_screen')
   }
 
+  // Add Beneficiary on iOS shows the VOP result inline on Review Beneficiary; its back button leaves it.
   private get vopCloseBtnIOS() {
-    return $('//XCUIElementTypeButton[@name="verificationOfPayee_button_close"] | //XCUIElementTypeNavigationBar[@name="Review Payment"]//XCUIElementTypeButton[@name="modal_button_close"]')
+    return $('//XCUIElementTypeButton[@name="verificationOfPayee_button_close"] | //XCUIElementTypeNavigationBar[@name="Review Payment"]//XCUIElementTypeButton[@name="modal_button_close"] | //XCUIElementTypeNavigationBar[@name="Review Beneficiary"]/XCUIElementTypeButton[1]')
   }
 
   private get vopResultLabelIOS() {
@@ -80,8 +81,8 @@ class VopPage extends BasePage {
   public async isVopScreenVisible(): Promise<boolean> {
     if (browser.isIOS) {
       if (await this.vopScreenIOS.isDisplayed().catch(() => false)) return true
-      const review = $('//XCUIElementTypeNavigationBar[@name="Review Payment"]')
-      const result = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Verification is Unavailable"')
+      const review = $('//XCUIElementTypeNavigationBar[@name="Review Payment" or @name="Review Beneficiary"]')
+      const result = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label == "Verification is Unavailable" OR label IN {"Match", "Close Match", "No Match"} OR label BEGINSWITH "Name matches" OR label BEGINSWITH "Name does not match")')
       return await review.isDisplayed().catch(() => false)
         && await result.isDisplayed().catch(() => false)
     }
