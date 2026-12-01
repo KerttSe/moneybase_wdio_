@@ -1498,7 +1498,16 @@ class BusinessCardPage extends BasePage {
 
   public async verifyCreatedPhysicalCardPending() {
     if (browser.isIOS) {
-      await this.waitForCreatedCardReady()
+      // Android parity: Manage Cards lists a Physical card as PENDING (a pending card has no details actions yet).
+      const pendingRow = $('//XCUIElementTypeCell[.//XCUIElementTypeStaticText[starts-with(@label,"Physical")] and .//XCUIElementTypeStaticText[@label="PENDING" or @label="Pending"]]')
+      await browser.waitUntil(
+        async () => {
+          if (await pendingRow.isExisting().catch(() => false)) return true
+          const source = String(await browser.getPageSource().catch(() => ''))
+          return /label="Manage Cards"/.test(source) && /label="Physical/.test(source) && /label="PENDING"/i.test(source)
+        },
+        { timeout: 30000, interval: 1000, timeoutMsg: 'Pending physical card was not visible on Manage Cards (iOS)' },
+      )
       return
     }
 
