@@ -216,6 +216,7 @@ jobs:
                 'portfolio.spec.ts',
                 'orders.spec.ts',
                 'orders.regression.spec.ts',
+                'orders.cancelActive.spec.ts',
                 'priceAlerts.spec.ts',
                 'cashFunds.spec.ts',
                 'watchlist.spec.ts',

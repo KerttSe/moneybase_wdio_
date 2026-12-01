@@ -2777,6 +2777,35 @@ export default class OrdersPage extends BasePage {
     await this.tapFirstDisplayed(confirmCandidates, 'Cancel Order confirm button (iOS)')
   }
 
+  /**
+   * Invest > Orders: opens the first ACTIVE order and cancels it, but only when its details name the instrument.
+   * Returns false when no ACTIVE order is listed. Also clears an order a failed orders.regression run left behind.
+   */
+  public async cancelActiveOrderIOS(instrument: string): Promise<boolean> {
+    await this.investTabIOS.waitForExist({ timeout: 20000 })
+    await this.tapIOSDisplayed(this.investTabIOS, 20000)
+    const ordersTab = this.iosPredicate('type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText"} AND (name == "Orders" OR label == "Orders")')
+    await this.waitForAnyDisplayed([ordersTab], 20000, 'Orders tab in Invest (iOS)')
+    await this.tapFirstDisplayed([ordersTab], 'Orders tab in Invest (iOS)')
+    const active = this.iosPredicate('type == "XCUIElementTypeStaticText" AND (name ==[c] "ACTIVE" OR label ==[c] "ACTIVE")')
+    if (!(await active.waitForDisplayed({ timeout: 15000 }).then(() => true).catch(() => false))) return false
+
+    await this.openActiveOrderDetailsIOS()
+    const failure = this.iosPredicate('type == "XCUIElementTypeStaticText" AND label == "Something went wrong"')
+    if (await failure.isDisplayed().catch(() => false)) {
+      throw new Error('Order Details show "Something went wrong" (iOS); the order cannot be cancelled in the app')
+    }
+    const named = this.iosPredicate(`type == "XCUIElementTypeStaticText" AND label CONTAINS[c] "${instrument}"`)
+    if (!(await named.isExisting().catch(() => false))) {
+      throw new Error(`The ACTIVE order is not for ${instrument} (iOS); left untouched`)
+    }
+    await this.tapCancelIOS()
+    await this.confirmCancelOrderIOS()
+    const cancelled = this.iosPredicate('type == "XCUIElementTypeStaticText" AND (name ==[c] "CANCELLED" OR label ==[c] "CANCELLED" OR label ==[c] "Canceled")')
+    await cancelled.waitForDisplayed({ timeout: 30000, timeoutMsg: `The ${instrument} order did not show CANCELLED after cancelling (iOS)` })
+    return true
+  }
+
   public async createModifyAndCancelBuyOrderIOS(params: BuyOrderFlowParams) {
     if (!browser.isIOS) {
       throw new Error('Buy order flow can only run on iOS')
