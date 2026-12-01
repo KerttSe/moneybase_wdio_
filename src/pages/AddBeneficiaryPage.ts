@@ -2526,7 +2526,7 @@ export default class AddBeneficiaryPage extends BasePage {
   }
 
   /** iOS: Add Beneficiary up to the Verification of Payee screen (shown before Review and OTP; nothing is created). */
-  async navigateBeneficiaryToVopIOS(params: { name: string; surname: string; iban: string; country?: string }) {
+  async navigateBeneficiaryToVopIOS(params: { name: string; surname: string; iban: string; bic?: string; country?: string }) {
     if (!browser.isIOS) return
     await this.startAddBeneficiaryIOS()
     await this.chooseAnotherPersonIOS()

@@ -20,7 +20,8 @@ describe('VOP - Beneficiary Creation', function () {
   before(async function () {
     if (!(browser.isAndroid || browser.isIOS)) return this.skip()
     await loginPage.loginFlow(AUTH)
-    if (browser.isIOS) await addBeneficiaryPage.navigateBeneficiaryToVopIOS(BENEFICIARY)
+    // iOS does not fill the BIC for this Spanish IBAN (bank 0487, Banco Mare Nostrum), and Continue needs it.
+    if (browser.isIOS) await addBeneficiaryPage.navigateBeneficiaryToVopIOS({ ...BENEFICIARY, bic: 'GBMNESMMXXX' })
     else await addBeneficiaryPage.navigateBeneficiaryToVopAndroid(BENEFICIARY)
   })
 
