@@ -273,6 +273,21 @@ class PersonalDetailsPage extends BasePage {
     const original = await numberField.getText().catch(() => '')
     await this.tap(mobile, 10000)
 
+    if (browser.isIOS) {
+      // New iOS build: the edit opens a "Change Mobile" passcode screen instead of an alert. Leaving it without the
+      // passcode is the cancel; the passcode is never entered, so the number cannot change.
+      const gate = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label CONTAINS[c] "passcode" AND label CONTAINS[c] "mobile"')
+      if (await gate.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)) {
+        const back = $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton | //XCUIElementTypeButton[@name="close" or @name="Back" or contains(@name,"button_close") or contains(@name,"button_back")])[1]')
+        await this.tap(back, 10000)
+        await gate.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'TC2977: the Change Mobile passcode screen did not close (iOS)' })
+        await this.verifyPersonalDetailsScreenVisible()
+        await mobile.waitForDisplayed({ timeout: 10000 })
+        if (await numberField.getText().catch(() => '') !== original) throw new Error('TC2977: cancelling should leave the mobile row unchanged')
+        return
+      }
+    }
+
     const alert = browser.isIOS
       ? $('-ios predicate string:type == "XCUIElementTypeAlert"')
       : $('//*[@resource-id="android:id/parentPanel" or contains(@resource-id,":id/parentPanel") or @class="android.app.Dialog"]')
