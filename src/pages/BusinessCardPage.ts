@@ -997,7 +997,8 @@ class BusinessCardPage extends BasePage {
     })
     await browser.waitUntil(
       async () => await this.isIOSAssignCardSubmitCompleted(),
-      { timeout: 30000, interval: 500, timeoutMsg: 'Assign Card submit did not advance on iOS' }
+      // Staging can take ~30s before "Card assigned successfully" shows.
+      { timeout: 90000, interval: 500, timeoutMsg: 'Assign Card submit did not advance on iOS' }
     )
   }
 
