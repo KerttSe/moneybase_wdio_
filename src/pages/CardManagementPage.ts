@@ -736,7 +736,7 @@ class CardManagementPage extends BasePage {
     await this.tap(this.viewPinButtonOnCardSummaryAndroid)
 
     await this.verifyViewPinPasscodeGateDisplayed()
-    await this.enterAndroidPasscodeDigits(passcode)
+    await this.enterAndroidPasscodeDigits(this.viewPinPasscode(passcode))
 
     const pinShown = await this.waitForAndroidPinAfterPasscode(30000)
     if (!pinShown) {
@@ -776,7 +776,7 @@ class CardManagementPage extends BasePage {
     await this.viewPinButtonOnCardSummaryAndroid.waitForDisplayed({ timeout: 15000 })
     await this.tap(this.viewPinButtonOnCardSummaryAndroid)
     await this.verifyViewPinPasscodeGateDisplayed()
-    await this.enterAndroidPasscodeDigits(passcode)
+    await this.enterAndroidPasscodeDigits(this.viewPinPasscode(passcode))
     if (!(await this.waitForAndroidPinAfterPasscode(30000))) throw new Error('Card PIN screen did not open after passcode on Android')
     await this.cardPinTitleAndroid.waitForDisplayed({ timeout: 10000 })
     const whole = $(`//*[@text="${expectedPin}" or @content-desc="${expectedPin}"]`)
@@ -951,8 +951,9 @@ class CardManagementPage extends BasePage {
     const explicitOtp = process.env.CARD_MANAGEMENT_OTP || process.env.CARD_OTP
     if (explicitOtp) return explicitOtp.replace(/\D/g, '').slice(0, 6)
 
-    // iOS rejects the 000000 placeholder ("Entered code is incorrect"); the code must come from the OTP API.
-    if (process.env.CARD_MANAGEMENT_OTP_USE_API !== 'true' && !browser.isIOS) {
+    // The 000000 placeholder is rejected ("Entered code is incorrect"); the code comes from the OTP API on both platforms.
+    // CARD_MANAGEMENT_OTP_USE_API=false keeps the old placeholder for environments without the API.
+    if (process.env.CARD_MANAGEMENT_OTP_USE_API === 'false') {
       return '000000'
     }
 
@@ -1000,6 +1001,11 @@ class CardManagementPage extends BasePage {
       cookie: process.env.CARD_MANAGEMENT_PASSCODE_API_COOKIE || process.env.CARD_MANAGEMENT_OTP_API_COOKIE,
       headersJson: process.env.CARD_MANAGEMENT_PASSCODE_API_HEADERS_JSON || process.env.CARD_MANAGEMENT_OTP_API_HEADERS_JSON,
     })
+  }
+
+  /** The View PIN passcode can differ from the login passcode; CARD_MANAGEMENT_PASSCODE overrides it on both platforms. */
+  private viewPinPasscode(passcode: string) {
+    return process.env.CARD_MANAGEMENT_PASSCODE || passcode
   }
 
   private async enterAndroidPasscodeDigits(passcode: string) {
@@ -1063,7 +1069,7 @@ class CardManagementPage extends BasePage {
 
       await this.verifyViewPinPasscodeGateDisplayed()
       const apiPasscode = await this.getCardManagementPasscodeFromApi()
-      const selectedPasscode = apiPasscode ?? passcode
+      const selectedPasscode = apiPasscode ?? this.viewPinPasscode(passcode)
       console.log(`[CardManagement] Entering View PIN passcode from ${apiPasscode ? 'API' : 'env'} token`)
       await this.enterAndroidPasscodeDigits(selectedPasscode)
 
@@ -1086,7 +1092,7 @@ class CardManagementPage extends BasePage {
 
     await this.verifyViewPinPasscodeGateDisplayed()
     // The View PIN passcode can differ from the login passcode; CARD_MANAGEMENT_PASSCODE overrides it.
-    const digits = (process.env.CARD_MANAGEMENT_PASSCODE || passcode).replace(/\D/g, '')
+    const digits = this.viewPinPasscode(passcode).replace(/\D/g, '')
     if (digits.length === 0) throw new Error('Card PIN passcode is empty')
 
     for (const digit of digits) {
