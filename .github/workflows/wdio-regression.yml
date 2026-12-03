@@ -121,6 +121,9 @@ jobs:
                 'homeScreen.spec.ts',
                 'homeAccountSwitch.spec.ts',
                 'accountPicker.search.spec.ts',
+                'home.backClosePrompt.spec.ts',
+                'home.ibanCopy.spec.ts',
+                'pay.tabLoads.spec.ts',
               ],
             },
             bank_transfers: {
@@ -196,6 +199,7 @@ jobs:
                 'cardManagement.joint.spec.ts',
                 'cardManagement.viewPin.spec.ts',
                 'cardManagement.pinTimeout.spec.ts',
+                'cards.selectCardOptions.spec.ts',
                 'businessCard.noRights.spec.ts',
                 'physicalcardcreation.spec.ts',
                 'physicalCard.orderFormRules.spec.ts',

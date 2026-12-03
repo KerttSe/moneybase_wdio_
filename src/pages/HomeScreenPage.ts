@@ -2354,6 +2354,44 @@ class HomeScreenPage extends BasePage {
     await this.tapHomeTab()
     await this.waitForAnyDisplayed([this.homeRoot, this.addFundsButton], 15000, 'Home screen after switching tabs')
   }
+  /** Lead TC6058 (Android): system Back on Home asks before closing Moneybase; NO keeps the app on Home. */
+  public async verifyBackOnHomeAsksBeforeClosingAndroid() {
+    await this.waitForHomeLoaded()
+    await browser.back()
+    const title = $('//*[@resource-id="com.moneybase.qa:id/alertTitle" or @resource-id="android:id/alertTitle"]')
+    await title.waitForDisplayed({ timeout: 10000, timeoutMsg: 'Back on Home did not ask before closing Moneybase' })
+    const titleText = await title.getText()
+    const message = await $('//*[@resource-id="android:id/message"]').getText().catch(() => '')
+    if (!/close moneybase/i.test(titleText) || !/sure.*close moneybase/i.test(message)) {
+      throw new Error(`Unexpected close prompt: "${titleText}" / "${message}"`)
+    }
+    const no = $('//*[@resource-id="android:id/button2"]')
+    const yes = $('//*[@resource-id="android:id/button1"]')
+    if (!/^no$/i.test(await no.getText()) || !/^yes$/i.test(await yes.getText())) {
+      throw new Error('Close prompt must offer NO and YES')
+    }
+    await no.click()
+    await title.waitForDisplayed({ reverse: true, timeout: 5000 })
+    const state = await browser.queryAppState('com.moneybase.qa')
+    if (state !== 4) throw new Error(`Moneybase left the foreground after NO (app state ${state})`)
+    await this.waitForHomeLoaded(10000)
+  }
+  /** Lead TC5704 (Android, partial): long-pressing the IBAN in the Home header copies it (toast + clipboard). */
+  public async verifyHeaderIbanLongPressCopiesAndroid() {
+    await this.waitForHomeLoaded()
+    const iban = $('//*[@resource-id="home_screen" or @resource-id="com.moneybase.qa:id/home_screen"]//*[starts-with(@text,"MT")]')
+    await iban.waitForDisplayed({ timeout: 15000, timeoutMsg: 'Home header IBAN is not shown' })
+    const shown = (await iban.getText()).replace(/\s/g, '')
+    if (!/^MT\d{2}[A-Z]{4}\d{5}[A-Z0-9]{18}$/.test(shown)) throw new Error(`Home header does not show a Maltese IBAN: ${shown}`)
+    await browser.setClipboard(Buffer.from('cleared-by-test').toString('base64'), 'plaintext').catch(() => {})
+    await browser.execute('mobile: longClickGesture', { elementId: await iban.elementId, duration: 1500 })
+    await $('//*[@text="IBAN has been copied"]').waitForExist({ timeout: 5000, timeoutMsg: "No 'IBAN has been copied' confirmation after long-press" })
+    const copied = Buffer.from(await browser.getClipboard('plaintext'), 'base64').toString().replace(/\s/g, '')
+    if (copied !== shown) throw new Error(`Clipboard holds "${copied}" instead of the header IBAN`)
+    // Android 13+ shows a clipboard preview over the app; close it before the next step.
+    if (await $('//*[@resource-id="com.android.systemui:id/editor_root" or @resource-id="com.android.systemui:id/clipboard_preview"]').isExisting()) await browser.back()
+    await this.waitForHomeLoaded(10000)
+  }
 }
 
 export default new HomeScreenPage()

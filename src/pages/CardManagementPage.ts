@@ -1503,6 +1503,38 @@ class CardManagementPage extends BasePage {
     const onSecurity = await this.securityTitleAndroid.isDisplayed().catch(() => false)
     if (onSecurity) await browser.back().catch(() => {})
   }
+  /** Lead TC5937 (Android): Add New Card opens 'Select a Card' with physical, virtual and link options; Back returns to Cards. */
+  public async verifySelectACardOptionsAndroid() {
+    // openCardsTab() waits for an existing card's Freeze action; this check only needs the Cards tab itself.
+    await $('//*[@resource-id="navigation_button_cards" or @resource-id="com.moneybase.qa:id/navigation_button_cards"]').click()
+    await $('//*[@resource-id="cards_screen" or @resource-id="com.moneybase.qa:id/cards_screen"]').waitForDisplayed({ timeout: 20000 })
+    const add = $('//*[@resource-id="cards_card_addNewCard" or @resource-id="com.moneybase.qa:id/cards_card_addNewCard"]')
+    // The add tile is the last page of the card carousel.
+    for (let i = 0; i < 5 && !(await add.isDisplayed().catch(() => false)); i++) {
+      const { width, height } = await browser.getWindowSize()
+      await browser.action('pointer', { parameters: { pointerType: 'touch' } })
+        .move({ x: Math.round(width * 0.85), y: Math.round(height * 0.3) }).down()
+        .move({ duration: 400, x: Math.round(width * 0.15), y: Math.round(height * 0.3) }).up().perform()
+      await browser.pause(800)
+    }
+    await add.waitForDisplayed({ timeout: 15000, timeoutMsg: 'Add New Card tile is not on the Cards tab' })
+    await add.click()
+    await $('//*[@text="Select a Card"]').waitForDisplayed({ timeout: 15000, timeoutMsg: "'Select a Card' did not open" })
+    const options: Array<[string, string]> = [
+      ['cardTypeSelection_card_physicalCard', 'Physical Card'],
+      ['cardTypeSelection_card_virtualCard', 'Virtual Card'],
+      ['cardTypeSelection_card_linkExistingCard', 'Link Existing Card'],
+    ]
+    for (const [id, label] of options) {
+      const option = $(`//*[@resource-id="${id}" or @resource-id="com.moneybase.qa:id/${id}"]`)
+      await option.waitForDisplayed({ timeout: 10000, timeoutMsg: `'Select a Card' is missing ${label}` })
+      if (!(await option.$(`.//*[@text="${label}"]`).isExisting())) throw new Error(`${id} is not labelled ${label}`)
+    }
+    const back = $('//*[@text="Back" or @content-desc="Back"]')
+    if (await back.isExisting()) await back.click()
+    else await browser.back()
+    await add.waitForDisplayed({ timeout: 10000, timeoutMsg: "Back from 'Select a Card' did not return to the Cards tab" })
+  }
 }
 
 export default new CardManagementPage()

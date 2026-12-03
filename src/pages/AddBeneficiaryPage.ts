@@ -2731,4 +2731,20 @@ export default class AddBeneficiaryPage extends BasePage {
 
     throw new Error('USD beneficiary flow is not yet implemented for iOS')
   }
+
+  /** Lead TC5791 (Android): the Pay tab loads with search, the recent payees list and New, which offers Add Beneficiary. */
+  async verifyPayTabLoadsAndroid() {
+    await this.openPayTabAndroid()
+    await this.byAndroidResId('pay_screen').waitForDisplayed({ timeout: 20000, timeoutMsg: 'Pay tab did not open' })
+    await this.byAndroidResId('pay_input_search').waitForDisplayed({ timeout: 10000, timeoutMsg: 'Pay tab search is missing' })
+    // Each recent payee row carries its last payment ("Sent €11.00" / "Received …"); the account needs payment history.
+    const recentPayee = $('//*[starts-with(@text,"Sent ") or starts-with(@text,"Received ")]')
+    await recentPayee.waitForDisplayed({ timeout: 25000, timeoutMsg: 'Pay tab did not load any recent payee' })
+    await this.tapNewTransferOrAddAndroid()
+    // The sheet row has no resource-id in 2.28; its label is the Add Beneficiary text.
+    await this.addBeneficiaryBtnAndroidByText.waitForDisplayed({ timeout: 10000, timeoutMsg: 'New on the Pay tab does not offer Add Beneficiary' })
+    await browser.back()
+    await this.byAndroidResId('pay_screen').waitForDisplayed({ timeout: 10000 })
+  }
+
 }
