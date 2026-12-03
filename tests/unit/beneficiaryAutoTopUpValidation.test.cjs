@@ -35,6 +35,7 @@ function page(name, browser = {}, $ = selector => ({ selector })) {
     '../helpers/navTab': { navTab: (name) => globalThis.$ ? globalThis.$(`~${name}`) : { selector: `~${name}` } },
     '../helpers/otp.helper': {}, '../helpers/iosOtp.helper': {},
     '../helpers/controlState.helper': control, '../data/credentials': { AUTH: {} },
+    '../helpers/chipSelection.helper': { selectedChipIndexByColour: async () => -1 },
   }).default
   return new result()
 }
@@ -158,9 +159,18 @@ test('currency reset cannot pass when selected-state metadata was never availabl
   await assert.rejects(p.verifyValidationSelections(true), /expose a selected value/)
 })
 
+test('currency reset cannot pass as cleared when no chips are found to judge by', async () => {
+  const p = page('AutoTopUpPage')
+  for (const key of ['validationThresholdSection', 'validationAmountSection']) {
+    Object.defineProperty(p, key, { value: { waitForExist: async () => {}, $$: async () => [] } })
+  }
+  await assert.rejects(p.verifyValidationSelections(false), /must be cleared/)
+})
+
 test('currency reset must clear both amount and threshold, not just one', async () => {
   const p = page('AutoTopUpPage')
-  Object.defineProperty(p, 'validationThresholdSection', { value: { waitForExist: async () => {}, $$: async () => [] } })
+  // Threshold: nothing marked, and two chips that look alike (colour mock returns -1), so it reads as cleared.
+  Object.defineProperty(p, 'validationThresholdSection', { value: { waitForExist: async () => {}, $$: async (sel) => sel.includes('amountPicker_item_') ? [{}, {}] : [] } })
   Object.defineProperty(p, 'validationAmountSection', { value: { waitForExist: async () => {}, $$: async () => [{}] } })
   await assert.rejects(p.verifyValidationSelections(false), /amount must be cleared/)
 })

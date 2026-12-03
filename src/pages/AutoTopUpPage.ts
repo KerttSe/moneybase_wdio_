@@ -1,6 +1,7 @@
 
 import BasePage from './BasePage'
 import { waitForControlEnabled } from '../helpers/controlState.helper'
+import { selectedChipIndexByColour } from '../helpers/chipSelection.helper'
 import { $, $$, browser } from '@wdio/globals'
 import HomeScreenPage from './HomeScreenPage'
 
@@ -456,11 +457,16 @@ export default class AutoTopUpPage extends BasePage {
     }
     for (const [label, section] of [['threshold', this.validationThresholdSection], ['amount', this.validationAmountSection]] as const) {
       await section.waitForExist({ timeout: 10000 })
-      await browser.waitUntil(async () => {
-        const items = await section.$$('.//*[@selected="true" or @checked="true"]')
-        const count = await items.length
-        return selected ? count > 0 : count === 0
-      }, { timeout: 10000, interval: 500, timeoutMsg: `Auto Top-Up ${label} must ${selected ? 'expose a selected value' : 'be cleared after currency change'}` })
+      // Builds before 2.26 mark the chosen chip selected; 2.26 exposes no state, so fall back to the chip colour.
+      // Without marked state and without at least two chips there is nothing to judge by, so neither outcome passes.
+      const readChosen = async () => {
+        const marked = await section.$$('.//*[@selected="true" or @checked="true"]')
+        if ((await marked.length) > 0) return true
+        const chips = Array.from(await section.$$('.//XCUIElementTypeButton[starts-with(@name,"amountPicker_item_")]')) as WebdriverIO.Element[]
+        if (chips.length < 2) return undefined
+        return (await selectedChipIndexByColour(chips)) >= 0
+      }
+      await browser.waitUntil(async () => (await readChosen()) === selected, { timeout: 10000, interval: 1000, timeoutMsg: `Auto Top-Up ${label} must ${selected ? 'expose a selected value' : 'be cleared after currency change'}` })
     }
   }
 

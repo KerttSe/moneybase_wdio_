@@ -35,6 +35,7 @@ function loadPage(name, globals = {}, dependencies = {}) {
     '../helpers/otp.helper': { default: {} },
     '../helpers/browserstack.helper': {},
     '../helpers/controlState.helper': {},
+    '../helpers/chipSelection.helper': { selectedChipIndexByColour: async () => -1 },
     '@wdio/globals': { browser: { isIOS: true, waitUntil }, $: selector => ({ selector }), ...globals },
     ...dependencies,
   })
