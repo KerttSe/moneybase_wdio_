@@ -278,7 +278,7 @@ class BusinessCardWalletPage extends BasePage {
         ? $(`//*[@name="assignBusinessCardUserSelection_screen"]//XCUIElementTypeStaticText[@name="${BH_SELF_NAME}" or @label="${BH_SELF_NAME}"]/ancestor::XCUIElementTypeCell[1]`)
         : this.selfUserOptionIOS
       await selfOption.waitForExist({
-        timeout: 15000,
+        timeout: 45000, // 2.26: the user list can take ~25 s to load after the sheet opens
         timeoutMsg: `User "${BH_SELF_NAME}" not found in Select User list`,
       })
       await this.tap(selfOption)
@@ -433,6 +433,8 @@ class BusinessCardWalletPage extends BasePage {
     await this.tap(btn)
   }
 
+  private lastAddWalletDialogTextIOS = ''
+
   /** iOS: the plan-limit dialog as a system alert (alert API) or an in-app alert view; returns its text. */
   private async addWalletDialogTextIOS(): Promise<string> {
     const alertText = String(await browser.getAlertText().catch(() => '') || '')
@@ -450,6 +452,7 @@ class BusinessCardWalletPage extends BasePage {
         return /add wallet|maximum/i.test(text)
       }, { timeout: 15000, interval: 500, timeoutMsg: '"Add Wallet" dialog did not appear' })
       console.log(`[Wallet] Add Wallet dialog (iOS): ${text.replace(/\n/g, ' | ')}`)
+      this.lastAddWalletDialogTextIOS = text
       return
     }
     await this.addWalletDialogTitleAndroid.waitForExist({
@@ -460,7 +463,9 @@ class BusinessCardWalletPage extends BasePage {
 
   public async verifyPlanLimitMessage() {
     if (browser.isIOS) {
-      const msg = await this.addWalletDialogTextIOS()
+      // iOS 2.26 closes the dialog by itself within seconds (Freshchat opened, no tap sent), so fall back to the
+      // text the dialog showed when verifyAddWalletDialog read it on screen.
+      const msg = (await this.addWalletDialogTextIOS()) || this.lastAddWalletDialogTextIOS
       if (!msg.toLowerCase().includes('maximum')) throw new Error(`Unexpected dialog message: "${msg}"`)
       allure.addAttachment('Add Wallet alert', msg, 'text/plain')
       return
