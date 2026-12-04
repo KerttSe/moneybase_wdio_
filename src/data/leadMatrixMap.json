@@ -1,0 +1,2278 @@
+{
+ "source": "Test Automation Matrix - filled 2026-12-04.xlsx",
+ "cases": [
+  {
+   "id": "TC5309",
+   "title": "[HIGH]{Native App}{Passcode}- Verify too-easy passcode is rejected during registration",
+   "section": "Authentication",
+   "module": "FINCRIME",
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "onboarding.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5310",
+   "title": "[HIGH]{Native App}{Passcode}- Verify easy passcode warning offers Change it and Keep it",
+   "section": "Authentication",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "onboarding.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5312",
+   "title": "[HIGH]{Native App}{Login}- Verify passcode lockout countdown and automatic unlock",
+   "section": "Authentication",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "authentication.passcodeLockout.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5633",
+   "title": "[HIGH]{Native App}{Login}- Verify mobile number screen keeps Continue disabled until the number is valid",
+   "section": "Authentication",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "authentication.phoneValidation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5635",
+   "title": "[CRITICAL]{Native App}{Registration}- Verify new user registration up to the start of onboarding",
+   "section": "Authentication",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "onboarding.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5636",
+   "title": "[MEDIUM]{Native App}{OTP}- Verify SMS code screen resend countdown and Resend Code",
+   "section": "Authentication",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "authentication.otpCountdown.spec.ts",
+    "authentication.partialPasscode.spec.ts",
+    "onboarding.otpResend.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5641",
+   "title": "[CRITICAL]{Native App}{Login}- Verify returning user unlocks the app with the passcode",
+   "section": "Authentication",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "launch.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5642",
+   "title": "[MEDIUM]{Native App}{Login}- Verify wrong passcode shows remaining attempts and a correct passcode still works",
+   "section": "Authentication",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "authentication.incorrectPasscode.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5643",
+   "title": "[LOW]{Native App}{Passcode}- Verify passcode keypad entry and delete",
+   "section": "Authentication",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "authentication.incorrectPasscode.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5325",
+   "title": "[HIGH]{Native App}{Forgot Passcode}- Verify reset via security question using the last 4 IBAN digits",
+   "section": "Authentication - Forgot/Change Passcode",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "authentication.recoveryQuestions.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5653",
+   "title": "[HIGH]{Native App}{Change Passcode}- Verify change passcode from Settings",
+   "section": "Authentication - Forgot/Change Passcode",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "authentication.changePasscodeCancel.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5331",
+   "title": "[HIGH]{Native App}{Change Mobile}- Verify change mobile number end to end",
+   "section": "Authentication - Change Mobile",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "personalDetails.nameEditConfirmation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5337",
+   "title": "[HIGH]{Native App}{Onboarding}- Verify first and last name validation rules",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "onboarding.invalidNames.spec.ts",
+    "onboarding.shortName.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5338",
+   "title": "[HIGH]{Native App}{Onboarding}- Verify address required fields",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "onboarding.addressRequired.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5339",
+   "title": "[HIGH]{Native App}{Onboarding}- Verify employment status controls Company and Occupation fields",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "onboarding.employmentFields.spec.ts",
+    "onboarding.previousEmployment.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5341",
+   "title": "[HIGH]{Native App}{Onboarding}- Verify email format validation",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "onboarding.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5342",
+   "title": "[HIGH]{Native App}{Onboarding}- Verify terms checkbox gates Submit and the terms links open",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "onboarding.emailTerms.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5657",
+   "title": "[CRITICAL]{Native App}{Onboarding}- Verify complete retail onboarding end to end",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "onboarding.spec.ts",
+    "onboarding.keyboardRaise.spec.ts",
+    "onboarding.keyboardRestore.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5658",
+   "title": "[HIGH]{Native App}{Onboarding}- Verify personal details happy path",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "onboarding.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5659",
+   "title": "[HIGH]{Native App}{Onboarding}- Verify home address happy path with optional Address Line 2",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "onboarding.addressOptional.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5660",
+   "title": "[HIGH]{Native App}{Onboarding}- Verify other personal details happy path",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "onboarding.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5661",
+   "title": "[LOW]{Native App}{Onboarding}- Verify employment status options list",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "onboarding.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5662",
+   "title": "[HIGH]{Native App}{Onboarding}- Verify email and terms happy path",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "onboarding.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5362",
+   "title": "[MEDIUM]{Native App}{Wallet Details}- Verify wallet details show receiving bank details",
+   "section": "Wallets",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "walletManager.openDetails.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5365",
+   "title": "[HIGH]{Native App}{Statement}- Verify statement generation in PDF",
+   "section": "Wallets",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "walletDetails.statementGenerate.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5366",
+   "title": "[MEDIUM]{Native App}{Statement}- Verify statement generation in CSV",
+   "section": "Wallets",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "walletDetails.statementIndividual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5367",
+   "title": "[MEDIUM]{Native App}{Statement}- Verify statement can be generated for each account type",
+   "section": "Wallets",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "walletDetails.statementIndividual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5368",
+   "title": "[MEDIUM]{Native App}{Statement}- Verify statement date range selection",
+   "section": "Wallets",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "walletDetails.statementIndividual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5370",
+   "title": "[MEDIUM]{Native App}{Wallet Creation}- Verify Create is disabled until a wallet name is entered",
+   "section": "Wallets",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "businessWallet.requiredName.spec.ts",
+    "businessWallet.cancelCreation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5766",
+   "title": "[HIGH]{Native App}{Wallet Manager}- Verify wallet manager lists all wallets and opens wallet details",
+   "section": "Wallets",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "walletManager.openDetails.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5767",
+   "title": "[HIGH]{Native App}{Wallet Details}- Verify EUR wallet details show SEPA and SWIFT guidance and can be shared",
+   "section": "Wallets",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "walletManager.ibanBankNameEUR.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5768",
+   "title": "[MEDIUM]{Native App}{Wallet Details}- Verify non-EUR wallet details ask to use the account code as reference",
+   "section": "Wallets",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "walletManager.ibanBankNameUSD.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5769",
+   "title": "[MEDIUM]{Native App}{Wallet Details}- Verify Statement button is shown for retail and hidden for business",
+   "section": "Wallets",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "walletDetails.statementBusiness.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5373",
+   "title": "[HIGH]{Native App}{Add Beneficiary}- Verify IBAN must start with the selected bank country code",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.ibanCountry.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5376",
+   "title": "[HIGH]{Native App}{Add Beneficiary}- Verify BIC/SWIFT length validation",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "addbeneficiary.individual.usBicSwiftInvalid.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5378",
+   "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify name and company field validation",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.nameValidation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5379",
+   "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify beneficiary address field errors",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "addbeneficiary.individual.usd.steps.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5382",
+   "title": "[LOW]{Native App}{Beneficiary Details}- Verify cancelling beneficiary deletion keeps the beneficiary",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.deleteConfirmation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5387",
+   "title": "[MEDIUM]{Native App}{Make Payment}- Verify minimum amount message on bank transfer",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.sepaAmountLength.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5803",
+   "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify account type screen options",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "addbeneficiary.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5804",
+   "title": "[CRITICAL]{Native App}{Add Beneficiary}- Verify adding a SEPA beneficiary for another person end to end",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "addbeneficiary.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5814",
+   "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify IBAN with a wrong check digit is rejected",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.ibanChecksum.spec.ts",
+    "beneficiary.ibanLength.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5815",
+   "title": "[HIGH]{Native App}{Add Beneficiary}- Verify Review Beneficiary shows all entered details",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "addbeneficiary.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5830",
+   "title": "[LOW]{Native App}{Beneficiary Details}- Verify tapping a detail copies it",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.sepaReviewClose.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5383",
+   "title": "[MEDIUM]{Native App}{Pay Search}- Verify Pay search filters and section headers",
+   "section": "P2P",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "payees.search.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5385",
+   "title": "[MEDIUM]{Native App}{P2P Invite}- Verify tapping a contact who is not on Moneybase opens an SMS invite",
+   "section": "P2P",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "payees.search.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5857",
+   "title": "[CRITICAL]{Native App}{P2P Send}- Verify sending money to a Moneybase friend end to end",
+   "section": "P2P",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.p2p.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5887",
+   "title": "[MEDIUM]{Native App}{P2P Send}- Verify P2P review details",
+   "section": "P2P",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.p2p.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5388",
+   "title": "[HIGH]{Native App}{Card PIN}- Verify too-easy card PINs are rejected when creating a card PIN",
+   "section": "Cards - PIN",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "physicalCard.orderFormRules.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5389",
+   "title": "[HIGH]{Native App}{Card PIN}- Verify easy card PINs show the 'Easy PIN' warning with Change it and Keep it options",
+   "section": "Cards - PIN",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "physicalCard.orderFormRules.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5390",
+   "title": "[MEDIUM]{Native App}{Card PIN}- Verify user can keep an easy PIN and continue to Confirm PIN",
+   "section": "Cards - PIN",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "physicalCard.orderFormRules.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5392",
+   "title": "[HIGH]{Native App}{Card PIN}- Verify mismatching confirmation PIN is rejected",
+   "section": "Cards - PIN",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "physicalCard.orderFormRules.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5397",
+   "title": "[HIGH]{Native App}{Replace Card}- Verify 'I never received it' information screen and button",
+   "section": "Cards - Replace & Terminate",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "businessCard.reportSheet.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5398",
+   "title": "[HIGH]{Native App}{Replace Card}- Verify information screen for lost/stolen and fraud reasons",
+   "section": "Cards - Replace & Terminate",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "businessCard.reportSheet.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5407",
+   "title": "[HIGH]{Native App}{Card Delivery}- Verify delivery screen shows the home address and delivery fee",
+   "section": "Create Cards (Physical/Virtual) Link Anon Cards",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "physicalcardcreation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5408",
+   "title": "[MEDIUM]{Native App}{Card Delivery}- Verify delivery address cannot be confirmed with missing required fields",
+   "section": "Create Cards (Physical/Virtual) Link Anon Cards",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "physicalCard.orderFormRules.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5410",
+   "title": "[MEDIUM]{Native App}{Card Design}- Verify user can choose a card design before ordering",
+   "section": "Create Cards (Physical/Virtual) Link Anon Cards",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "physicalcardcreation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5937",
+   "title": "[HIGH]{Native App}{Create Card}- Verify 'Select a Card' shows physical, virtual and link options",
+   "section": "Create Cards (Physical/Virtual) Link Anon Cards",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "cards.selectCardOptions.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5938",
+   "title": "[CRITICAL]{Native App}{Create Card}- Verify user can order a physical card end to end",
+   "section": "Create Cards (Physical/Virtual) Link Anon Cards",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "physicalcardcreation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5941",
+   "title": "[HIGH]{Native App}{Create Card}- Verify card limit message when the plan's active card limit is reached",
+   "section": "Create Cards (Physical/Virtual) Link Anon Cards",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "businessCard.cardLimits.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5892",
+   "title": "[HIGH]{Native App}{Cards Tab}- Verify Cards tab shows the card carousel with the user's cards and an add-card tile",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "cardManagement.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5893",
+   "title": "[HIGH]{Native App}{Cards Tab}- Verify action buttons shown for an active card",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "cardManagement.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5901",
+   "title": "[HIGH]{Native App}{Freeze Card}- Verify user can freeze an active card",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "cardFreezeUnfreeze.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5902",
+   "title": "[HIGH]{Native App}{Freeze Card}- Verify user can unfreeze a frozen card",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "cardFreezeUnfreeze.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5905",
+   "title": "[HIGH]{Native App}{View PIN}- Verify user can view the card PIN and the screen closes after 10 seconds",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "cardManagement.pinTimeout.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5906",
+   "title": "[MEDIUM]{Native App}{View PIN}- Verify View Pin asks for the one-time code the first time for a card",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "cardManagement.viewPin.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5908",
+   "title": "[HIGH]{Native App}{Card Security}- Verify card security screen shows each security option with its description",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "cardManagement.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5909",
+   "title": "[HIGH]{Native App}{Card Security}- Verify each card security switch can be turned off and on",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "cardManagement.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5915",
+   "title": "[MEDIUM]{Native App}{Primary Card}- Verify user can set a card as the primary card",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "cardManagement.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5930",
+   "title": "[MEDIUM]{Native App}{Cards Tab}- Verify business user without admin rights cannot add a card",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "businessCard.noRights.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5931",
+   "title": "[MEDIUM]{Native App}{Cards Tab}- Verify business administrator who is not the owner cannot create their own card",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "businessCard.adminSelfAssign.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5932",
+   "title": "[MEDIUM]{Native App}{Cards Tab}- Verify business owner tapping the add-card tile opens Assign Card for themselves",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "assignBusinessCard.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5419",
+   "title": "[MEDIUM]{Native App}{Moneybase Club}- Verify Explore Moneybase Club Benefits opens the tier preview",
+   "section": "Moneybase Club",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5426",
+   "title": "[HIGH]{Native App}{Plans}- Verify Choose Plan shows the Free plan features",
+   "section": "More -> My Price Plan",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "pricePlan.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5961",
+   "title": "[MEDIUM]{Native App}{Plans}- Verify My Price Plan shows the plan price and its features",
+   "section": "More -> My Price Plan",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "pricePlan.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5963",
+   "title": "[LOW]{Native App}{Plans}- Verify the More row shows the current plan name",
+   "section": "More -> My Price Plan",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "pricePlan.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5429",
+   "title": "[HIGH]{Native App}{Refer a Friend}- Verify Refer a Friend opens from More",
+   "section": "Refer a Friend",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5430",
+   "title": "[MEDIUM]{Native App}{Refer a Friend}- Verify Refer a Friend opens from the Home entry point",
+   "section": "Refer a Friend",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5445",
+   "title": "[MEDIUM]{Native App}{Transaction Note}- Verify user can add and edit a personal note on a transaction",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "transactions.personalNote.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5450",
+   "title": "[HIGH]{Native App}{More}- Verify More menu rows shown for each account type",
+   "section": "More",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.businessRows.spec.ts",
+    "moreMenu.jointHolders.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5456",
+   "title": "[MEDIUM]{Native App}{More}- Verify logout asks for confirmation and can be cancelled",
+   "section": "More",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "profile.logout.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5457",
+   "title": "[MEDIUM]{Native App}{More}- Verify user can switch account from More",
+   "section": "More",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "homeAccountSwitch.spec.ts",
+    "accountPicker.search.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5473",
+   "title": "[LOW]{Native App}{Documents}- Verify Documents screen lists uploaded documents with their status",
+   "section": "More",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5458",
+   "title": "[MEDIUM]{Native App}{Settings}- Verify Settings screen content",
+   "section": "Settings",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "profile.appearance.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5462",
+   "title": "[MEDIUM]{Native App}{Settings}- Verify user can switch Theme between Light, Dark and System",
+   "section": "Settings",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "profile.appearance.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5468",
+   "title": "[HIGH]{Native App}{Settings}- Verify account closure is blocked with the correct reason",
+   "section": "Settings",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "profile.businessSettings.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5469",
+   "title": "[MEDIUM]{Native App}{Settings}- Verify business operator without permission cannot close the account",
+   "section": "Settings",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "profile.businessSettings.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5470",
+   "title": "[HIGH]{Native App}{Personal Details}- Verify changing name warns that a new identity document is needed",
+   "section": "Personal Details",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "personalDetails.nameEditConfirmation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5471",
+   "title": "[MEDIUM]{Native App}{Personal Details}- Verify name fields reject invalid input",
+   "section": "Personal Details",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "personalDetails.nameValidation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5472",
+   "title": "[MEDIUM]{Native App}{Personal Details}- Verify changing the mobile number from Personal Details starts the change mobile flow",
+   "section": "Personal Details",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "personalDetails.nameEditConfirmation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5984",
+   "title": "[HIGH]{Native App}{Personal Details}- Verify Personal Details shows the user's profile data",
+   "section": "Personal Details",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "personalDetails.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5474",
+   "title": "[HIGH]{Native App}{Support}- Verify Help screen shows Chat, FAQ and Call Us",
+   "section": "Support",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "support.loggedInOptions.spec.ts",
+    "support.close.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5475",
+   "title": "[HIGH]{Native App}{Support}- Verify Chat opens the support conversation with attachments",
+   "section": "Support",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "support.openChat.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5476",
+   "title": "[MEDIUM]{Native App}{Support}- Verify FAQ browse and search",
+   "section": "Support",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "support.loggedInOptions.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5477",
+   "title": "[MEDIUM]{Native App}{Support}- Verify Call Us opens the phone dialler",
+   "section": "Support",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5480",
+   "title": "[CRITICAL]{Native App}{Crypto}- Verify Crypto tab is displayed when Crypto is enabled",
+   "section": "Crypto - Tab & Home",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5483",
+   "title": "[HIGH]{Native App}{Crypto}- Verify Crypto Home loads header and default widgets",
+   "section": "Crypto - Tab & Home",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5484",
+   "title": "[MEDIUM]{Native App}{Crypto}- Verify profile picture on Crypto Home opens the More screen",
+   "section": "Crypto - Tab & Home",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5491",
+   "title": "[HIGH]{Native App}{Crypto Header}- Verify empty portfolio state on the header",
+   "section": "Crypto - Widgets",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5496",
+   "title": "[MEDIUM]{Native App}{Crypto Header}- Verify tapping the balance opens the currency picker",
+   "section": "Crypto - Widgets",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5508",
+   "title": "[MEDIUM]{Native App}{Crypto Widgets}- Verify Holdings empty state",
+   "section": "Crypto - Widgets",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5513",
+   "title": "[MEDIUM]{Native App}{Crypto Widgets}- Verify Top Movers switches between gainers and losers",
+   "section": "Crypto - Widgets",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5514",
+   "title": "[LOW]{Native App}{Crypto Widgets}- Verify Top Movers timeframe 1 Hour and 24 Hours",
+   "section": "Crypto - Widgets",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5515",
+   "title": "[LOW]{Native App}{Crypto Widgets}- Verify Trending shows top traded assets with info text",
+   "section": "Crypto - Widgets",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5516",
+   "title": "[MEDIUM]{Native App}{Crypto Widgets}- Verify Watchlist widget empty state",
+   "section": "Crypto - Widgets",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5525",
+   "title": "[MEDIUM]{Native App}{All Crypto}- Verify search by asset code and by name",
+   "section": "Crypto - Discovery & Watchlist",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5526",
+   "title": "[LOW]{Native App}{All Crypto}- Verify search with no matching asset",
+   "section": "Crypto - Discovery & Watchlist",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5527",
+   "title": "[MEDIUM]{Native App}{All Crypto}- Verify sorting by Volume, Price and Change 24h",
+   "section": "Crypto - Discovery & Watchlist",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5534",
+   "title": "[MEDIUM]{Native App}{Watchlist}- Verify swipe to delete a watchlist pair",
+   "section": "Crypto - Discovery & Watchlist",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5536",
+   "title": "[LOW]{Native App}{Watchlist}- Verify searching the Watchlist hides Add row and disables reordering",
+   "section": "Crypto - Discovery & Watchlist",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5537",
+   "title": "[MEDIUM]{Native App}{Watchlist}- Verify star on Details adds and removes the pair from Watchlist",
+   "section": "Crypto - Discovery & Watchlist",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5544",
+   "title": "[HIGH]{Native App}{Crypto Details}- Verify Details screen layout",
+   "section": "Crypto - Details",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5549",
+   "title": "[HIGH]{Native App}{Crypto Details}- Verify Buy is shown and Sell is hidden when the user holds none",
+   "section": "Crypto - Details",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5556",
+   "title": "[CRITICAL]{Native App}{Crypto Buy}- Verify Buy screen opens from Details",
+   "section": "Crypto - Buy & Sell",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5562",
+   "title": "[HIGH]{Native App}{Crypto Buy}- Verify wallet picker lists settlement options",
+   "section": "Crypto - Buy & Sell",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5564",
+   "title": "[MEDIUM]{Native App}{Crypto Buy}- Verify All settlement accounts shows Show Settlement Order",
+   "section": "Crypto - Buy & Sell",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "crypto.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5670",
+   "title": "[HIGH]{Native App}{Session}- Verify short background keeps the session open",
+   "section": "App-wide",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "lifecycle.regression.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5671",
+   "title": "[CRITICAL]{Native App}{Session}- Verify long background asks for the passcode or biometrics again",
+   "section": "App-wide",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "lifecycle.regression.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5672",
+   "title": "[HIGH]{Native App}{Session}- Verify killing the app requires login on relaunch",
+   "section": "App-wide",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "lifecycle.regression.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5603",
+   "title": "[HIGH]{Native App}{Storyly}- Verify each Storyly in-story action routes to the correct screen",
+   "section": "Home -> Storyly",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "homeStoryly.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5720",
+   "title": "[MEDIUM]{Native App}{Storyly}- Verify For You stories are shown on Home and a story opens full screen",
+   "section": "Home -> Storyly",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeStoryly.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5835",
+   "title": "[CRITICAL]{Native App}{SEPA Transfer}- Verify SEPA transfer end to end",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.sepa.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5836",
+   "title": "[MEDIUM]{Native App}{SEPA Transfer}- Verify SEPA transfer to each beneficiary type",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.sepa.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5840",
+   "title": "[LOW]{Native App}{SEPA Transfer}- Verify reference is optional",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.sepaReferenceLimit.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5841",
+   "title": "[MEDIUM]{Native App}{SEPA Instant}- Verify SEPA Instant hint and type",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.sepaAmountLength.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5842",
+   "title": "[LOW]{Native App}{SEPA Instant}- Verify SEPA Instant hint disappears above the instant limit",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.sepaAmountLength.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5843",
+   "title": "[LOW]{Native App}{SEPA Transfer}- Verify back from Review keeps the amount",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.sepaReviewClose.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5847",
+   "title": "[MEDIUM]{Native App}{SEPA Transfer}- Verify completed transfer appears in history",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.sepa.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5879",
+   "title": "[LOW]{Native App}{SEPA Transfer}- Verify no breakdown info for a plain EUR to EUR SEPA payment",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.sepaNoFee.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5883",
+   "title": "[MEDIUM]{Native App}{SEPA Transfer}- Verify transaction details after a successful transfer",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.sepa.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5754",
+   "title": "[HIGH]{Native App}{Add Funds}- Verify Add Funds lists Card, Auto Top-Up, Bank Transfer and Salary for retail users",
+   "section": "Add Funds | Deposit by Cards",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "addFundsBankTransferWalletManager.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5756",
+   "title": "[HIGH]{Native App}{Add Funds}- Verify business account sees only Bank Transfer in Add Funds",
+   "section": "Add Funds | Deposit by Cards",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "addFunds.businessMethods.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5758",
+   "title": "[HIGH]{Native App}{Card Top-up}- Verify card deposit below the minimum amount keeps Continue disabled",
+   "section": "Add Funds | Deposit by Cards",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "addfunds.validation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5933",
+   "title": "[HIGH]{Native App}{Card Transactions}- Verify card transactions are listed by date for the selected card",
+   "section": "Card Transactions",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "cardManagement.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5934",
+   "title": "[HIGH]{Native App}{Card Transactions}- Verify tapping a card transaction opens its details",
+   "section": "Card Transactions",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "cardManagement.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5624",
+   "title": "[MEDIUM]{Native App}{Welcome}- Verify welcome carousel shows all six pages in order on first launch",
+   "section": "Animated Welcome Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "lifecycle.freshInstallWelcome.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5631",
+   "title": "[HIGH]{Native App}{Welcome}- Verify Sign in opens the mobile number screen",
+   "section": "Animated Welcome Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "authentication.welcomeSignIn.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5685",
+   "title": "[LOW]{Native App}{Pickers}- Verify wallet picker lists the user's wallets",
+   "section": "Pickers",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.swiftWalletCancel.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6060",
+   "title": "[LOW]{Android}{Back Navigation}- Verify Back closes a picker without changing the selection",
+   "section": "Pickers",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.swiftWalletCancel.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5691",
+   "title": "[CRITICAL]{Native App}{Home}- Verify Home screen loads with header, wallet balance and sections after login",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeScreen.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5692",
+   "title": "[HIGH]{Native App}{Home}- Verify tab bar shows Home, Cards, Pay and Invest tabs and switches between them",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeScreen.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5693",
+   "title": "[MEDIUM]{Native App}{Home}- Verify tapping the active tab again returns it to its first screen",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "home.cardsTabReselect.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5697",
+   "title": "[MEDIUM]{Native App}{Home}- Verify long-press preview opens transaction details",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "home.recentActivityMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5698",
+   "title": "[HIGH]{Native App}{Home}- Verify tapping a Recent Activity item opens its transaction details",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "home.recentActivityMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5699",
+   "title": "[HIGH]{Native App}{Home}- Verify Show All in Recent Activity opens the full transactions list",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "transactions.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5701",
+   "title": "[HIGH]{Native App}{Home}- Verify Pending section lists pending transactions above Recent Activity",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "homeScreen.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5702",
+   "title": "[MEDIUM]{Native App}{Home}- Verify Pending section is hidden when there are no pending transactions",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "homeScreen.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5703",
+   "title": "[HIGH]{Native App}{Home}- Verify Details button opens wallet details for the active wallet",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeScreen.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5704",
+   "title": "[HIGH]{Native App}{Home}- Verify IBAN in the Home header opens deposit details and long-press copies it",
+   "section": "Home Screen",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "home.ibanCopy.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5706",
+   "title": "[HIGH]{Native App}{Home}- Verify Add Funds button opens the Add Funds options",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "addfunds.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5707",
+   "title": "[HIGH]{Native App}{Total Wealth}- Verify Total Wealth shows total value and Investments, Savings and Cash rows",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "home.totalWealthNavigation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5709",
+   "title": "[MEDIUM]{Native App}{Recent Payees}- Verify Recent payees row lists recent payees and opens payment",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "home.recentPayees.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5710",
+   "title": "[MEDIUM]{Native App}{Recent Payees}- Verify Recent payees section is hidden for business accounts",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "home.recentPayees.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5711",
+   "title": "[MEDIUM]{Native App}{Spend Analytics}- Verify Spend Analytics widget shows this month's spend and last month",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeSpendAnalytics.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5712",
+   "title": "[MEDIUM]{Native App}{Home}- Verify Statistics button opens Spend Analytics",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeSpendAnalytics.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5713",
+   "title": "[MEDIUM]{Native App}{Home}- Verify Help button opens Help and profile picture opens More",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "support.loggedInOptions.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5719",
+   "title": "[MEDIUM]{Native App}{Pay Tab}- Verify business account without business payments sees Coming soon on Pay",
+   "section": "Home Screen",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.businessUnavailable.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5781",
+   "title": "[MEDIUM]{Native App}{Home}- Verify Exchange button in the Home header opens the exchange entry point",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "fxExchange.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5783",
+   "title": "[HIGH]{Native App}{Home}- Verify Home content updates after switching to another linked account",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "homeAccountSwitch.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6058",
+   "title": "[HIGH]{Android}{Back Navigation}- Verify Back on Home asks before closing Moneybase",
+   "section": "Home Screen",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "home.backClosePrompt.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5722",
+   "title": "[HIGH]{Native App}{Search}- Verify search returns grouped results for contacts, beneficiaries and transactions",
+   "section": "Search",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeSearch.scope.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5723",
+   "title": "[MEDIUM]{Native App}{Search}- Verify sections with more than 5 results are collapsed and can be expanded",
+   "section": "Search",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeSearch.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5727",
+   "title": "[MEDIUM]{Native App}{Search}- Verify tapping a beneficiary result opens the payment flow",
+   "section": "Search",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "homeSearch.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5728",
+   "title": "[HIGH]{Native App}{Spend Analytics}- Verify Analytics shows spend by category for the current month",
+   "section": "Spend Analytics",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeSpendAnalytics.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5729",
+   "title": "[MEDIUM]{Native App}{Spend Analytics}- Verify Weekly, Monthly and Yearly modes change the period and totals",
+   "section": "Spend Analytics",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeSpendAnalytics.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5733",
+   "title": "[HIGH]{Native App}{Transactions}- Verify transactions list is grouped by date with newest first",
+   "section": "Full Transactions",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "transactions.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5735",
+   "title": "[MEDIUM]{Native App}{Transactions}- Verify wallet filter shows All Accounts or a single wallet",
+   "section": "Full Transactions",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "transactions.walletFilter.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5738",
+   "title": "[HIGH]{Native App}{Transactions}- Verify tapping a transaction opens its details",
+   "section": "Full Transactions",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "transactions.personalNote.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5763",
+   "title": "[HIGH]{Native App}{Bank Transfer}- Verify Bank Transfer option opens wallets to show deposit bank details",
+   "section": "Bank Transfer",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "addFundsBankTransferWalletManager.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5764",
+   "title": "[HIGH]{Native App}{Salary}- Verify user can prepare a full-salary email for their employer",
+   "section": "Salary",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "salaryStipendPension.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5765",
+   "title": "[MEDIUM]{Native App}{Salary}- Verify partial salary requires an amount before Next is enabled",
+   "section": "Salary",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "salary.partialValidation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5771",
+   "title": "[CRITICAL]{Native App}{Auto Top-Up}- Verify user can create an auto top-up rule",
+   "section": "Auto TopUps",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "autoTopUp.spec.ts",
+    "autoTopUp.validation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5772",
+   "title": "[HIGH]{Native App}{Auto Top-Up}- Verify user can edit an existing auto top-up",
+   "section": "Auto TopUps",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "autoTopUp.editUnchanged.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5773",
+   "title": "[HIGH]{Native App}{Auto Top-Up}- Verify user can delete an auto top-up from the list and from setup",
+   "section": "Auto TopUps",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "autoTopUp.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5774",
+   "title": "[MEDIUM]{Native App}{Auto Top-Up}- Verify currency that already has a rule shows the footer and blocks Save",
+   "section": "Auto TopUps",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "autoTopUp.duplicateCurrency.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5775",
+   "title": "[MEDIUM]{Native App}{Auto Top-Up}- Verify custom threshold amount validates the available range",
+   "section": "Auto TopUps",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "autoTopUp.amountAboveRange.spec.ts",
+    "autoTopUp.currencyReset.spec.ts",
+    "autoTopUp.amountBelowRange.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5777",
+   "title": "[MEDIUM]{Native App}{Auto Top-Up}- Verify Add New Card in the card picker leads to a card deposit",
+   "section": "Auto TopUps",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "autoTopUp.addNewCard.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5779",
+   "title": "[LOW]{Native App}{Auto Top-Up}- Verify currency picker shows search when more than 10 currencies are available",
+   "section": "Auto TopUps",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "autoTopUp.currencySearch.spec.ts",
+    "fxExchange.regression.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5791",
+   "title": "[HIGH]{Native App}{Pay Tab}- Verify Pay tab loads recent payees and the Add Beneficiary button",
+   "section": "Pay Tab",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "pay.tabLoads.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5796",
+   "title": "[MEDIUM]{Native App}{Pay Tab}- Verify Add Beneficiary opens the beneficiary type screen",
+   "section": "Pay Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "addbeneficiary.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5801",
+   "title": "[MEDIUM]{Native App}{New Transfer}- Verify swipe Delete on New Transfer asks for confirmation",
+   "section": "Pay Tab",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.deleteConfirmation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5802",
+   "title": "[LOW]{Native App}{Home}- Verify Home recent payee opens beneficiary details",
+   "section": "Pay Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "home.recentPayees.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5868",
+   "title": "[LOW]{Native App}{New Transfer}- Verify cancelling a swipe Delete keeps the beneficiary",
+   "section": "Pay Tab",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.deleteConfirmation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5869",
+   "title": "[MEDIUM]{Native App}{New Transfer}- Verify New Transfer search finds beneficiaries and contacts",
+   "section": "Pay Tab",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "payees.search.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5819",
+   "title": "[HIGH]{Native App}{Verification of Payee}- Verify a matching name shows Match when adding a beneficiary",
+   "section": "VOP",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "vop.beneficiary.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5824",
+   "title": "[MEDIUM]{Native App}{Verification of Payee}- Verify no name check for non-EEA or SWIFT beneficiaries",
+   "section": "VOP",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "vop.sepa.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5826",
+   "title": "[HIGH]{Native App}{Verification of Payee}- Verify name check result on Review Payment for a SEPA payment",
+   "section": "VOP",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "vop.sepa.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5849",
+   "title": "[CRITICAL]{Native App}{SWIFT Transfer}- Verify SWIFT transfer with fee end to end",
+   "section": "SWIFT",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.swift.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5850",
+   "title": "[HIGH]{Native App}{SWIFT Fee}- Verify choosing who pays the SWIFT fee",
+   "section": "SWIFT",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.swiftFeeCancel.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5853",
+   "title": "[MEDIUM]{Native App}{SWIFT Fee}- Verify SWIFT payment breakdown",
+   "section": "SWIFT",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.swiftFeeDisclaimer.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5855",
+   "title": "[HIGH]{Native App}{Cross Border}- Verify payment to a GBP beneficiary from a EUR wallet",
+   "section": "Cross Border Payments",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "crossBorder.swift.retail.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5865",
+   "title": "[HIGH]{Native App}{P2P Bank Transfer}- Verify transfer to another Moneybase IBAN is a P2P Bank Transfer",
+   "section": "P2PBT",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "bankTransfer.p2p.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5964",
+   "title": "[HIGH]{Native App}{Manage Cards}- Verify Manage Cards lists the company's cards with the Active filter by default",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "businessCard.activeFilterDefault.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5965",
+   "title": "[MEDIUM]{Native App}{Manage Cards}- Verify card list filters All, Active and Inactive",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "businessCard.activeFilterDefault.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5968",
+   "title": "[HIGH]{Native App}{Business Card Details}- Verify business card details show actions, funding wallet and transactions",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "businessCard.relink.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5969",
+   "title": "[HIGH]{Native App}{Business Card Details}- Verify administrator can freeze and unfreeze an employee card",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "businessCard.freezeUnfreeze.otherPerson.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5970",
+   "title": "[HIGH]{Native App}{Business Card Details}- Verify administrator can terminate a frozen employee card",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "businessCard.terminate.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5973",
+   "title": "[MEDIUM]{Native App}{Business Card Details}- Verify administrator can move a card to another funding wallet",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "businessCard.relink.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5974",
+   "title": "[CRITICAL]{Native App}{Assign Card}- Verify administrator can assign a virtual card to an employee",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "businessCard.terminate.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5975",
+   "title": "[HIGH]{Native App}{Assign Card}- Verify administrator can assign a physical card with the assignee's address",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "assignBusinessCard.spec.ts",
+    "businessCard.assigneeAddressRules.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5976",
+   "title": "[MEDIUM]{Native App}{Assign Card}- Verify 'Change card type?' asks for confirmation after the card is set up",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "businessCard.changeTypeClearsAssignee.spec.ts",
+    "businessCard.cancelCardType.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5977",
+   "title": "[MEDIUM]{Native App}{Assign Card}- Verify assignee errors when picking a user",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "businessCard.cardLimits.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5978",
+   "title": "[LOW]{Native App}{Assign Card}- Verify administrator can add a new wallet from the wallet picker",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "businessCard.walletReachOut.spec.ts",
+    "businessCard.walletPickerSearch.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5979",
+   "title": "[MEDIUM]{Native App}{Manage Cards}- Verify Administrator row is only shown to owners and administrators",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "businessCard.relink.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6092",
+   "title": "[LOW]{Android}{Dark Theme}- Verify the app follows the Android dark theme",
+   "section": "Device Settings - Display & Accessibility",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "profile.appearance.spec.ts"
+   ]
+  }
+ ]
+}

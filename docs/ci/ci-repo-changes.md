@@ -51,3 +51,14 @@ Copy the restore and save steps from `docs/ci/onboarded-pool-cache.md` around `R
 
 - The restore step logs `Cache restored from key` from the second run on.
 - `authentication.incorrectPasscode` logs `[Pool] ... took onboarded account`, not a login with `AUTH_SECURITY`.
+
+## 5. Allure report aligned with the lead's matrix (2026-12-04)
+
+The combined Allure report counted every `it` block (324 in one run), while the lead's Test Automation Matrix counts 205 automated or partially automated cases. The `deploy-pages` job now publishes a matrix view instead.
+
+- `scripts/allureMatrixReport.cjs` turns the run's `allure-results` into one Allure test per matrix row, using `src/data/leadMatrixMap.json`. A case's status is the worst status of the tests in the spec files the matrix names for it, on the platforms the row lists. A case with no test in the run is shown as skipped, so the total is always 205.
+- The Pages URL opens the matrix view. The per-test report is at `<pages url>/technical/`. Both are also uploaded as the `allure-report-matrix-and-technical` artifact.
+- The Environment block of the matrix view shows `Matrix.Passed`, `Matrix.Failed`, `Matrix.NotRun` and `Run.Tests`.
+- When the lead's workbook changes, regenerate the map: `python3 scripts/buildLeadMatrixMap.py "<workbook.xlsx>"`.
+
+To copy into the CI repository: the `deploy-pages` job in `wdio-regression.yml` (Checkout, Setup Node and the report steps), plus `scripts/allureMatrixReport.cjs` and `src/data/leadMatrixMap.json` if CI does not check out this repository.
