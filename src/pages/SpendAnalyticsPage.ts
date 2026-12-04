@@ -158,7 +158,16 @@ class SpendAnalyticsPage extends BasePage {
           // New iOS build: "Spend Analytics" is only a section header; the card below it opens Analytics.
           if (!await this.analyticsNavBarIOS.waitForExist({ timeout: 3000 }).then(() => true).catch(() => false)) {
             const card = $('//XCUIElementTypeStaticText[@name="Spend Analytics"]/following::XCUIElementTypeCell[1]')
-            if (await card.isExisting().catch(() => false)) {
+            // 2.26: the card's "This Month" line sits under the tab bar (header at y≈736, card at y≈804);
+            // scroll that line into view and tap it, since tapping the header alone opens nothing.
+            const thisMonth = $('//XCUIElementTypeStaticText[@name="Spend Analytics"]/following::XCUIElementTypeStaticText[@name="This Month"][1]')
+            if (await thisMonth.isExisting().catch(() => false)) {
+              if (!await thisMonth.isDisplayed().catch(() => false)) {
+                await browser.execute('mobile: scroll', { predicateString: 'name == "This Month"', toVisible: true })
+                  .catch(() => this.scrollDownIOS().catch(() => {}))
+              }
+              await this.tapElementCenterIOS(thisMonth as unknown as WebdriverIO.Element).catch(() => {})
+            } else if (await card.isExisting().catch(() => false)) {
               // The card sits just below the fold under its header; scroll it into view first.
               if (!await card.isDisplayed().catch(() => false)) await this.scrollDownIOS().catch(() => {})
               await this.tapElementCenterIOS(card as unknown as WebdriverIO.Element).catch(() => {})
