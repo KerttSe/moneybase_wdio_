@@ -1168,9 +1168,20 @@ class FXExchangePage extends BasePage {
       await this.ensureExchangeScreenReadyIOS()
       await this.hideKeyboardIfNeeded()
 
-      if (await this.selectedWalletIOS(currency).isExisting().catch(() => false)) {
+      // Position-aware: "EUR exists somewhere" was true while EUR was the TO wallet, so FX-1.3/1.4 kept GBP as from.
+      if (await this.isWalletAtIOS(currency, 'from')) {
         await markBrowserStackStep(`Verified ${currency} as iOS from wallet`)
         return
+      }
+
+      // The from picker leaves out the currency already chosen as TO ("No data matching the filter."), so swap instead.
+      if (await this.isWalletAtIOS(currency, 'to')) {
+        await this.tapSwitchButtonIOS()
+        if (await this.verifySelectedWalletIOS(currency, 'from')) {
+          await markBrowserStackStep(`Swapped ${currency} into the iOS from wallet`)
+          return
+        }
+        continue
       }
 
       await this.tapElementCenter(this.fromWalletFieldIOS, 10000)
@@ -1221,11 +1232,19 @@ class FXExchangePage extends BasePage {
       await this.ensureExchangeScreenReadyIOS()
       await this.hideKeyboardIfNeeded()
 
-      const selected = await this.selectedWalletIOS(currency).isExisting().catch(() => false)
-      const selectedWalletCount = await $$('//XCUIElementTypeOther[starts-with(@name, "flag-") and @visible="true"]').length
-      if (selected && selectedWalletCount > 1) {
+      if (await this.isWalletAtIOS(currency, 'to')) {
         await markBrowserStackStep(`Verified ${currency} as iOS to wallet`)
         return
+      }
+
+      // Same filter the other way round: the to picker leaves out the from currency.
+      if (await this.isWalletAtIOS(currency, 'from')) {
+        await this.tapSwitchButtonIOS()
+        if (await this.verifySelectedWalletIOS(currency, 'to')) {
+          await markBrowserStackStep(`Swapped ${currency} into the iOS to wallet`)
+          return
+        }
+        continue
       }
 
       await this.tapElementCenter(this.toWalletFieldIOS, 10000)
@@ -1266,6 +1285,14 @@ class FXExchangePage extends BasePage {
       async () => (await this.toWalletSelectAndroid.getText().catch(() => '')).includes(currency),
       { timeout: 10000, interval: 500, timeoutMsg: `To wallet expected "${currency}"` }
     )
+  }
+
+  /** One read, no wait: is `currency` shown in the from (first) or to (second) wallet slot? */
+  private async isWalletAtIOS(currency: string, label: 'from' | 'to') {
+    const visibleWallets = await $$('//XCUIElementTypeOther[starts-with(@name, "flag-") and @visible="true"]')
+    if ((await visibleWallets.length) < 2) return false
+    const name = await visibleWallets[label === 'from' ? 0 : 1].getAttribute('name').catch(() => '')
+    return String(name).includes(currency)
   }
 
   private async verifySelectedWalletIOS(currency: string, label: 'from' | 'to') {

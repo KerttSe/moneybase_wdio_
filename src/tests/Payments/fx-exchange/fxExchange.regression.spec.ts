@@ -39,7 +39,7 @@ describe('FX Exchange', function () {
       await fxExchangePage.verifySubmitDisabledAndroid()
     } else if (browser.isIOS) {
       await fxExchangePage.selectFromWalletIOS('GBP')
-      await fxExchangePage.selectToWalletIOS('CHF')
+      await fxExchangePage.selectToWalletIOS('EUR')
       await fxExchangePage.enterAmountIOS(11)
       await fxExchangePage.verifyInsufficientBalanceErrorIOS()
       await fxExchangePage.verifySubmitDisabledIOS()
