@@ -1258,41 +1258,84 @@ export default class PriceAlertsPage extends BasePage {
     ]
   }
 
+  /**
+   * The smoke never deletes the alert it creates, and while the instrument already has an active alert its page
+   * shows that alert instead of the +1% presets (seen 2026-12-04: alert 37007 on BMW). Deletes this instrument's
+   * existing alerts first so every run starts from the preset carousel. Only rows for this instrument are touched.
+   */
+  public async removeExistingPriceAlertsAndroid(instrumentQuery: string, maxAlerts = 25) {
+    if (!browser.isAndroid) return
+    const q = instrumentQuery.trim()
+    const name = `${q.slice(0, 1).toUpperCase()}${q.slice(1).toLowerCase()}`
+    const existingRow = $(`//*[contains(@text,"${name}") and (contains(@text,"Greater than") or contains(@text,"Less than"))] | //android.view.View[@text="${q.toUpperCase()}"]`)
+    await this.openPriceAlertsFromInvestHomeAndroid()
+    await this.goToOverviewTabAndroid()
+    for (let removed = 0; removed < maxAlerts; removed++) {
+      if (!(await existingRow.waitForDisplayed({ timeout: 6000 }).then(() => true).catch(() => false))) {
+        console.log(`[PriceAlerts] ${removed} existing ${q} alert(s) removed before creating a new one (Android)`)
+        // Price Alerts hides the bottom navigation; go back until the Invest tab is reachable again.
+        for (let i = 0; i < 3 && !(await this.investTabAndroid.isExisting().catch(() => false)); i++) {
+          await browser.back().catch(() => {})
+          await browser.pause(1200)
+        }
+        return
+      }
+      await this.deletePriceAlertAndroid(q)
+      await this.goToOverviewTabAndroid()
+    }
+    throw new Error(`More than ${maxAlerts} existing ${q} price alerts; not deleting further (Android)`)
+  }
+
   public async createPriceAlertAndroid(params: CreatePriceAlertParams) {
     if (!browser.isAndroid) return
+    await this.removeExistingPriceAlertsAndroid(params.instrumentQuery)
     await this.selectSmokePriceAlertAndroid(params)
     await this.submitSmokePriceAlertAndroid(params)
   }
 
   public async selectSmokePriceAlertAndroid(params: CreatePriceAlertParams) {
-
-    // Mirror iOS: Invest header search -> instrument screen -> +1% at the bottom of that screen.
-    // The Price Alerts New tab opens the New Rule form, which has no +1% presets.
+    // Same route as iOS: Price Alerts → New → search → instrument. (Android 2.28 dropped the alert block from the
+    // instrument page reached from Invest search, so that older Android-only route no longer works.)
     await browser.switchContext('NATIVE_APP').catch(() => {})
-    await this.investTabAndroid.waitForExist({ timeout: 20000 })
-    await this.tap(this.investTabAndroid)
-    await this.investHeaderSearchAndroid.waitForDisplayed({
-      timeout: 30000,
-      timeoutMsg: 'Invest header Search Instrument did not appear (Android)',
-    })
-    await this.tap(this.investHeaderSearchAndroid)
-    await browser.pause(1000)
+    await this.openPriceAlertsFromInvestHomeAndroid()
+    await this.goToNewTabAndroid()
+    await this.waitForFindInstrumentInputAndroid()
     await this.typeInstrumentQueryAndroid(params.instrumentQuery)
-
-    // Select the instrument from results
     await this.selectFirstSearchResultAndroid(params.instrumentQuery)
     await browser.pause(800)
   }
 
   public async submitSmokePriceAlertAndroid(params: CreatePriceAlertParams) {
-
     // Hard stop — selecting instrument must NOT open New Order
     if (await this.isOnNewOrderScreenAndroid()) {
       await this.debugSnapshot('price-alerts-android-new-order-after-instrument-select')
       throw new Error('Selecting instrument from Price Alerts New tab opened New Order screen (Android)')
     }
+    // Same as iOS when the +1% preset is there: tap it and require "Added Successfully".
+    if (!(await this.isOnNewRuleFormAndroid())) {
+      await this.pickPlusOnePercentAndVerifyCreatedAndroid()
+      console.log(`[PriceAlerts] ${params.instrumentQuery} +1% alert created from Price Alerts → New (Android, same flow as iOS)`)
+      return
+    }
 
-    await this.pickPlusOnePercentAndVerifyCreatedAndroid()
+    // Android 2.28 (v2.28) has no +1% preset here: New opens the custom New Rule form. Create the alert there
+    // (Greater than, target nudged above the current price, Save). The form helper swallows its own errors, so the
+    // proof is the form closing and the new row on Overview (the cleanup left no older rows for this instrument).
+    console.log('[PriceAlerts] no +1% preset; Price Alerts → New opened the New Rule form, creating the alert there (Android)')
+    await this.fillNewRuleFormAndroid()
+    if (await this.isOnNewRuleFormAndroid()) {
+      await this.debugSnapshot('price-alerts-android-new-rule-not-saved')
+      throw new Error('New Rule form did not save the price alert (Android)')
+    }
+    await this.openPriceAlertsAndroid()
+    await this.goToOverviewTabAndroid()
+    const q = params.instrumentQuery.trim()
+    const name = `${q.slice(0, 1).toUpperCase()}${q.slice(1).toLowerCase()}`
+    await $(`//*[contains(@text,"${name}") and contains(@text,"Greater than")]`).waitForDisplayed({
+      timeout: 20000,
+      timeoutMsg: `New ${q} "Greater than" alert not listed on Price Alerts → Overview (Android)`,
+    })
+    console.log(`[PriceAlerts] ${q} Greater-than alert created via New Rule and listed on Overview (Android)`)
   }
 
   public async verifySmokePriceAlertAndroid(params: CreatePriceAlertParams) {
