@@ -23,15 +23,39 @@ function passcodeWarningMessage(text: string) {
     : $(`(${ANDROID_DIALOG})//*[contains(${lower('@text')},"${text}")]`)
 }
 
+/**
+ * iOS 2.26: the too-easy alert is only up for about a second (one run found the alert but not its text, two runs
+ * never saw it with element polling). The alert endpoints need no element lookup, so poll them tightly and read the
+ * text and buttons in the same instant; if the app has already closed it, there is nothing left to tap.
+ */
+async function dismissTooEasyPasscodeWarningIOS() {
+  let text = ''
+  let labels: string[] | null = null
+  await browser.waitUntil(async () => {
+    text = String(await browser.getAlertText().catch(() => '') ?? '')
+    if (!text) return false
+    labels = await (browser.execute('mobile: alert', { action: 'getButtons' }) as Promise<string[]>).catch(() => null)
+    // Text and buttons must come from the same alert; if it closed in between, wait for it to show again.
+    return labels !== null
+  }, { timeout: 15000, interval: 100, timeoutMsg: 'iOS too-easy passcode alert did not appear' })
+  const buttons: string[] = labels ?? []
+  console.log(`[passcodeWarning] iOS alert: "${text.replace(/\s+/g, ' ')}" buttons=${JSON.stringify(buttons)}`)
+  if (!/too easy/i.test(text)) throw new Error(`Expected the too-easy passcode alert, got: ${text}`)
+  if (buttons.length !== 1 || buttons[0].toLowerCase() !== 'ok') {
+    throw new Error(`A too-easy passcode must expose only OK, got: ${buttons.join(', ') || 'no buttons'}`)
+  }
+  await browser.execute('mobile: alert', { action: 'accept', buttonLabel: buttons[0] }).catch(() => {})
+  await passcodeWarning().waitForDisplayed({ reverse: true, timeout: 10000 })
+}
+
 export async function dismissTooEasyPasscodeWarning() {
+  if (browser.isIOS) return dismissTooEasyPasscodeWarningIOS()
   const alert = passcodeWarning()
   await alert.waitForDisplayed({ timeout: 10000 })
   await passcodeWarningMessage('too easy').waitForDisplayed({ timeout: 10000 })
 
-  const buttons = browser.isIOS
-    ? $$('-ios class chain:**/XCUIElementTypeAlert/**/XCUIElementTypeButton')
-    : $$(`(${ANDROID_DIALOG})//android.widget.Button`)
-  const labels = await buttons.map(button => browser.isIOS ? button.getAttribute('label') : button.getText())
+  const buttons = $$(`(${ANDROID_DIALOG})//android.widget.Button`)
+  const labels = await buttons.map(button => button.getText())
   if (labels.length !== 1 || labels[0].toLowerCase() !== 'ok') {
     throw new Error(`A too-easy passcode must expose only OK, got: ${labels.join(', ') || 'no buttons'}`)
   }
