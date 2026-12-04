@@ -256,6 +256,9 @@ class BusinessCardPage extends BasePage {
         await admin.waitForExist({ timeout: 15000, timeoutMsg: 'Administration item not found in More (iOS)' })
         await this.tap(admin)
         await $('//XCUIElementTypeNavigationBar[@name="Manage Cards"]').waitForExist({ timeout: 15000, timeoutMsg: 'Manage Cards did not open (iOS)' })
+        // 2.26: Manage Cards can sit on "Loading…" for 20 s+; Assign Card does nothing until the list has loaded.
+        await $('-ios predicate string:type == "XCUIElementTypeActivityIndicator" OR label == "Loading…"')
+          .waitForExist({ reverse: true, timeout: 45000 }).catch(() => {})
         // Manage Cards itself shows "Assign Card" and holder names (e.g. Las Vegas), which the loose form
         // check matches; wait for elements only the form has, and tap Assign Card again if it did not open.
         const assignBtn = $('-ios predicate string:name == "Assign Card" OR label == "Assign Card"')
@@ -1949,20 +1952,35 @@ class BusinessCardPage extends BasePage {
 
   /* ---------- assignee address rules (iOS) ---------- */
 
-  // iOS address form: each text field follows its label text (Address Line 1/2, City, Post Code); no field ids.
+  // iOS address form: each text field is the sibling right after its label (Address Line 1/2, City, Post Code); no ids.
+  // 2.26: an EMPTY field exposes only its placeholder label, no TextField; a looser following:: axis then landed on
+  // the next field (Line 2 \u2192 the Country picker, Post Code \u2192 nothing), so stay within the label's own container.
   private assigneeAddressFieldIOS(label: string) {
-    return $(`//XCUIElementTypeStaticText[@name="${label}"]/following::XCUIElementTypeTextField[1]`)
+    return $(`//XCUIElementTypeStaticText[@name="${label}"]/following-sibling::XCUIElementTypeTextField[1]`)
   }
 
   private async setAssigneeAddressFieldIOS(label: string, value: string) {
     const field = this.assigneeAddressFieldIOS(label)
-    await field.waitForExist({ timeout: 10000, timeoutMsg: `TC3401: ${label} field not found on the iOS address form` })
-    await this.tap(field)
-    await field.clearValue().catch(() => {})
-    const left = String(await field.getAttribute('value').catch(() => '') ?? '')
-    if (left && left !== label) await browser.keys(Array(left.length + 2).fill('\uE003')).catch(() => {})
-    if (value) await field.setValue(value)
-    await browser.hideKeyboard().catch(() => {})
+    const labelText = $(`//XCUIElementTypeStaticText[@name="${label}"]`)
+    await labelText.waitForExist({ timeout: 10000, timeoutMsg: `TC3401: ${label} field not found on the iOS address form` })
+    const hasField = await field.isExisting().catch(() => false)
+    // Tapping the placeholder label focuses the empty field (its TextField may only appear once focused).
+    await this.tap(hasField ? field : labelText)
+    if (hasField) {
+      await field.clearValue().catch(() => {})
+      const left = String(await field.getAttribute('value').catch(() => '') ?? '')
+      if (left && left !== label) await browser.keys(Array(left.length + 2).fill('\uE003')).catch(() => {})
+    }
+    if (value) {
+      if (await field.waitForExist({ timeout: 3000 }).then(() => true).catch(() => false)) await field.setValue(value)
+      else await browser.keys(value.split(''))
+    }
+    // iOS 2.26: WDA's default hideKeyboard cannot close this keyboard and retries for ~16 s; tap Return/Done instead.
+    try {
+      await browser.execute('mobile: hideKeyboard', { keys: ['Done', 'done', 'Return', 'return'] })
+    } catch {
+      await browser.hideKeyboard().catch(() => {})
+    }
     await browser.pause(600)
   }
 
