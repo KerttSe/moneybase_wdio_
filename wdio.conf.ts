@@ -586,6 +586,15 @@ export const config: WebdriverIO.Config = {
 
   onComplete: function () {
     try {
+      // Regression reports use the lead's matrix view (one test per matrix case, same totals as the
+      // workbook); the per-test report goes next to it as <report dir>-technical.
+      if (cliSuiteTag?.startsWith('regressionLane') || envFlag('ALLURE_MATRIX_VIEW', false)) {
+        const matrixResultsDir = `${allureResultsDir}-matrix`
+        execSync(`node scripts/allureMatrixReport.cjs ${allureResultsDir} ${matrixResultsDir}`, { stdio: 'inherit' })
+        execSync(`npx allure generate ${matrixResultsDir} -o ${allureReportDir} --clean`, { stdio: 'inherit' })
+        execSync(`npx allure generate ${allureResultsDir} -o ${allureReportDir}-technical --clean`, { stdio: 'inherit' })
+        return
+      }
       execSync(`npx allure generate ${allureResultsDir} -o ${allureReportDir} --clean`, { stdio: 'inherit' })
     } catch (err) {
       console.warn('Allure report generation failed:', err)
