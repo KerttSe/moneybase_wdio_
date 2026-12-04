@@ -638,21 +638,21 @@ jobs:
           path: ./allure-results
           merge-multiple: true
 
-      # The Pages root is the matrix view: one test per row of the lead's Test Automation Matrix
-      # (src/data/leadMatrixMap.json), so its totals match the workbook. The per-test report stays
-      # at <pages url>/technical/ for debugging.
+      # Pages shows only the matrix view: one test per row of the lead's Test Automation Matrix
+      # (src/data/leadMatrixMap.json), so its totals match the workbook. The per-test report is
+      # only an artifact, for debugging.
       - name: Generate matrix and technical Allure reports
         run: |
           node scripts/allureMatrixReport.cjs ./allure-results ./allure-results-matrix
           npx -y allure-commandline@2 generate ./allure-results-matrix -o ./allure-report --clean
-          npx -y allure-commandline@2 generate ./allure-results -o ./allure-report/technical --clean
+          npx -y allure-commandline@2 generate ./allure-results -o ./allure-report-technical --clean
 
-      - name: Upload Allure reports as an artifact
+      - name: Upload technical Allure report as an artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: allure-report-matrix-and-technical
-          path: allure-report
+          name: allure-report-technical
+          path: allure-report-technical
           if-no-files-found: warn
 
       - name: Upload Allure report to Pages
