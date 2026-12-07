@@ -12,7 +12,6 @@ describe('Transaction Details — outgoing P2P [TC5744]', function () {
   const tx = new TransactionsPage()
 
   before(async function () {
-    if (!browser.isIOS) return this.skip() // Android screens are not mapped yet
     await loginPage.loginFlow(AUTH)
     await tx.verifyRecentActivityVisible()
     await tx.tapShowAll()
@@ -20,8 +19,14 @@ describe('Transaction Details — outgoing P2P [TC5744]', function () {
   })
 
   it('[TC5744] Outgoing P2P shows Call and Pay again, the payee mobile and the sent date', async function () {
-    await tx.openTransactionDetailsIOS(`To ${P2P_PAYEE}`)
-    await tx.verifyOutgoingP2PDetailsIOS(P2P_PAYEE)
-    await tx.backToTransactionsListIOS()
+    if (browser.isIOS) {
+      await tx.openTransactionDetailsIOS(`To ${P2P_PAYEE}`)
+      await tx.verifyOutgoingP2PDetailsIOS(P2P_PAYEE)
+      await tx.backToTransactionsListIOS()
+    } else {
+      await tx.openTransactionDetailsAndroid(`To ${P2P_PAYEE}`)
+      await tx.verifyOutgoingP2PDetailsAndroid(P2P_PAYEE)
+      await tx.backToTransactionsListAndroid()
+    }
   })
 })

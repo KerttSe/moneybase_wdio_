@@ -13,7 +13,6 @@ describe('Transaction Details — card payments [TC5739/TC5748/TC5734]', functio
   const tx = new TransactionsPage()
 
   before(async function () {
-    if (!browser.isIOS) return this.skip() // Android screens are not mapped yet
     await loginPage.loginFlow(AUTH)
     await tx.verifyRecentActivityVisible()
     await tx.tapShowAll()
@@ -21,18 +20,31 @@ describe('Transaction Details — card payments [TC5739/TC5748/TC5734]', functio
   })
 
   it('[TC5739] Card payment shows merchant, amount, date, status and the card used', async function () {
-    await tx.openTransactionDetailsIOS(PROCESSED_MERCHANT)
-    await tx.verifyCardTransactionDetailsIOS(PROCESSED_MERCHANT)
-    await tx.backToTransactionsListIOS()
+    if (browser.isIOS) {
+      await tx.openTransactionDetailsIOS(PROCESSED_MERCHANT)
+      await tx.verifyCardTransactionDetailsIOS(PROCESSED_MERCHANT)
+      await tx.backToTransactionsListIOS()
+    } else {
+      await tx.openTransactionDetailsAndroid(PROCESSED_MERCHANT)
+      await tx.verifyCardTransactionDetailsAndroid(PROCESSED_MERCHANT)
+      await tx.backToTransactionsListAndroid()
+    }
   })
 
   it('[TC5748] Declined card payment shows Denied and the decline reason', async function () {
-    await tx.openTransactionDetailsIOS(DECLINED_MERCHANT)
-    await tx.verifyDeclinedCardTransactionDetailsIOS(DECLINED_MERCHANT)
-    await tx.backToTransactionsListIOS()
+    if (browser.isIOS) {
+      await tx.openTransactionDetailsIOS(DECLINED_MERCHANT)
+      await tx.verifyDeclinedCardTransactionDetailsIOS(DECLINED_MERCHANT)
+      await tx.backToTransactionsListIOS()
+    } else {
+      await tx.openTransactionDetailsAndroid(DECLINED_MERCHANT)
+      await tx.verifyDeclinedCardTransactionDetailsAndroid(DECLINED_MERCHANT)
+      await tx.backToTransactionsListAndroid()
+    }
   })
 
   it('[TC5734] Search narrows the list to the matching merchant and finds nothing for nonsense', async function () {
-    await tx.verifyTransactionsSearchByTitleIOS(PROCESSED_MERCHANT)
+    if (browser.isIOS) await tx.verifyTransactionsSearchByTitleIOS(PROCESSED_MERCHANT)
+    else await tx.verifyTransactionsSearchByTitleAndroid(PROCESSED_MERCHANT)
   })
 })

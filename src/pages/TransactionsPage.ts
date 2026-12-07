@@ -521,6 +521,107 @@ export default class TransactionsPage extends BasePage {
     if (!/^(\d{1,2} [A-Z][a-z]{2} \d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4}) at \d{2}:\d{2}$/.test(sent)) throw new Error(`TC5744: Sent Date not shown (got "${sent}")`)
   }
 
+  /* ---------- Android (2.28): amounts read "- €5.00", status is a plain text, back is transactionDetails_button_back ---------- */
+
+  private get detailsBackAndroid() {
+    return $('//*[@resource-id="transactionDetails_button_back" or @resource-id="com.moneybase.qa:id/transactionDetails_button_back"]')
+  }
+
+  private async screenTextsAndroid() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...src.matchAll(/ text="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"'))
+  }
+
+  private static valueAfter(texts: string[], caption: string) {
+    const i = texts.indexOf(caption)
+    return i >= 0 ? texts[i + 1] || '' : ''
+  }
+
+  async openTransactionDetailsAndroid(title: string) {
+    if (await this.detailsBackAndroid.isExisting().catch(() => false)) await this.tap(this.detailsBackAndroid)
+    await this.searchTransactionsAndroid(title)
+    await browser.hideKeyboard().catch(() => {})
+    const row = $(`(//android.widget.TextView[@text="${title}"]/ancestor-or-self::*[@clickable="true"][1])[1]`)
+    await row.waitForExist({ timeout: 15000, timeoutMsg: `No "${title}" transaction in the list (Android)` })
+    await this.tap(row)
+    await this.detailsBackAndroid.waitForExist({ timeout: 15000, timeoutMsg: `"${title}" transaction details did not open (Android)` })
+  }
+
+  async backToTransactionsListAndroid() {
+    if (await this.detailsBackAndroid.isExisting().catch(() => false)) await this.tap(this.detailsBackAndroid)
+    await this.transactionsSearchInputAndroid.waitForExist({ timeout: 10000 }).catch(() => {})
+  }
+
+  async verifyCardTransactionDetailsAndroid(merchant: string) {
+    const t = await this.screenTextsAndroid()
+    const amount = t.find((x) => /^[-+] ?[€$£]\d/.test(x)) || ''
+    const card = TransactionsPage.valueAfter(t, 'Card used')
+    const date = TransactionsPage.valueAfter(t, 'Date & Time')
+    console.log(`[TxDetails] card (Android): merchant=${t.includes(merchant) ? merchant : '-'} amount=${amount} processed=${t.includes('Processed')} card=${card} date=${date}`)
+    if (!t.includes(merchant)) throw new Error(`TC5739: merchant "${merchant}" not shown (Android)`)
+    if (!/^- ?[€$£]\d/.test(amount)) throw new Error(`TC5739: no outgoing amount (Android, got "${amount}")`)
+    if (!t.includes('Processed')) throw new Error('TC5739: status Processed not shown (Android)')
+    if (!/^\*{4} \*{4} \*{4} \d{4}$/.test(card)) throw new Error(`TC5739: Card used should be a masked card number (Android, got "${card}")`)
+    if (!/^(\d{1,2} [A-Z][a-z]{2} \d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4}) at \d{2}:\d{2}$/.test(date)) throw new Error(`TC5739: Date & Time not shown (Android, got "${date}")`)
+  }
+
+  async verifyDeclinedCardTransactionDetailsAndroid(merchant: string) {
+    const t = await this.screenTextsAndroid()
+    const from = t.indexOf('Support')
+    const to = t.findIndex((x, i) => i > from && x.toUpperCase() === 'DETAILS')
+    const reason = from >= 0 && to > from ? t.slice(from + 1, to).filter((x) => x !== 'Manage Card') : []
+    const card = TransactionsPage.valueAfter(t, 'Card used')
+    console.log(`[TxDetails] declined (Android): merchant=${merchant} denied=${t.includes('Denied')} card=${card} reason=${reason.join(' / ')}`)
+    if (!t.includes(merchant)) throw new Error(`TC5748: merchant "${merchant}" not shown (Android)`)
+    if (!t.includes('Denied')) throw new Error('TC5748: status Denied not shown (Android)')
+    if (reason.length < 2 || reason.join(' ').length < 20) throw new Error(`TC5748: no decline reason shown (Android, got "${reason.join(' / ')}")`)
+    if (!/^\*{4} \*{4} \*{4} \d{4}$/.test(card)) throw new Error(`TC5748: Card used should be a masked card number (Android, got "${card}")`)
+  }
+
+  /** TC5744 on Android: "Pay Again" and Call, the payee mobile and the instruction date ("Sent Date" on iOS). */
+  async verifyOutgoingP2PDetailsAndroid(payee: string) {
+    const t = await this.screenTextsAndroid()
+    const amount = t.find((x) => /^[-+] ?[€$£]\d/.test(x)) || ''
+    const payAgain = t.some((x) => x.toLowerCase() === 'pay again')
+    const call = t.includes('Call')
+    const mobile = TransactionsPage.valueAfter(t, 'Mobile No.')
+    const date = TransactionsPage.valueAfter(t, 'Sent Date') || TransactionsPage.valueAfter(t, 'Instruction Date')
+    console.log(`[TxDetails] p2p out (Android): instant=${t.includes('Instant Payment')} payee=${t.some((x) => x.includes(payee))} amount=${amount} payAgain=${payAgain} call=${call} mobile=${mobile} date=${date}`)
+    if (!t.includes('Instant Payment')) throw new Error('TC5744: a P2P transfer should be marked Instant Payment (Android)')
+    if (!t.some((x) => x.includes(payee))) throw new Error(`TC5744: payee "${payee}" not shown (Android)`)
+    if (!/^- ?[€$£]\d/.test(amount)) throw new Error(`TC5744: expected an outgoing amount (Android, got "${amount}")`)
+    if (!payAgain || !call) throw new Error(`TC5744: outgoing P2P should offer Call and Pay again (Android; call=${call}, pay again=${payAgain})`)
+    if (!/^\+\d{3} \d{4} \d{4}$/.test(mobile)) throw new Error(`TC5744: Mobile No. should show the payee's number (Android, got "${mobile}")`)
+    if (!/^(\d{1,2} [A-Z][a-z]{2} \d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4}) at \d{2}:\d{2}$/.test(date)) throw new Error(`TC5744: the transfer date is not shown (Android, got "${date}")`)
+  }
+
+  /** Titles of the transaction rows in the list: the first text of each clickable row that carries an amount. */
+  private async listedTransactionTitlesAndroid() {
+    const rows = await $$('//*[@clickable="true"][.//android.widget.TextView[starts-with(@text,"- ") or starts-with(@text,"+ ") or starts-with(@text,"-€") or starts-with(@text,"+€")]]')
+    const titles: string[] = []
+    for (const row of rows) {
+      const first = await row.$('.//android.widget.TextView').getText().catch(() => '')
+      if (first) titles.push(String(first))
+    }
+    return titles
+  }
+
+  async verifyTransactionsSearchByTitleAndroid(title: string) {
+    if (await this.detailsBackAndroid.isExisting().catch(() => false)) await this.tap(this.detailsBackAndroid)
+    await this.searchTransactionsAndroid(title)
+    await browser.hideKeyboard().catch(() => {})
+    const titles = await this.listedTransactionTitlesAndroid()
+    console.log(`[TxDetails] search "${title}" lists (Android): ${titles.join(' | ')}`)
+    if (!titles.length) throw new Error(`TC5734: searching "${title}" listed no transactions (Android)`)
+    const others = titles.filter((x) => !x.toLowerCase().includes(title.toLowerCase()))
+    if (others.length) throw new Error(`TC5734: searching "${title}" still lists other transactions (Android): ${others.join(', ')}`)
+    await this.searchTransactionsAndroid('zzqxnomatch')
+    await browser.hideKeyboard().catch(() => {})
+    const none = await this.listedTransactionTitlesAndroid()
+    if (none.length) throw new Error(`TC5734: a nonsense search should list nothing (Android), got ${none.join(', ')}`)
+    await this.clearTransactionsSearchAndroid()
+  }
+
   /** TC5748: a declined card payment shows the Denied status and the decline reason. */
   async verifyDeclinedCardTransactionDetailsIOS(merchant: string) {
     const { status, amount } = await this.readDetailsHeaderIOS()
