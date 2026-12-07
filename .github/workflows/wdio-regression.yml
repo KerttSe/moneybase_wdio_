@@ -164,6 +164,7 @@ jobs:
                 'beneficiary.ownIban.spec.ts',
                 'beneficiary.nonIbanFields.spec.ts',
                 'beneficiary.businessFields.spec.ts',
+                'beneficiary.ibanFields.spec.ts',
               ],
             },
             payments: {
