@@ -10,6 +10,13 @@ describe('Home - Recent Payees', function () {
     await loginPage.loginFlow(AUTH)
   })
 
+  it('[TC5708] Total Wealth shows 0% for investments and savings on an account without them', async function () {
+    // Android 2.28 shows "€0.00" with no percentage for empty Investments/Savings (reported to devs); iOS shows 0%.
+    if (browser.isAndroid) return this.skip()
+    await HomeScreenPage.ensureIndividualAccount()
+    await HomeScreenPage.verifyTotalWealthZeroShares()
+  })
+
   it('[TC3063] Business Home omits Recent Payees', async function () {
     await HomeScreenPage.verifyBusinessHomeOmitsRecentPayees()
   })

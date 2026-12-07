@@ -2461,6 +2461,30 @@ class HomeScreenPage extends BasePage {
     return String(await this.headerBalanceAndroid.getText().catch(() => ''))
   }
 
+  /**
+   * Lead TC5708: for an account with no investments or savings, Total Wealth shows Investments and Savings at 0%
+   * (0 holdings / 0 ongoing) and Cash at 100%.
+   */
+  public async verifyTotalWealthZeroShares() {
+    await this.waitForHomeLoaded()
+    await this.verifyTotalWealthSectionVisible()
+    const src = String(await browser.getPageSource())
+    const texts = browser.isIOS
+      ? [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+      : [...src.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((m) => m[1])
+    const share = (label: string) => {
+      const i = texts.indexOf(label)
+      return i >= 0 ? texts.slice(i + 1, i + 5).find((t) => /^\d+(\.\d+)?%$/.test(t)) || '' : ''
+    }
+    const inv = share('Investments'), sav = share('Savings'), cash = share('Cash')
+    const holdings = texts.find((t) => /^\d+ Holdings?$/.test(t)) || ''
+    const ongoing = texts.find((t) => /^\d+ Ongoing$/.test(t)) || ''
+    console.log(`[Home] Total Wealth shares: investments ${inv} (${holdings}), savings ${sav} (${ongoing}), cash ${cash}`)
+    if (holdings !== '0 Holdings' || ongoing !== '0 Ongoing') throw new Error(`TEST_PRECONDITION: TC5708 needs an account with no investments or savings (got ${holdings || '-'}, ${ongoing || '-'})`)
+    if (inv !== '0%' || sav !== '0%') throw new Error(`TC5708: Investments and Savings should show 0% (got ${inv || '-'} / ${sav || '-'})`)
+    if (cash !== '100%') throw new Error(`TC5708: Cash should hold 100% of Total Wealth (got ${cash || '-'})`)
+  }
+
   /** Opens the wallet picker from the header chevron and picks the wallet whose name or currency matches. */
   public async switchHeaderWalletIOS(currency: string) {
     await this.waitForHomeLoaded()
