@@ -5,6 +5,7 @@ import type { ChainablePromiseElement } from 'webdriverio'
 import { markBrowserStackStep } from '../helpers/browserstack.helper'
 import { waitForControlEnabled } from '../helpers/controlState.helper'
 import { navTab } from '../helpers/navTab'
+import OtpHelper from '../helpers/otp.helper'
 
 export class LoginOtpRejectedError extends Error {
   // beforeOtp: the app showed the error right after the passcode, before any OTP was typed (a backend login error).
@@ -1384,10 +1385,24 @@ private async relaunchIOSApp() {
   await browser.pause(1200)
 }
 
+/** Tier accounts (2026-12) are not in the staging OTP bypass, so their login code comes from the OTP API. */
+private static readonly API_OTP_SLOTS = ['tib', 'gel', 'ins', 'cox']
+
+private static usesApiOtp() {
+  return LoginPage.API_OTP_SLOTS.includes(String(process.env.MB_AUTH_SLOT || '').toLowerCase())
+}
+
+/** The code to enter on the login OTP screen, read once that screen is up (the SMS was just sent). */
+private async loginOtpFor(auth: AuthData) {
+  // The QA login OTP bypass applies to the pool test accounts on both platforms.
+  if (!LoginPage.usesApiOtp()) return '000000'
+  const otp = await OtpHelper.getLatestOtp({ phone: auth.otpPhone || auth.phone, timeoutMs: 30000 })
+  console.log(`[LoginPage] login OTP for the ${process.env.MB_AUTH_SLOT} slot read from the OTP API`)
+  return otp
+}
+
 private async loginFlowOnce(auth: AuthData) {
-  // The QA login OTP bypass applies to every test account on both platforms.
-  const loginOtp = '000000'
-  
+
   const alreadyHome = await this.isHomeLoaded()
   if (alreadyHome) return false
 
@@ -1395,7 +1410,7 @@ private async loginFlowOnce(auth: AuthData) {
   if (await this.isHomeLoaded()) return false
 
   if (browser.isIOS && await this.otpContainerIOS.isExisting().catch(() => false)) {
-    await this.enterOtp(loginOtp)
+    await this.enterOtp(await this.loginOtpFor(auth))
     await this.tapContinueAfterOtp()
     if (await this.isIOSPasscodeScreenShown()) {
       await this.enterPin(auth.pin)
@@ -1422,7 +1437,7 @@ private async loginFlowOnce(auth: AuthData) {
 
     if (await this.isHomeLoaded()) return false
 
-    await this.enterOtp(loginOtp)
+    await this.enterOtp(await this.loginOtpFor(auth))
     await this.tapContinueAfterOtp()
     if (await this.isIOSPasscodeScreenShown()) {
       await this.enterPin(auth.pin)
@@ -1480,7 +1495,7 @@ private async loginFlowOnce(auth: AuthData) {
   }
 
   await this.waitForOtpScreen()
-  await this.enterOtp(loginOtp)
+  await this.enterOtp(await this.loginOtpFor(auth))
 
   await this.tapContinueAfterOtp()
   if (browser.isIOS && await this.isIOSPasscodeScreenShown()) {
@@ -1500,7 +1515,9 @@ async loginFlow(auth: AuthData) {
   try {
     return await this.loginFlowOnce(auth)
   } catch (error) {
-    if (error instanceof LoginOtpRejectedError || error instanceof LoginDeviceSecurityError || !browser.isIOS) throw error
+    // A tier account's retry would spend another OTP attempt (GEL40007 was left with one on 2026-12-07).
+    if (error instanceof LoginOtpRejectedError || error instanceof LoginDeviceSecurityError || !browser.isIOS
+      || LoginPage.usesApiOtp()) throw error
 
     console.warn('[LoginPage] iOS login failed, trying one recovery retry:', error)
     await this.relaunchIOSApp()

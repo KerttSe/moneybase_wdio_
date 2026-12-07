@@ -67,6 +67,11 @@ const getAuthBySlot = () => {
     rog: 'ROG40015',
     mum: 'MUM40001',
     pop: 'POP40015',
+    // Price-plan tier accounts (given 2026-12-02): Starter, Select, Premier, Elite.
+    tib: 'TIB40004',
+    gel: 'GEL40007',
+    ins: 'INS40000',
+    cox: 'COX40001',
   }
   if (slot && namedCodes[slot]) {
     const prefix = `MB_${slot.toUpperCase()}`
@@ -145,6 +150,10 @@ export function getPasscodeRecoveryPhone() {
     process.env.MB_LAZ_PHONE,
     process.env.MB_ROG_PHONE,
     process.env.MB_MUM_PHONE,
+    process.env.MB_TIB_PHONE,
+    process.env.MB_GEL_PHONE,
+    process.env.MB_INS_PHONE,
+    process.env.MB_COX_PHONE,
     process.env.MB_POP_PHONE,
   ]
   if (sharedPhones.some(shared => shared && nationalNumber(shared) === phone)) {

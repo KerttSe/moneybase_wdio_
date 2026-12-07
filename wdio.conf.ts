@@ -512,7 +512,7 @@ export const config: WebdriverIO.Config = {
     if (mappedAuthSlot && requestedAuthSlot && mappedAuthSlot !== requestedAuthSlot) {
       console.warn(`[WDIO] Ignoring batch auth slot ${requestedAuthSlot}; ${specName} belongs to ${mappedAuthSlot}`)
     }
-    if (['primary', 'secondary', 'kat', 'mai', 'laz', 'rog', 'mum', 'pop'].includes(authSlot)) {
+    if (['primary', 'secondary', 'kat', 'mai', 'laz', 'rog', 'mum', 'pop', 'tib', 'gel', 'ins', 'cox'].includes(authSlot)) {
       process.env.MB_AUTH_SLOT = authSlot
       console.log(`[WDIO] Auth slot for ${specName}: ${authSlot}`)
     } else {
