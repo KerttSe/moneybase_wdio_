@@ -1,5 +1,5 @@
 import BasePage from './BasePage'
-import { $, browser } from '@wdio/globals'
+import { $, $$, browser } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import OtpHelper from '../helpers/otp.helper'
 import { assertIOSOtpPhone, waitForIOSOtpOutcome } from '../helpers/iosOtp.helper'
@@ -79,6 +79,18 @@ export default class AddBeneficiaryPage extends BasePage {
       throw new Error(`TEST_PRECONDITION: beneficiary ${field} input did not retain the requested validation value`)
     }
     await this.validationField(field === 'name' ? 'surname' : 'name').click()
+    await this.dismissKeyboard()
+  }
+
+  // iOS 2.26: WDA's default hideKeyboard cannot close this keyboard ("Did not know how to dismiss the keyboard")
+  // and retries for ~16 s, so the keyboard's own Return/Done key is tapped instead.
+  private async dismissKeyboard() {
+    if (browser.isIOS) {
+      try {
+        await browser.execute('mobile: hideKeyboard', { keys: ['Done', 'done', 'Return', 'return'] })
+        return
+      } catch { /* no such key: fall back below */ }
+    }
     await browser.hideKeyboard().catch(() => {})
   }
 
@@ -2745,6 +2757,22 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.addBeneficiaryBtnAndroidByText.waitForDisplayed({ timeout: 10000, timeoutMsg: 'New on the Pay tab does not offer Add Beneficiary' })
     await browser.back()
     await this.byAndroidResId('pay_screen').waitForDisplayed({ timeout: 10000 })
+  }
+
+  /** Lead TC5372 (Android): the account's own Moneybase IBAN cannot be added as a beneficiary.
+   * 2.28 shows "This is your moneybase IBAN, please check again." under the IBAN field. */
+  async verifyOwnIbanRejectedAndroid(ownIban: string) {
+    await this.enterValidationField('iban', ownIban)
+    const control = this.validationContinue
+    await control.waitForExist({ timeout: 10000 })
+    if (await control.isEnabled()) await this.tap(control)
+    const error = $('//android.widget.TextView[contains(translate(@text,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"your moneybase iban") or contains(translate(@text,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"own") or contains(translate(@text,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"yourself") or contains(translate(@text,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"your account") or contains(translate(@text,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"not allowed") or contains(translate(@text,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"cannot") or contains(translate(@text,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz"),"valid iban")]')
+    const shown = await error.waitForDisplayed({ timeout: 15000 }).then(() => true).catch(() => false)
+    const texts = (await $$('//android.widget.TextView').map(el => el.getText().catch(() => ''))).filter(Boolean)
+    console.log(`[TC5372] screen after own IBAN: ${texts.join(' | ').slice(0, 800)}`)
+    if (await this.otpContainerAndroid.isExisting()) throw new Error('TC5372: own IBAN reached OTP verification')
+    if (!shown) throw new Error('TC5372: own Moneybase IBAN was not rejected with an error')
+    console.log(`[TC5372] rejection: ${await error.getText()}`)
   }
 
 }

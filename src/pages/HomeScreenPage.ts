@@ -2392,6 +2392,14 @@ class HomeScreenPage extends BasePage {
     if (await $('//*[@resource-id="com.android.systemui:id/editor_root" or @resource-id="com.android.systemui:id/clipboard_preview"]').isExisting()) await browser.back()
     await this.waitForHomeLoaded(10000)
   }
+  /** The current wallet's IBAN as shown in the Android Home header, without spaces. */
+  public async readHeaderIbanAndroid() {
+    await this.waitForHomeLoaded()
+    const iban = $('//*[@resource-id="home_screen" or @resource-id="com.moneybase.qa:id/home_screen"]//*[starts-with(@text,"MT")]')
+    await iban.waitForDisplayed({ timeout: 15000, timeoutMsg: 'Home header IBAN is not shown' })
+    return (await iban.getText()).replace(/\s/g, '')
+  }
+
 }
 
 export default new HomeScreenPage()

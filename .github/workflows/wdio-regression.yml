@@ -160,6 +160,7 @@ jobs:
                 'beneficiary.deleteConfirmation.spec.ts',
                 'beneficiary.ibanChecksum.spec.ts',
                 'beneficiary.ibanCountry.spec.ts',
+                'beneficiary.ownIban.spec.ts',
               ],
             },
             payments: {
