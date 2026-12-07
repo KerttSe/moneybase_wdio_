@@ -34,13 +34,18 @@ describe('More menu', function () {
   }))
 
   it('Settings shows the fingerprint sign-in row on a fingerprint device [TC2971]', step(async function () {
-    // BS iPhones have no enrolled biometrics, so there is no fingerprint/Face ID row to check.
-    if (browser.isIOS) return this.skip()
+    // BrowserStack devices (iPhone and Android) have no enrolled biometrics, so there is no fingerprint/Face ID row
+    // to check; the check runs on a local device with a fingerprint (Samsung).
+    if (browser.isIOS || process.env.BROWSERSTACK === 'true') return this.skip()
     await more.verifyFingerprintRow()
   }))
 
   it('Invite a Friend opens the referral screen with its reward terms [TC3064]', step(async function () {
     await more.verifyReferAFriendFlow()
+  }))
+
+  it('Invite friends opens the share sheet with the referral link [TC5431]', step(async function () {
+    await more.verifyInviteShareSheet()
   }))
 
   it('Support > Call Us opens the phone dialer [TC2866]', step(async function () {

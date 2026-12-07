@@ -244,6 +244,43 @@ class MoreMenuPage extends BasePage {
   }
 
   /**
+   * Lead TC5431: Invite friends opens the system share sheet with the referral link. The sheet is closed again;
+   * nothing is shared.
+   */
+  async verifyInviteShareSheet() {
+    if (browser.isIOS) {
+      await this.openItemIOS('Invite a friend')
+      const invite = $('-ios predicate string:type IN {"XCUIElementTypeStaticText", "XCUIElementTypeButton"} AND label ==[c] "Invite friends"')
+      await invite.waitForExist({ timeout: 15000, timeoutMsg: 'TC5431: the referral screen has no Invite friends action (iOS)' })
+      await this.tap(invite)
+      const sheet = $('-ios predicate string:name == "ActivityListView" OR name == "UIActivityContentView" OR (type == "XCUIElementTypeButton" AND label IN {"Copy", "Close"})')
+      await sheet.waitForExist({ timeout: 15000, timeoutMsg: 'TC5431: Invite friends did not open the share sheet (iOS)' })
+      const src = String(await browser.getPageSource())
+      const link = (src.match(/https?:\/\/[^"<\s]+/) || [''])[0]
+      console.log(`[Refer] share sheet open (iOS), link: ${link || '-'}`)
+      if (!link) throw new Error('TC5431: the share sheet does not carry the referral link (iOS)')
+      const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Close", "close", "Cancel"}')
+      if (await close.isExisting().catch(() => false)) await this.tap(close)
+      await sheet.waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+      await this.backToMoreIOS()
+      return
+    }
+    await this.openItem('Invite a Friend')
+    const invite = this.text('Invite Friends')
+    await invite.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5431: the referral screen has no Invite Friends action (Android)' })
+    await this.tap(invite)
+    const sheet = $('//*[contains(@resource-id,"intentresolver") or contains(@resource-id,"android:id/resolver") or contains(@resource-id,"chooser") or @text="Share"]')
+    await sheet.waitForExist({ timeout: 15000, timeoutMsg: 'TC5431: Invite Friends did not open the share sheet (Android)' })
+    const src = String(await browser.getPageSource())
+    const link = (src.match(/https?:\/\/[^"<\s]+/) || [''])[0]
+    console.log(`[Refer] share sheet open (Android), link: ${link || '-'}`)
+    if (!link) throw new Error('TC5431: the share sheet does not carry the referral link (Android)')
+    await browser.back()
+    await sheet.waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+    await this.backToMore()
+  }
+
+  /**
    * TC2960 (Android counterpart): Approvals and Beneficiaries are business-only More rows. `business` says
    * which account is current; the rows must show on a business account and be absent on an individual one.
    */
