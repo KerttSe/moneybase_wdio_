@@ -1692,7 +1692,17 @@ export default class OnboardingPage extends BasePage {
   }
 
   private async fillHomeAddress(data: OnboardingAddress) {
-    if (await this.onboardingAddressScreen.waitForExist({ timeout: 3000 }).then(() => true).catch(() => false)) {
+    // iOS 2.26: the address screen can take longer than 3 s after the personal-details Next, and its empty
+    // fields have no "Address Line 1" label (only a placeholder), so wait for the field ids before choosing
+    // the label-based fallback.
+    const idScreen = browser.isIOS
+      ? await browser.waitUntil(
+        async () => (await this.onboardingAddress1Input.isExisting().catch(() => false))
+          || (await this.onboardingAddressScreen.isExisting().catch(() => false)),
+        { timeout: 20000, interval: 500 },
+      ).then(() => true).catch(() => false)
+      : await this.onboardingAddressScreen.waitForExist({ timeout: 3000 }).then(() => true).catch(() => false)
+    if (idScreen) {
       await this.typeElement(this.onboardingAddress1Input, data.addressLine1)
       if (data.addressLine2) await this.typeElement(this.onboardingAddress2Input, data.addressLine2)
 
