@@ -28,6 +28,11 @@ describe('More menu', function () {
     await more.verifyClubBenefitsCarousel(process.env.MB_TIER || 'Starter')
   }))
 
+  it('Moneybase Club shows the current tier, its progress and Join for a user below the next tier [TC5415/TC5417]', step(async function () {
+    if (!browser.isIOS) return this.skip() // Android screen not mapped yet
+    await more.verifyClubTierAndJoinIOS(process.env.MB_TIER || 'Starter')
+  }))
+
   it('Settings shows the fingerprint sign-in row on a fingerprint device [TC2971]', step(async function () {
     // BS iPhones have no enrolled biometrics, so there is no fingerprint/Face ID row to check.
     if (browser.isIOS) return this.skip()

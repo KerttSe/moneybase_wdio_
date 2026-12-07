@@ -134,6 +134,29 @@ class MoreMenuPage extends BasePage {
     await this.backToMore()
   }
 
+  /**
+   * Lead TC5415 / TC5417 (iOS): Moneybase Club shows the current tier with its balance requirement and the
+   * four-tier progress (Starter → Elite with the balance range), and a user below the next tier gets "Join Club".
+   * Join is only checked for presence, never tapped.
+   */
+  async verifyClubTierAndJoinIOS(currentTier: string) {
+    await this.openItemIOS('Moneybase Club')
+    await $('//XCUIElementTypeNavigationBar[@name="Moneybase Club"]').waitForExist({ timeout: 15000, timeoutMsg: 'Moneybase Club did not open (iOS)' })
+    const src = String(await browser.getPageSource())
+    const texts = [...src.matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+    const tierHeader = texts.indexOf(currentTier)
+    const requirement = tierHeader >= 0 ? texts[tierHeader + 1] || '' : ''
+    const tiers = ['Starter', 'Select', 'Premier', 'Elite'].filter((t) => texts.includes(t))
+    const range = texts.find((t) => /^€\d/.test(t)) || ''
+    const join = texts.find((t) => /join/i.test(t)) || ''
+    console.log(`[Club] tier=${tierHeader >= 0 ? currentTier : '-'} requirement="${requirement}" progress=${tiers.join('/')} range="${range}" join="${join}"`)
+    if (tierHeader < 0) throw new Error(`TC5415: Moneybase Club does not show the current tier ${currentTier} (iOS)`)
+    if (!/balance|minimum|€/i.test(requirement)) throw new Error(`TC5415: the tier's balance requirement is not shown (iOS, got "${requirement}")`)
+    if (tiers.length !== 4 || !range) throw new Error(`TC5415: the tier progress should show all four tiers and the balance range (iOS; tiers=${tiers.join('/')}, range="${range}")`)
+    if (currentTier !== 'Elite' && !join) throw new Error(`TC5417: a ${currentTier} user below the next tier should see Join Club (iOS)`)
+    await this.backToMoreIOS()
+  }
+
   /** TC2992: Explore Moneybase Club Benefits opens the tier carousel on the account's tier. */
   async verifyClubBenefitsCarousel(currentTier: string) {
     if (browser.isIOS) {
