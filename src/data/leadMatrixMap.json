@@ -1,5 +1,5 @@
 {
- "source": "Test Automation Matrix - filled 2026-12-04.xlsx",
+ "source": "Test Automation Matrix - filled 2026-12-07.xlsx",
  "cases": [
   {
    "id": "TC5309",
@@ -372,6 +372,17 @@
    ]
   },
   {
+   "id": "TC5372",
+   "title": "[HIGH]{Native App}{Add Beneficiary}- Verify own Moneybase IBAN cannot be added as a beneficiary",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.ownIban.spec.ts"
+   ]
+  },
+  {
    "id": "TC5373",
    "title": "[HIGH]{Native App}{Add Beneficiary}- Verify IBAN must start with the selected bank country code",
    "section": "Beneficiary (new)",
@@ -457,6 +468,28 @@
    "status": "Automated",
    "specs": [
     "addbeneficiary.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5806",
+   "title": "[HIGH]{Native App}{Add Beneficiary}- Verify adding a business beneficiary uses company fields",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.businessFields.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5811",
+   "title": "[HIGH]{Native App}{Add Beneficiary}- Verify non-IBAN country shows account number with mandatory BIC and bank name",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.nonIbanFields.spec.ts"
    ]
   },
   {
@@ -802,6 +835,28 @@
    ]
   },
   {
+   "id": "TC5415",
+   "title": "[HIGH]{Native App}{Moneybase Club}- Verify Moneybase Club screen shows current tier and progress",
+   "section": "Moneybase Club",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5417",
+   "title": "[HIGH]{Native App}{Moneybase Club}- Verify Join button for a user below the next tier threshold",
+   "section": "Moneybase Club",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.spec.ts"
+   ]
+  },
+  {
    "id": "TC5419",
    "title": "[MEDIUM]{Native App}{Moneybase Club}- Verify Explore Moneybase Club Benefits opens the tier preview",
    "section": "Moneybase Club",
@@ -868,6 +923,17 @@
    ]
   },
   {
+   "id": "TC5431",
+   "title": "[HIGH]{Native App}{Refer a Friend}- Verify Invite friends opens the share sheet with the referral link",
+   "section": "Refer a Friend",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.spec.ts"
+   ]
+  },
+  {
    "id": "TC5445",
    "title": "[MEDIUM]{Native App}{Transaction Note}- Verify user can add and edit a personal note on a transaction",
    "section": "Transaction Details",
@@ -876,6 +942,39 @@
    "status": "Partially automated",
    "specs": [
     "transactions.personalNote.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5739",
+   "title": "[HIGH]{Native App}{Transaction Details}- Verify card transaction details show merchant, amount, date, status and card",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "transactionDetails.card.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5744",
+   "title": "[HIGH]{Native App}{Transaction Details}- Verify outgoing P2P transfer shows Call and Pay again actions",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "transactionDetails.p2p.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5748",
+   "title": "[HIGH]{Native App}{Transaction Details}- Verify failed card transaction shows the decline reason",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "transactionDetails.card.spec.ts"
    ]
   },
   {
@@ -1443,6 +1542,17 @@
    ]
   },
   {
+   "id": "TC6052",
+   "title": "[HIGH]{Android}{Back Navigation}- Verify Back on the transfer review screen returns to the amount screen",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.sepaReviewClose.spec.ts"
+   ]
+  },
+  {
    "id": "TC5754",
    "title": "[HIGH]{Native App}{Add Funds}- Verify Add Funds lists Card, Auto Top-Up, Bank Transfer and Salary for retail users",
    "section": "Add Funds | Deposit by Cards",
@@ -1572,6 +1682,17 @@
    "status": "Automated",
    "specs": [
     "home.cardsTabReselect.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5694",
+   "title": "[HIGH]{Native App}{Wallet Picker}- Verify user can switch the active wallet from the Home header",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "home.walletSwitch.spec.ts"
    ]
   },
   {
@@ -1839,6 +1960,17 @@
    ]
   },
   {
+   "id": "TC5734",
+   "title": "[HIGH]{Native App}{Transactions}- Verify search filters transactions by title or merchant",
+   "section": "Full Transactions",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "transactionDetails.card.spec.ts"
+   ]
+  },
+  {
    "id": "TC5735",
    "title": "[MEDIUM]{Native App}{Transactions}- Verify wallet filter shows All Accounts or a single wallet",
    "section": "Full Transactions",
@@ -1994,6 +2126,17 @@
    "status": "Automated",
    "specs": [
     "addbeneficiary.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5797",
+   "title": "[HIGH]{Native App}{Pay Search}- Verify selecting a Moneybase friend opens a P2P payment",
+   "section": "Pay Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.p2p.individual.spec.ts"
    ]
   },
   {
