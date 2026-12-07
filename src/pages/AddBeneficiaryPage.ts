@@ -2658,6 +2658,46 @@ export default class AddBeneficiaryPage extends BasePage {
     console.log('[TC5811] US beneficiary: account number instead of IBAN; Continue needs BIC/SWIFT and Bank Name')
   }
 
+  /**
+   * Lead TC5806 (Android): "A Business" leads to a details form with Company Name instead of first/last name,
+   * plus IBAN and BIC. Form only; nothing is typed or submitted.
+   */
+  async verifyBusinessBeneficiaryFieldsAndroid() {
+    await this.startAddBeneficiaryAndroid()
+    const business = this.byAndroidResId('beneficiaryTypeSelection_card_business')
+    await business.waitForExist({ timeout: 15000, timeoutMsg: 'TC5806: no "A Business" beneficiary type (Android)' })
+    await this.tap(business)
+    const countryContinue = this.byAndroidResId('addBeneficiaryCountrySelection_button_continue')
+    await countryContinue.waitForExist({ timeout: 15000, timeoutMsg: 'TC5806: business beneficiary country screen did not open (Android)' })
+    await this.tap(countryContinue)
+    const company = this.byAndroidResId('addBeneficiaryDetails_input_companyName')
+    await company.waitForExist({ timeout: 15000, timeoutMsg: 'TC5806: business beneficiary details have no Company Name (Android)' })
+    const personal = $('//*[contains(@resource-id,"addBeneficiaryDetails_input_name") or contains(@resource-id,"addBeneficiaryDetails_input_surname")]')
+    if (await personal.isExisting().catch(() => false)) throw new Error('TC5806: business beneficiary still asks for a first/last name (Android)')
+    for (const id of ['addBeneficiaryDetails_input_iban', 'addBeneficiaryDetails_input_swift']) {
+      if (!(await this.byAndroidResId(id).isExisting().catch(() => false))) throw new Error(`TC5806: ${id} missing on the business form (Android)`)
+    }
+    console.log('[TC5806] business beneficiary (Android): Company Name, IBAN and BIC; no first/last name')
+  }
+
+  /** Lead TC5806 (iOS): "A Business" → Company Name, IBAN and BIC; no first/last name. Form only. */
+  async verifyBusinessBeneficiaryFieldsIOS() {
+    await this.startAddBeneficiaryIOS()
+    const business = $('-ios predicate string:name == "beneficiaryTypeSelection_button_business" OR (type == "XCUIElementTypeStaticText" AND label == "A Business")')
+    await business.waitForExist({ timeout: 15000, timeoutMsg: 'TC5806: no "A Business" beneficiary type (iOS)' })
+    await this.tap(business)
+    await this.countryContinueBtnIOS.waitForExist({ timeout: 15000, timeoutMsg: 'TC5806: business beneficiary country screen did not open (iOS)' })
+    await this.tap(this.countryContinueBtnIOS)
+    await $('~addBeneficiary_textInput_companyName').waitForExist({ timeout: 15000, timeoutMsg: 'TC5806: business beneficiary details have no Company Name (iOS)' })
+    for (const id of ['addBeneficiary_textInput_name', 'addBeneficiary_textInput_surname']) {
+      if (await $(`~${id}`).isExisting().catch(() => false)) throw new Error(`TC5806: business beneficiary still shows ${id} (iOS)`)
+    }
+    for (const id of ['addBeneficiary_textInput_iban', 'addBeneficiary_textInput_bic']) {
+      if (!(await $(`~${id}`).isExisting().catch(() => false))) throw new Error(`TC5806: ${id} missing on the business form (iOS)`)
+    }
+    console.log('[TC5806] business beneficiary (iOS): Company Name, IBAN and BIC; no first/last name')
+  }
+
   /** Lead TC5811 (Android): same checks as iOS, judged by the address screen opening. Nothing is submitted. */
   async verifyNonIbanCountryFieldsAndroid(params: { name: string; surname: string; account: string; bic: string; bankName: string }) {
     await this.openPayTabForBeneficiaryAndroid()

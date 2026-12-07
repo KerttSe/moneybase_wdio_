@@ -163,6 +163,7 @@ jobs:
                 'beneficiary.ibanCountry.spec.ts',
                 'beneficiary.ownIban.spec.ts',
                 'beneficiary.nonIbanFields.spec.ts',
+                'beneficiary.businessFields.spec.ts',
               ],
             },
             payments: {
