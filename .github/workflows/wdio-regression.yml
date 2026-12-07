@@ -161,6 +161,7 @@ jobs:
                 'beneficiary.ibanChecksum.spec.ts',
                 'beneficiary.ibanCountry.spec.ts',
                 'beneficiary.ownIban.spec.ts',
+                'beneficiary.nonIbanFields.spec.ts',
               ],
             },
             payments: {

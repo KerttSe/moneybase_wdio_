@@ -2627,6 +2627,37 @@ export default class AddBeneficiaryPage extends BasePage {
       .waitForExist({ timeout: 20000, timeoutMsg: 'US beneficiary address screen did not open after details (iOS)' })
   }
 
+  /**
+   * Lead TC5811 (iOS): a non-IBAN country (United States) asks for an account number instead of an IBAN, and
+   * Continue only moves on once BIC/SWIFT and Bank Name are filled. Judged by the next screen, not the enabled
+   * flag (SwiftUI reports it unreliably). Stops on the address screen; nothing is submitted.
+   */
+  async verifyNonIbanCountryFieldsIOS(params: { name: string; surname: string; account: string; bic: string; bankName: string }) {
+    const iban = $('~addBeneficiary_textInput_iban')
+    for (const id of ['addBeneficiary_textInput_account', 'addBeneficiary_textInput_bic', 'addBeneficiary_textInput_bankName']) {
+      await $(`~${id}`).waitForExist({ timeout: 10000, timeoutMsg: `TC5811: ${id} missing for a US beneficiary (iOS)` })
+    }
+    if (await iban.isExisting().catch(() => false)) throw new Error('TC5811: a US beneficiary should not ask for an IBAN (iOS)')
+    const addressScreen = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Address Line 1"')
+    // The address screen takes several seconds to open, so a refusal is judged over 10 s and must leave the
+    // details form in place; a valid form gets 20 s.
+    const continueMovesOn = async (timeout: number) => {
+      await browser.hideKeyboard().catch(() => {})
+      await this.tap(this.countryContinueBtnIOS).catch(() => {})
+      return addressScreen.waitForExist({ timeout }).then(() => true).catch(() => false)
+    }
+    const stillOnDetails = () => $('~addBeneficiary_textInput_account').isExisting().catch(() => false)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_name', params.name)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_surname', params.surname)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_account', params.account)
+    if (await continueMovesOn(10000) || !(await stillOnDetails())) throw new Error('TC5811: Continue moved on without BIC/SWIFT and Bank Name (iOS)')
+    await this.setUsdDetailIOS('addBeneficiary_textInput_bic', params.bic)
+    if (await continueMovesOn(10000) || !(await stillOnDetails())) throw new Error('TC5811: Continue moved on without Bank Name (iOS)')
+    await this.setUsdDetailIOS('addBeneficiary_textInput_bankName', params.bankName)
+    if (!(await continueMovesOn(20000))) throw new Error('TC5811: Continue did not move on with account, BIC/SWIFT and Bank Name filled (iOS)')
+    console.log('[TC5811] US beneficiary: account number instead of IBAN; Continue needs BIC/SWIFT and Bank Name')
+  }
+
   /** The address rows show their label until tapped; the text field appears in the row once it has focus. */
   private async setAddressRowIOS(label: string, value: string) {
     const row = `//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@name="${label}"]]`
@@ -2757,6 +2788,23 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.addBeneficiaryBtnAndroidByText.waitForDisplayed({ timeout: 10000, timeoutMsg: 'New on the Pay tab does not offer Add Beneficiary' })
     await browser.back()
     await this.byAndroidResId('pay_screen').waitForDisplayed({ timeout: 10000 })
+  }
+
+  /** Lead TC5372 (iOS): the own IBAN is refused with "This is your moneybase IBAN" and never reaches OTP. */
+  async verifyOwnIbanRejectedIOS(ownIban: string) {
+    await this.enterValidationField('iban', ownIban)
+    const control = this.validationContinue
+    await control.waitForExist({ timeout: 10000 })
+    await this.tap(control).catch(() => {})
+    const error = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label CONTAINS[c] "your moneybase iban"')
+    const shown = await error.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false)
+    if (await this.otpContainerIOS.isExisting().catch(() => false)) throw new Error('TC5372: own IBAN reached OTP verification (iOS)')
+    if (!shown) {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const texts = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+      throw new Error(`TC5372: own Moneybase IBAN was not rejected with an error (iOS); screen: ${texts.join(' | ').slice(0, 600)}`)
+    }
+    console.log(`[TC5372] rejection (iOS): ${await error.getAttribute('label')}`)
   }
 
   /** Lead TC5372 (Android): the account's own Moneybase IBAN cannot be added as a beneficiary.
