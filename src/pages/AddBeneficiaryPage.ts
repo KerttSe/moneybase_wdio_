@@ -2658,6 +2658,34 @@ export default class AddBeneficiaryPage extends BasePage {
     console.log('[TC5811] US beneficiary: account number instead of IBAN; Continue needs BIC/SWIFT and Bank Name')
   }
 
+  /** Lead TC5811 (Android): same checks as iOS, judged by the address screen opening. Nothing is submitted. */
+  async verifyNonIbanCountryFieldsAndroid(params: { name: string; surname: string; account: string; bic: string; bankName: string }) {
+    await this.openPayTabForBeneficiaryAndroid()
+    await this.tapNewTransferOrAddAndroid()
+    await this.tapAddBeneficiaryBtnAndroid()
+    await this.chooseAnotherPersonAndroid()
+    await this.selectCountryForBeneficiaryAndroid('USD')
+    await this.selectCurrencyForBeneficiaryAndroid('USD')
+    await this.accountNumberInputAndroid.waitForExist({ timeout: 15000, timeoutMsg: 'TC5811: no account number field for a US beneficiary (Android)' })
+    const ibanField = $('//*[contains(@resource-id,"addBeneficiaryDetails_input_iban")] | //android.widget.TextView[@text="IBAN"]')
+    if (await ibanField.isExisting().catch(() => false)) throw new Error('TC5811: a US beneficiary should not ask for an IBAN (Android)')
+    const addressScreen = $('//*[@text="Address Line 1"]')
+    const continueMovesOn = async (timeout: number) => {
+      await browser.hideKeyboard().catch(() => {})
+      await this.tap(this.detailsContinueBtnAndroid).catch(() => {})
+      return addressScreen.waitForExist({ timeout }).then(() => true).catch(() => false)
+    }
+    const stillOnDetails = () => this.accountNumberInputAndroid.isExisting().catch(() => false)
+    await this.enterBeneficiaryNameUSAndroid(params.name, params.surname)
+    await this.enterBeneficiaryAccountNumberUSAndroid(params.account)
+    if (await continueMovesOn(10000) || !(await stillOnDetails())) throw new Error('TC5811: Continue moved on without BIC/SWIFT and Bank Name (Android)')
+    await this.enterBeneficiaryBicUSAndroid(params.bic)
+    if (await continueMovesOn(10000) || !(await stillOnDetails())) throw new Error('TC5811: Continue moved on without Bank Name (Android)')
+    await this.enterBeneficiaryBankNameUSAndroid(params.bankName)
+    if (!(await continueMovesOn(20000))) throw new Error('TC5811: Continue did not move on with account, BIC/SWIFT and Bank Name filled (Android)')
+    console.log('[TC5811] US beneficiary (Android): account number instead of IBAN; Continue needs BIC/SWIFT and Bank Name')
+  }
+
   /** The address rows show their label until tapped; the text field appears in the row once it has focus. */
   private async setAddressRowIOS(label: string, value: string) {
     const row = `//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@name="${label}"]]`

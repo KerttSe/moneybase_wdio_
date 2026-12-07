@@ -8,20 +8,24 @@ describe('Lead [TC5811] Non-IBAN country beneficiary fields', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const page = new AddBeneficiaryPage()
 
+  const details = {
+    name: 'Automation',
+    surname: 'NonIban',
+    account: process.env.US_ACCOUNT_NUMBER_EXAMPLE || '123456789',
+    bic: process.env.US_BIC_EXAMPLE || 'BOFAUS3NXXX',
+    bankName: 'Bank of America',
+  }
+
   before(async function () {
-    if (!browser.isIOS) return this.skip() // Android screens are not mapped yet
     await loginPage.loginFlow(AUTH)
-    await page.openAnotherPersonBeneficiaryIOS()
-    await page.selectUnitedStatesUsdIOS()
+    if (browser.isIOS) {
+      await page.openAnotherPersonBeneficiaryIOS()
+      await page.selectUnitedStatesUsdIOS()
+    }
   })
 
   it('[TC5811] US beneficiary asks for an account number and needs BIC/SWIFT and Bank Name', async function () {
-    await page.verifyNonIbanCountryFieldsIOS({
-      name: 'Automation',
-      surname: 'NonIban',
-      account: process.env.US_ACCOUNT_NUMBER_EXAMPLE || '123456789',
-      bic: process.env.US_BIC_EXAMPLE || 'BOFAUS3NXXX',
-      bankName: 'Bank of America',
-    })
+    if (browser.isIOS) await page.verifyNonIbanCountryFieldsIOS(details)
+    else await page.verifyNonIbanCountryFieldsAndroid(details)
   })
 })
