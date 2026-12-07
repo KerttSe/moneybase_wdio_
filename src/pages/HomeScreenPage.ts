@@ -2430,6 +2430,37 @@ class HomeScreenPage extends BasePage {
     return String(await bal.getAttribute('label').catch(() => ''))
   }
 
+  /* Android 2.28: the currency icon (content-desc "EUR") opens Wallet Details; the clickable view right of the
+   * balance is the picker chevron. */
+
+  private get headerBalanceAndroid() {
+    return $('//*[@resource-id="home_screen"]//android.widget.TextView[starts-with(@text,"€") or starts-with(@text,"$") or starts-with(@text,"£")]')
+  }
+
+  public async headerWalletCurrencyAndroid() {
+    const icon = $('//*[@resource-id="home_screen"]//*[@content-desc="EUR" or @content-desc="USD" or @content-desc="GBP" or @content-desc="CHF"]')
+    return String(await icon.getAttribute('content-desc').catch(() => ''))
+  }
+
+  public async switchHeaderWalletAndroid(currency: string) {
+    await this.waitForHomeLoaded()
+    const chevron = $('//*[@resource-id="home_screen"]//android.widget.TextView[starts-with(@text,"€") or starts-with(@text,"$") or starts-with(@text,"£")]/following-sibling::android.view.View[@clickable="true"][1]')
+    await chevron.waitForExist({ timeout: 15000, timeoutMsg: 'TC5694: Home header has no wallet picker (Android)' })
+    await this.tap(chevron)
+    const names: Record<string, string> = { EUR: 'Euro', USD: 'US Dollar', GBP: 'British Pound' }
+    const option = $(`//*[contains(@text,"${names[currency] || currency}") or @content-desc="${currency}" or contains(@text,"${currency} ")]/ancestor-or-self::*[@clickable="true"][1]`)
+    if (!(await option.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false))) {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const texts = [...src.matchAll(/ text="([^"]+)"/g)].map((m) => m[1])
+      throw new Error(`TC5694: no ${currency} wallet in the picker (Android); shown: ${texts.join(' | ').slice(0, 500)}`)
+    }
+    await this.tap(option)
+    await browser.waitUntil(async () => (await this.headerWalletCurrencyAndroid()) === currency, {
+      timeout: 15000, interval: 500, timeoutMsg: `TC5694: Home header did not switch to the ${currency} wallet (Android)`,
+    })
+    return String(await this.headerBalanceAndroid.getText().catch(() => ''))
+  }
+
   /** Opens the wallet picker from the header chevron and picks the wallet whose name or currency matches. */
   public async switchHeaderWalletIOS(currency: string) {
     await this.waitForHomeLoaded()
