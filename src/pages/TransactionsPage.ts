@@ -466,6 +466,44 @@ export default class TransactionsPage extends BasePage {
     }
   }
 
+  private async searchTransactionsIOS(query: string) {
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Transactions"')
+    if (await back.isExisting().catch(() => false)) await this.tap(back)
+    const search = $('-ios predicate string:type == "XCUIElementTypeSearchField"')
+    await search.waitForExist({ timeout: 15000, timeoutMsg: 'Transactions search field not found (iOS)' })
+    await this.tap(search)
+    await search.clearValue().catch(() => {})
+    await search.setValue(query)
+    await browser.pause(2000) // the list filters after a short debounce
+    await browser.execute('mobile: hideKeyboard', { keys: ['Search', 'search', 'Done', 'Return'] }).catch(() => {})
+  }
+
+  /** Titles of the transaction rows now in the list (cells that carry a signed amount). */
+  private async listedTransactionTitlesIOS() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const cells = src.split('<XCUIElementTypeCell ').slice(1)
+    return cells
+      .map((cell) => [...cell.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)].map((m) => m[1]))
+      .filter((labels) => labels.some((l) => /^[-+][€$£][0-9]/.test(l)))
+      .map((labels) => labels[0])
+  }
+
+  /** TC5734: the Transactions search narrows the list to the matching title or merchant. */
+  async verifyTransactionsSearchByTitleIOS(title: string) {
+    await this.searchTransactionsIOS(title)
+    const titles = await this.listedTransactionTitlesIOS()
+    console.log(`[TxDetails] search "${title}" lists: ${titles.join(' | ')}`)
+    if (!titles.length) throw new Error(`TC5734: searching "${title}" listed no transactions`)
+    const others = titles.filter((t) => !t.toLowerCase().includes(title.toLowerCase()))
+    if (others.length) throw new Error(`TC5734: searching "${title}" still lists other transactions: ${others.join(', ')}`)
+    const nonsense = 'zzqxnomatch'
+    await this.searchTransactionsIOS(nonsense)
+    const none = await this.listedTransactionTitlesIOS()
+    if (none.length) throw new Error(`TC5734: searching "${nonsense}" should list nothing, got ${none.join(', ')}`)
+    const search = $('-ios predicate string:type == "XCUIElementTypeSearchField"')
+    await search.clearValue().catch(() => {})
+  }
+
   /** TC5744: an outgoing P2P (Instant Payment) offers Call and Pay again and shows the payee's mobile and date. */
   async verifyOutgoingP2PDetailsIOS(payee: string) {
     const { status, amount, direction } = await this.readDetailsHeaderIOS()

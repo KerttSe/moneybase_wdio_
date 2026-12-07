@@ -8,7 +8,7 @@ import { AUTH } from '../../../data/credentials'
 const PROCESSED_MERCHANT = process.env.TX_DETAILS_CARD_MERCHANT || 'Google'
 const DECLINED_MERCHANT = process.env.TX_DETAILS_DECLINED_MERCHANT || 'Revolut**0011*'
 
-describe('Transaction Details — card payments [TC5739/TC5748]', function () {
+describe('Transaction Details — card payments [TC5739/TC5748/TC5734]', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const tx = new TransactionsPage()
 
@@ -30,5 +30,9 @@ describe('Transaction Details — card payments [TC5739/TC5748]', function () {
     await tx.openTransactionDetailsIOS(DECLINED_MERCHANT)
     await tx.verifyDeclinedCardTransactionDetailsIOS(DECLINED_MERCHANT)
     await tx.backToTransactionsListIOS()
+  })
+
+  it('[TC5734] Search narrows the list to the matching merchant and finds nothing for nonsense', async function () {
+    await tx.verifyTransactionsSearchByTitleIOS(PROCESSED_MERCHANT)
   })
 })
