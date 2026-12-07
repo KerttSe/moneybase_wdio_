@@ -243,6 +243,43 @@ class MoreMenuPage extends BasePage {
     await this.backToMore()
   }
 
+  /**
+   * Lead TC5433 / TC5434: the Refer a Friend screen shows the campaign end date ("Ends on Dec 31", not in the past)
+   * and the invited friends with their referral progress and status. Read-only; Invite is never tapped.
+   */
+  async verifyReferralCampaignAndFriends() {
+    if (browser.isIOS) await this.openItemIOS('Invite a friend')
+    else await this.openItem('Invite a Friend')
+    const heading = browser.isIOS
+      ? $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label CONTAINS[c] "for each friend you invite"')
+      : $('//*[contains(@text,"for each friend you invite")]')
+    await heading.waitForExist({ timeout: 15000, timeoutMsg: 'Refer a Friend did not open' })
+    await browser.pause(1500)
+    const read = async () => {
+      const src = String(await browser.getPageSource())
+      return browser.isIOS
+        ? [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+        : [...src.matchAll(/ text="([^"]+)"/g)].map((m) => m[1])
+    }
+    let texts = await read()
+    const ends = texts.find((t) => /^Ends on [A-Z][a-z]{2} \d{1,2}$/.test(t)) || ''
+    const now = new Date()
+    const endDate = ends ? new Date(`${ends.replace('Ends on ', '')} ${now.getFullYear()}`) : null
+    if (browser.isIOS) await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+    else await browser.execute('mobile: scrollGesture', { left: 100, top: 900, width: 800, height: 900, direction: 'down', percent: 0.9 }).catch(() => {})
+    await browser.pause(1000)
+    texts = [...texts, ...(await read())]
+    const statuses = texts.filter((t) => /^(In progress|Completed|Expired)$/i.test(t))
+    const progressHeader = texts.some((t) => /referral progress/i.test(t))
+    console.log(`[Refer] campaign "${ends}", friends progress header ${progressHeader}, statuses ${statuses.length} (${[...new Set(statuses)].join('/')})`)
+    if (!ends || !endDate || isNaN(endDate.getTime())) throw new Error(`TC5433: the campaign end date is not shown as "Ends on <Mon d>" (got "${ends}")`)
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    if (endDate < today) throw new Error(`TC5433: the campaign end date ${ends} is already in the past`)
+    if (!progressHeader || statuses.length === 0) throw new Error('TC5434: the invited friends and their referral status are not listed')
+    if (browser.isIOS) await this.backToMoreIOS()
+    else await this.backToMore()
+  }
+
   /** Lead TC5437: Refer a Friend ("Invite a friend") is not offered in More on a business account. */
   async verifyNoReferAFriendRow() {
     await this.openMore()
