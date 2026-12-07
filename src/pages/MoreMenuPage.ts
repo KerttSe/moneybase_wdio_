@@ -243,6 +243,21 @@ class MoreMenuPage extends BasePage {
     await this.backToMore()
   }
 
+  /** Lead TC5437: Refer a Friend ("Invite a friend") is not offered in More on a business account. */
+  async verifyNoReferAFriendRow() {
+    await this.openMore()
+    if (browser.isIOS) {
+      await browser.waitUntil(() => this.isRowShownIOS('Documents'), { timeout: 10000, interval: 500, timeoutMsg: 'More menu rows did not load (iOS)' })
+    } else {
+      await this.text('Documents').waitForDisplayed({ timeout: 10000, timeoutMsg: 'More menu rows did not load' })
+    }
+    const shown = browser.isIOS
+      ? (await this.isRowShownIOS('Invite a friend')) || (await this.isRowShownIOS('Invite a Friend'))
+      : await $('//*[@text="Invite a Friend" or @text="Invite a friend" or @text="Refer a Friend"]').isDisplayed().catch(() => false)
+    if (shown) throw new Error('TC5437: Refer a Friend should be hidden on a business account')
+    await this.closeMore()
+  }
+
   /**
    * Lead TC5431: Invite friends opens the system share sheet with the referral link. The sheet is closed again;
    * nothing is shared.

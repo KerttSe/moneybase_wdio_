@@ -28,4 +28,8 @@ describe('More menu business-only rows', function () {
     await home.ensureBusinessAccount()
     await more.verifyBusinessOnlyRows(true)
   }))
+
+  it('Business account has no Refer a Friend row [TC5437]', step(async function () {
+    await more.verifyNoReferAFriendRow()
+  }))
 })
