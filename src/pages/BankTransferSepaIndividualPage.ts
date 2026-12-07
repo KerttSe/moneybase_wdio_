@@ -1010,6 +1010,23 @@ class BankTransferSepaIndividualPage extends BasePage {
     }
   }
 
+  /**
+   * Lead TC6052 (Android): system Back on the transfer review (the Verification of Payee sheet with the slider)
+   * returns to the amount screen with the amount kept and sends nothing. Starts on the amount screen.
+   */
+  public async verifyBackFromReviewKeepsAmountAndroid(amount: string) {
+    if (!browser.isAndroid) return
+    await this.maybeTapReviewPaymentAndroid()
+    const review = $('//*[contains(@text,"Slide to") or contains(@content-desc,"Slide to") or contains(@resource-id,"vop") or contains(@resource-id,"Vop")]')
+    await review.waitForExist({ timeout: 20000, timeoutMsg: 'TC6052: the transfer review did not open (Android)' })
+    await browser.back()
+    await review.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'TC6052: Back did not leave the transfer review (Android)' })
+    const sent = $('//*[contains(@text,"Payment sent") or contains(@text,"successful") or contains(@text,"Successful")]')
+    if (await sent.isExisting().catch(() => false)) throw new Error('TC6052: Back on the review sent the payment (Android)')
+    await this.verifyReturningFromReviewPreservesAmount(amount)
+    console.log('[TC6052] Back on the SEPA review returned to the amount screen with the amount kept (Android)')
+  }
+
   public async sendSepaBySlideAndroid(amount: number | string = 11) {
     if (!browser.isAndroid) return
     await this.prepareSmokeSepaAndroid(amount)

@@ -13,4 +13,9 @@ describe('SEPA beneficiary and review', function () {
     await vop.close()
     await page.verifyReturningFromReviewPreservesAmount('11')
   })
+
+  it('[TC6052] Back on the transfer review returns to the amount screen and sends nothing (Android)', async function () {
+    if (!browser.isAndroid) return this.skip() // Android system Back only
+    await page.verifyBackFromReviewKeepsAmountAndroid('11')
+  })
 })
