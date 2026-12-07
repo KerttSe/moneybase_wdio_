@@ -415,11 +415,20 @@ export default class TransactionsPage extends BasePage {
     return labels.find((l) => l && l !== caption) || ''
   }
 
+  /** Waits until the Transactions list shows at least one row with an amount (it loads after the screen opens). */
+  private async waitForTransactionRowsIOS() {
+    const row = $('//XCUIElementTypeCell[.//XCUIElementTypeStaticText[starts-with(@label,"-") or starts-with(@label,"+")]]')
+    await row.waitForExist({ timeout: 20000, timeoutMsg: 'Transactions list did not load any rows (iOS)' })
+  }
+
   /** Searches the Transactions list and opens the first transaction whose title is `title`. */
   async openTransactionDetailsIOS(title: string) {
     // A previous step may have stopped on a details screen; go back to the list first.
     const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Transactions"')
     if (await back.isExisting().catch(() => false)) await this.tap(back)
+    const cancel = $('//XCUIElementTypeNavigationBar[@name="Transactions"]//XCUIElementTypeButton[@name="Cancel"]')
+    if (await cancel.isExisting().catch(() => false)) await this.tap(cancel)
+    await this.waitForTransactionRowsIOS()
     const search = $('-ios predicate string:type == "XCUIElementTypeSearchField"')
     await search.waitForExist({ timeout: 15000, timeoutMsg: 'Transactions search field not found (iOS)' })
     await this.tap(search)
@@ -502,6 +511,22 @@ export default class TransactionsPage extends BasePage {
     if (none.length) throw new Error(`TC5734: searching "${nonsense}" should list nothing, got ${none.join(', ')}`)
     const search = $('-ios predicate string:type == "XCUIElementTypeSearchField"')
     await search.clearValue().catch(() => {})
+  }
+
+  /** Lead TC5745: a card top-up ("Deposit by Card …") shows the incoming amount, the card and the Auto Top-Up action. */
+  async verifyCardTopUpDetails(title: string) {
+    const texts = browser.isIOS
+      ? [...String(await browser.getPageSource()).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+      : await this.screenTextsAndroid()
+    const amount = texts.find((x) => /^\+ ?[€$£]\d/.test(x)) || ''
+    const card = texts.find((x) => /^\*{4} \*{4} \*{4} \d{4}$/.test(x)) || ''
+    // iOS labels the action "Auto Top-Up", Android 2.28 "Set Auto Top-up".
+    const autoTopUp = texts.some((x) => /^(set )?auto top-?up$/i.test(x))
+    console.log(`[TxDetails] card top-up: title=${texts.includes(title)} amount=${amount} autoTopUp=${autoTopUp} card=${card}`)
+    if (!texts.includes(title)) throw new Error(`TC5745: "${title}" not shown in the details`)
+    if (!amount) throw new Error('TC5745: a card top-up should show an incoming (+) amount')
+    if (!autoTopUp) throw new Error('TC5745: a card top-up should offer the Auto Top-Up action')
+    if (!card) throw new Error('TC5745: the card used is not shown')
   }
 
   /** TC5744: an outgoing P2P (Instant Payment) offers Call and Pay again and shows the payee's mobile and date. */
