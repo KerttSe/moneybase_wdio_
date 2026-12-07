@@ -125,11 +125,14 @@ class MoreMenuPage extends BasePage {
     }
     await this.openItem('Documents')
     await this.text('Documents').waitForDisplayed({ timeout: 15000 })
-    await this.id('recyclerDocuments').waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC2982: Documents list did not load' })
+    // 2.28 renders the list in Compose (documentsList_screen / documentsList_item_document); older builds used
+    // recyclerDocuments with textTitle / textStatus rows.
+    await $('//*[contains(@resource-id,"recyclerDocuments") or contains(@resource-id,"documentsList_screen")]')
+      .waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC2982: Documents list did not load' })
     await $('//*[starts-with(@text,"Identity Document")]').waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC2982: no identity document row' })
     await this.text('Proof of Address').waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC2982: no proof of address row' })
-    const statuses = await $$('//*[contains(@resource-id,"textStatus")]').length
-    const titles = await $$('//*[contains(@resource-id,"textTitle")]').length
+    const statuses = await $$('//*[contains(@resource-id,"textStatus") or @text="VERIFIED" or @text="PENDING" or @text="EXPIRED" or @text="REJECTED"]').length
+    const titles = await $$('//*[contains(@resource-id,"textTitle") or contains(@resource-id,"documentsList_item_document")]').length
     if (titles < 2 || statuses < 1) throw new Error(`TC2982: expected document rows with statuses, found ${titles} titles and ${statuses} statuses`)
     await this.backToMore()
   }
@@ -155,6 +158,25 @@ class MoreMenuPage extends BasePage {
     if (tiers.length !== 4 || !range) throw new Error(`TC5415: the tier progress should show all four tiers and the balance range (iOS; tiers=${tiers.join('/')}, range="${range}")`)
     if (currentTier !== 'Elite' && !join) throw new Error(`TC5417: a ${currentTier} user below the next tier should see Join Club (iOS)`)
     await this.backToMoreIOS()
+  }
+
+  /** Lead TC5415 / TC5417 (Android): same checks as iOS on tierDetails_screen. Join is never tapped. */
+  async verifyClubTierAndJoinAndroid(currentTier: string) {
+    await this.openItem('Moneybase Club')
+    await this.id('tierDetails_screen').waitForDisplayed({ timeout: 15000, timeoutMsg: 'Moneybase Club did not open (Android)' })
+    await browser.pause(1500)
+    const src = String(await browser.getPageSource())
+    const texts = [...src.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'))
+    const tiers = ['Starter', 'Select', 'Premier', 'Elite'].filter((t) => texts.includes(t))
+    const requirement = texts.find((t) => /minimum balance|balance required|balance of/i.test(t)) || ''
+    const range = texts.find((t) => /^€\s?\d/.test(t)) || ''
+    const join = texts.find((t) => /join/i.test(t)) || ''
+    console.log(`[Club] (Android) tier=${texts.includes(currentTier) ? currentTier : '-'} requirement="${requirement}" progress=${tiers.join('/')} range="${range}" join="${join}"`)
+    if (!texts.includes(currentTier)) throw new Error(`TC5415: Moneybase Club does not show the current tier ${currentTier} (Android)`)
+    if (!requirement) throw new Error('TC5415: the tier balance requirement is not shown (Android)')
+    if (tiers.length !== 4 || !range) throw new Error(`TC5415: the tier progress should show all four tiers and the balance range (Android; tiers=${tiers.join('/')}, range="${range}")`)
+    if (currentTier !== 'Elite' && !join) throw new Error(`TC5417: a ${currentTier} user below the next tier should see Join Club (Android)`)
+    await this.backToMore()
   }
 
   /** TC2992: Explore Moneybase Club Benefits opens the tier carousel on the account's tier. */
