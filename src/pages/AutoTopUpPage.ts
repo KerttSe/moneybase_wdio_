@@ -703,7 +703,10 @@ export default class AutoTopUpPage extends BasePage {
     await this.addNewBtn.waitForExist({ timeout: 5000 })
     await this.tapAndVerify(
       this.addNewBtn,
-      async () => this.autoTopUpDetailsScreen.isExisting().catch(() => false),
+      // On iOS the list and the details share the "Auto Top-Up" title, so only the card picker proves the form opened.
+      async () => browser.isIOS
+        ? this.cardPicker.isExisting().catch(() => false)
+        : this.autoTopUpDetailsScreen.isExisting().catch(() => false),
       'Auto Top-Up → Add New (details should open)',
     )
   }
