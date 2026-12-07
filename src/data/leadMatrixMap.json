@@ -967,6 +967,17 @@
    ]
   },
   {
+   "id": "TC5745",
+   "title": "[MEDIUM]{Native App}{Transaction Details}- Verify card top-up transaction shows the Auto Top-Up action",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "transactionDetails.p2p.spec.ts"
+   ]
+  },
+  {
    "id": "TC5748",
    "title": "[HIGH]{Native App}{Transaction Details}- Verify failed card transaction shows the decline reason",
    "section": "Transaction Details",

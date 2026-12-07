@@ -56,7 +56,7 @@ Copy the restore and save steps from `docs/ci/onboarded-pool-cache.md` around `R
 
 The combined Allure report counted every `it` block (324 in one run), while the lead's Test Automation Matrix counts 205 automated or partially automated cases. The `deploy-pages` job now publishes a matrix view instead.
 
-- `scripts/allureMatrixReport.cjs` turns the run's `allure-results` into one Allure test per matrix row, using `src/data/leadMatrixMap.json`. A case's status is the worst status of the tests in the spec files the matrix names for it, on the platforms the row lists. A case with no test in the run is shown as skipped, so the total always equals the matrix's automated and partially automated rows (205 on 2026-12-04, 218 on 2026-12-07).
+- `scripts/allureMatrixReport.cjs` turns the run's `allure-results` into one Allure test per matrix row, using `src/data/leadMatrixMap.json`. A case's status is the worst status of the tests in the spec files the matrix names for it, on the platforms the row lists. A case with no test in the run is shown as skipped, so the total always equals the matrix's automated and partially automated rows (205 on 2026-12-04, 219 on 2026-12-07).
 - Pages shows only the matrix view. The per-test report is not on Pages; it is uploaded as the `allure-report-technical` artifact.
 - The Environment block of the matrix view shows `Matrix.Passed`, `Matrix.Failed`, `Matrix.NotRun` and `Run.Tests`.
 - When the lead's workbook changes, regenerate the map: `python3 scripts/buildLeadMatrixMap.py "<workbook.xlsx>"`.
