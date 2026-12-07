@@ -330,4 +330,159 @@ export default class TransactionsPage extends BasePage {
       await this.leaveTransactionsToHomeAndroid().catch(() => {})
     }
   }
+  /**
+   * PAY-055 [TC3326] (Android): a multi-word search must match every word, in any order. Takes two distinct
+   * words from a row title in the account's own list (fixtures change), so it needs no fixed transaction.
+   */
+  async verifyMultiWordSearchAndroid() {
+    await this.openTransactionsFromHomeAndroid()
+    try {
+      const rows = await $$('//android.widget.TextView[starts-with(@text,"To ") or starts-with(@text,"From ")]')
+      let words: string[] = []
+      let title = ''
+      for (const row of rows) {
+        const text = String(await row.getText().catch(() => ''))
+        const parts = text.replace(/^(To|From)\s+/, '').split(/\s+/).filter((w) => /^[A-Za-z]{3,}$/.test(w))
+        const distinct = [...new Set(parts.map((w) => w.toLowerCase()))]
+        if (distinct.length >= 2) { words = distinct.slice(0, 2); title = text; break }
+      }
+      if (words.length < 2) throw new Error('TC3326: no transaction title with two distinct words in the list (Android)')
+      console.log(`[Transactions] TC3326 searching "${title}" with ${JSON.stringify(words)}`)
+      const titleRow = $(`//android.widget.TextView[@text="${title}"]`)
+      for (const query of [`${words[0]} ${words[1]}`, `${words[1]} ${words[0]}`]) {
+        await this.searchTransactionsAndroid(query)
+        if (!(await titleRow.waitForDisplayed({ timeout: 10000 }).then(() => true).catch(() => false))) {
+          const shown = await this.visibleTransactionTitlesAndroid()
+          throw new Error(`TC3326: "${query}" did not return "${title}" (Android); shown: ${shown || 'nothing'}`)
+        }
+        console.log(`[Transactions] TC3326 "${query}" returned "${title}"`)
+      }
+      const missing = `${words[0]} zzqx`
+      await this.searchTransactionsAndroid(missing)
+      await browser.waitUntil(async () =>
+        (await $('//*[@text="No results found"]').isDisplayed().catch(() => false)) ||
+        !(await titleRow.isDisplayed().catch(() => false)),
+      { timeout: 10000, interval: 500, timeoutMsg: `TC3326: "${missing}" still returned "${title}": the search is not AND (Android)` })
+    } finally {
+      await this.clearTransactionsSearchAndroid().catch(() => {})
+      await this.leaveTransactionsToHomeAndroid().catch(() => {})
+    }
+  }
+
+  private async visibleTransactionTitlesAndroid() {
+    const rows = await $$('//android.widget.TextView[starts-with(@text,"To ") or starts-with(@text,"From ") or @text="No results found"]')
+    const texts: string[] = []
+    for (const row of rows) texts.push(String(await row.getText().catch(() => '')))
+    return [...new Set(texts)].join(', ')
+  }
+
+  private get transactionsSearchInputAndroid() {
+    return $('//android.widget.EditText')
+  }
+
+  private async searchTransactionsAndroid(query: string) {
+    if (!(await this.transactionsSearchInputAndroid.isExisting().catch(() => false))) {
+      const box = $('//*[@content-desc="Search" or @text="Search"]')
+      await box.waitForDisplayed({ timeout: 10000 })
+      await box.click()
+    }
+    const input = this.transactionsSearchInputAndroid
+    await input.waitForDisplayed({ timeout: 10000 })
+    await input.clearValue()
+    await input.setValue(query)
+    await browser.pause(1500) // the list filters after a short debounce
+  }
+
+  private async clearTransactionsSearchAndroid() {
+    const input = this.transactionsSearchInputAndroid
+    if (await input.isExisting().catch(() => false)) await input.clearValue()
+    await browser.hideKeyboard().catch(() => {})
+  }
+
+  /* ========================
+   * TRANSACTION DETAILS (lead TC5739, TC5748)
+   * ====================== */
+
+  private iosText(label: string) {
+    return $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${label}"`)
+  }
+
+  /** Value shown in the details row whose caption is `caption` (e.g. "Card used", "Date & Time"). */
+  private async detailsRowValueIOS(caption: string) {
+    const cell = $(`//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="${caption}"]]`)
+    if (!(await cell.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false))) return ''
+    const labels = await cell.$$('XCUIElementTypeStaticText').map((el) => el.getAttribute('label').catch(() => ''))
+    return labels.find((l) => l && l !== caption) || ''
+  }
+
+  /** Searches the Transactions list and opens the first transaction whose title is `title`. */
+  async openTransactionDetailsIOS(title: string) {
+    // A previous step may have stopped on a details screen; go back to the list first.
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Transactions"')
+    if (await back.isExisting().catch(() => false)) await this.tap(back)
+    const search = $('-ios predicate string:type == "XCUIElementTypeSearchField"')
+    await search.waitForExist({ timeout: 15000, timeoutMsg: 'Transactions search field not found (iOS)' })
+    await this.tap(search)
+    await search.clearValue().catch(() => {})
+    await search.setValue(title)
+    await browser.pause(1500) // the list filters after a short debounce
+    await browser.execute('mobile: hideKeyboard', { keys: ['Search', 'search', 'Done', 'Return'] }).catch(() => {})
+    const row = $(`(//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="${title}"]])[1]`)
+    await row.waitForExist({ timeout: 15000, timeoutMsg: `No "${title}" transaction in the list (iOS)` })
+    await this.tap(row)
+    await this.iosText('Details').waitForExist({ timeout: 15000, timeoutMsg: `"${title}" transaction details did not open (iOS)` })
+  }
+
+  async backToTransactionsListIOS() {
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Transactions"')
+    if (await back.isExisting().catch(() => false)) await this.tap(back)
+    await $('-ios predicate string:type == "XCUIElementTypeSearchField"').waitForExist({ timeout: 10000 })
+  }
+
+  private async readDetailsHeaderIOS() {
+    const status = String(await $('//XCUIElementTypeNavigationBar').getAttribute('name').catch(() => ''))
+    const amount = String(await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "^[-+][€$£][0-9.,]+$"')
+      .getAttribute('label').catch(() => ''))
+    const direction = (await this.iosText('Outgoing').isExisting().catch(() => false)) ? 'Outgoing'
+      : (await this.iosText('Incoming').isExisting().catch(() => false)) ? 'Incoming' : ''
+    return { status, amount, direction }
+  }
+
+  /** TC5739: a settled card payment shows merchant, amount, date, status and the card used. */
+  async verifyCardTransactionDetailsIOS(merchant: string) {
+    const { status, amount, direction } = await this.readDetailsHeaderIOS()
+    const card = await this.detailsRowValueIOS('Card used')
+    const date = await this.detailsRowValueIOS('Date & Time')
+    const merchantShown = await this.iosText(merchant).isExisting().catch(() => false)
+    console.log(`[TxDetails] card: status=${status} merchant=${merchantShown ? merchant : '-'} amount=${amount} direction=${direction} card=${card} date=${date}`)
+    if (!merchantShown) throw new Error(`TC5739: merchant "${merchant}" not shown in the details`)
+    if (!/^-[€$£]\d/.test(amount)) throw new Error(`TC5739: no outgoing amount in the details (got "${amount}")`)
+    if (status !== 'Processed') throw new Error(`TC5739: status should be Processed, got "${status}"`)
+    if (direction !== 'Outgoing') throw new Error(`TC5739: a card payment should be marked Outgoing, got "${direction}"`)
+    if (!/^\*{4} \*{4} \*{4} \d{4}$/.test(card)) throw new Error(`TC5739: Card used should be a masked card number, got "${card}"`)
+    // The date format follows the device locale: "18 Feb 2026 at 13:45" or "Feb 18, 2026 at 13:45".
+    if (!/^(\d{1,2} [A-Z][a-z]{2} \d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4}) at \d{2}:\d{2}$/.test(date)) {
+      throw new Error(`TC5739: Date & Time should show the date and time of the payment (got "${date}")`)
+    }
+  }
+
+  /** TC5748: a declined card payment shows the Denied status and the decline reason. */
+  async verifyDeclinedCardTransactionDetailsIOS(merchant: string) {
+    const { status, amount } = await this.readDetailsHeaderIOS()
+    // The reason sits between the Support link and the Details header: a title and an explanation.
+    // Element lookups (XPath following::, class chain + getAttribute) came back empty on this screen, so read the
+    // texts in screen order from the page source and cut between the two.
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const texts = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)]
+      .map((m) => m[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;/g, "'"))
+    const from = texts.indexOf('Support')
+    const to = texts.indexOf('Details', from + 1)
+    const reason = from >= 0 && to > from ? texts.slice(from + 1, to).filter(Boolean) : []
+    const card = await this.detailsRowValueIOS('Card used')
+    console.log(`[TxDetails] declined: status=${status} merchant=${merchant} amount=${amount} card=${card} reason=${reason.join(' / ')}`)
+    if (!(await this.iosText(merchant).isExisting().catch(() => false))) throw new Error(`TC5748: merchant "${merchant}" not shown`)
+    if (status !== 'Denied') throw new Error(`TC5748: status should be Denied, got "${status}"`)
+    if (reason.length < 2 || reason.join(' ').length < 20) throw new Error(`TC5748: no decline reason shown (got "${reason.join(' / ')}")`)
+    if (!/^\*{4} \*{4} \*{4} \d{4}$/.test(card)) throw new Error(`TC5748: Card used should be a masked card number, got "${card}"`)
+  }
 }
