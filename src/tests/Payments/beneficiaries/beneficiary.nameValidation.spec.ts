@@ -33,4 +33,9 @@ describe('PAY-033 [TC3304] Beneficiary name validation', function () {
     await page.verifyNoValidationError('name')
     await page.verifyBankDetailsAccepted()
   })
+
+  // Runs last: it leaves the form for Review Beneficiary (still before OTP; nothing is saved).
+  it('[TC5810] Malta beneficiary asks for an IBAN and moves on with BIC and Bank Name left empty', async function () {
+    await page.verifyIbanCountryOptionalFields()
+  })
 })

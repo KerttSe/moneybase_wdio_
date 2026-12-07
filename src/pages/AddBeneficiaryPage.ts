@@ -2680,6 +2680,39 @@ export default class AddBeneficiaryPage extends BasePage {
     console.log('[TC5806] business beneficiary (Android): Company Name, IBAN and BIC; no first/last name')
   }
 
+  /**
+   * Lead TC5810: an IBAN country (Malta) asks for an IBAN, not an account number, and moves on to Review Beneficiary
+   * with the BIC cleared (the app may fill it from the IBAN) and Bank Name empty. Starts on the filled Malta details
+   * form of the validation specs; stops on the review: no OTP, nothing saved.
+   */
+  async verifyIbanCountryOptionalFields() {
+    if (browser.isIOS) {
+      await this.ibanInputIOS.waitForExist({ timeout: 20000, timeoutMsg: 'TC5810: no IBAN field for a Malta beneficiary (iOS)' })
+      if (await $('~addBeneficiary_textInput_account').isExisting().catch(() => false)) throw new Error('TC5810: a Malta beneficiary should not ask for an account number (iOS)')
+      await this.bicInputIOS.clearValue().catch(() => {})
+      await $('~addBeneficiary_textInput_bankName').clearValue().catch(() => {})
+      await browser.execute('mobile: hideKeyboard', { keys: ['Done', 'done', 'Return', 'return'] }).catch(() => {})
+      await this.tap(this.countryContinueBtnIOS)
+      const review = $('-ios predicate string:(type == "XCUIElementTypeNavigationBar" AND name == "Review Beneficiary") OR name == "review_button_confirm"')
+      await review.waitForExist({ timeout: 25000, timeoutMsg: 'TC5810: Continue did not reach Review Beneficiary without Bank Name (iOS)' })
+      if (await this.otpContainerIOS.isExisting().catch(() => false)) throw new Error('TC5810: the form reached OTP (iOS)')
+      console.log('[TC5810] Malta beneficiary (iOS): IBAN field, Bank Name left empty, reached Review Beneficiary')
+      return
+    }
+    await this.ibanInputAndroid.waitForExist({ timeout: 20000, timeoutMsg: 'TC5810: no IBAN field for a Malta beneficiary (Android)' })
+    if (await $('//*[contains(@resource-id,"addBeneficiaryDetails_input_accountNumber")]').isExisting().catch(() => false)) {
+      throw new Error('TC5810: a Malta beneficiary should not ask for an account number (Android)')
+    }
+    if (!(await $('//*[@text="Bank Name (optional)"]').isExisting().catch(() => false))) throw new Error('TC5810: Bank Name is not marked optional (Android)')
+    await $('//*[contains(@resource-id,"addBeneficiaryDetails_input_swift")]//android.widget.EditText | //android.widget.EditText[contains(@resource-id,"addBeneficiaryDetails_input_swift")]').clearValue().catch(() => {})
+    await browser.hideKeyboard().catch(() => {})
+    await this.continueFromDetailsAndroid()
+    const review = $('//*[@text="Review Beneficiary" or contains(@resource-id,"reviewBeneficiary") or contains(@text,"Verification") or contains(@resource-id,"vop")]')
+    await review.waitForExist({ timeout: 25000, timeoutMsg: 'TC5810: Continue did not reach Review Beneficiary without Bank Name (Android)' })
+    if (await this.otpContainerAndroid.isExisting().catch(() => false)) throw new Error('TC5810: the form reached OTP (Android)')
+    console.log('[TC5810] Malta beneficiary (Android): IBAN field, Bank Name optional and empty, reached Review Beneficiary')
+  }
+
   /** Lead TC5806 (iOS): "A Business" → Company Name, IBAN and BIC; no first/last name. Form only. */
   async verifyBusinessBeneficiaryFieldsIOS() {
     await this.startAddBeneficiaryIOS()
