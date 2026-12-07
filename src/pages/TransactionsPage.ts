@@ -466,6 +466,23 @@ export default class TransactionsPage extends BasePage {
     }
   }
 
+  /** TC5744: an outgoing P2P (Instant Payment) offers Call and Pay again and shows the payee's mobile and date. */
+  async verifyOutgoingP2PDetailsIOS(payee: string) {
+    const { status, amount, direction } = await this.readDetailsHeaderIOS()
+    const mobile = await this.detailsRowValueIOS('Mobile No.')
+    const sent = await this.detailsRowValueIOS('Sent Date')
+    const payeeShown = await this.iosText(payee).isExisting().catch(() => false)
+    const payAgain = await this.iosText('Pay again').isExisting().catch(() => false)
+    const call = await this.iosText('Call').isExisting().catch(() => false)
+    console.log(`[TxDetails] p2p out: status=${status} payee=${payeeShown ? payee : '-'} amount=${amount} direction=${direction} payAgain=${payAgain} call=${call} mobile=${mobile} sent=${sent}`)
+    if (status !== 'Instant Payment') throw new Error(`TC5744: a P2P transfer should be titled Instant Payment, got "${status}"`)
+    if (!payeeShown) throw new Error(`TC5744: payee "${payee}" not shown`)
+    if (!/^-[€$£]\d/.test(amount) || direction !== 'Outgoing') throw new Error(`TC5744: expected an outgoing amount, got "${amount}" ${direction}`)
+    if (!payAgain || !call) throw new Error(`TC5744: outgoing P2P should offer Call and Pay again (call=${call}, pay again=${payAgain})`)
+    if (!/^\+\d{3} \d{4} \d{4}$/.test(mobile)) throw new Error(`TC5744: Mobile No. should show the payee's number, got "${mobile}"`)
+    if (!/^(\d{1,2} [A-Z][a-z]{2} \d{4}|[A-Z][a-z]{2} \d{1,2}, \d{4}) at \d{2}:\d{2}$/.test(sent)) throw new Error(`TC5744: Sent Date not shown (got "${sent}")`)
+  }
+
   /** TC5748: a declined card payment shows the Denied status and the decline reason. */
   async verifyDeclinedCardTransactionDetailsIOS(merchant: string) {
     const { status, amount } = await this.readDetailsHeaderIOS()
