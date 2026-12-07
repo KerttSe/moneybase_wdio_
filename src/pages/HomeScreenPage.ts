@@ -2400,6 +2400,57 @@ class HomeScreenPage extends BasePage {
     return (await iban.getText()).replace(/\s/g, '')
   }
 
+  /** The current wallet's IBAN from the iOS Home "Deposit details" sheet, without spaces; the sheet is closed again. */
+  public async readHeaderIbanIOS() {
+    await this.waitForHomeLoaded()
+    const deposit = $('~home_wallet_iban')
+    await deposit.waitForExist({ timeout: 15000, timeoutMsg: 'Home "Deposit details" not found (iOS)' })
+    await this.tap(deposit)
+    const iban = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "^MT[0-9]{2}[ A-Z0-9]{20,40}$"')
+    await iban.waitForExist({ timeout: 15000, timeoutMsg: 'Deposit details did not show the IBAN (iOS)' })
+    const value = String(await iban.getAttribute('label')).replace(/\s/g, '')
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"close", "Close", "Home", "Back", "Done"}')
+    if (await close.isExisting().catch(() => false)) await this.tap(close)
+    else await browser.back().catch(() => {})
+    await this.waitForHomeLoaded(15000)
+    return value
+  }
+
+  /* ---------- Lead TC5694: Home header wallet switch (iOS 2.26) ---------- */
+
+  /** Currency of the wallet shown in the Home header, from its ic_<CUR> icon (iOS). */
+  public async headerWalletCurrencyIOS() {
+    const icon = $('//XCUIElementTypeCell[.//XCUIElementTypeButton[@name="home_wallet_iban"]]//XCUIElementTypeImage[starts-with(@name,"ic_")]')
+    const name = String(await icon.getAttribute('name').catch(() => ''))
+    return name.replace(/^ic_/, '')
+  }
+
+  private async headerBalanceIOS() {
+    const bal = $('//XCUIElementTypeCell[.//XCUIElementTypeButton[@name="home_wallet_iban"]]//XCUIElementTypeStaticText[1]')
+    return String(await bal.getAttribute('label').catch(() => ''))
+  }
+
+  /** Opens the wallet picker from the header chevron and picks the wallet whose name or currency matches. */
+  public async switchHeaderWalletIOS(currency: string) {
+    await this.waitForHomeLoaded()
+    const chevron = $('//XCUIElementTypeCell[.//XCUIElementTypeButton[@name="home_wallet_iban"]]//XCUIElementTypeImage[@name="chevron.down.circle.fill"]')
+    await chevron.waitForExist({ timeout: 15000, timeoutMsg: 'TC5694: Home header has no wallet picker chevron (iOS)' })
+    await this.tap(chevron)
+    const names: Record<string, string> = { EUR: 'Euro', USD: 'US Dollar', GBP: 'British Pound' }
+    const option = $(`-ios predicate string:(type == "XCUIElementTypeStaticText" OR type == "XCUIElementTypeCell" OR type == "XCUIElementTypeButton") AND (label CONTAINS[c] "${names[currency] || currency}" OR label CONTAINS "${currency} " OR label ENDSWITH "${currency}" OR name == "ic_${currency}")`)
+    if (!(await option.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false))) {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const labels = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+      throw new Error(`TC5694: no ${currency} wallet in the picker (iOS); shown: ${labels.join(' | ').slice(0, 500)}`)
+    }
+    await this.tap(option)
+    await browser.waitUntil(async () => (await this.headerWalletCurrencyIOS()) === currency, {
+      timeout: 15000, interval: 500, timeoutMsg: `TC5694: Home header did not switch to the ${currency} wallet (iOS)`,
+    })
+    return this.headerBalanceIOS()
+  }
+
+
 }
 
 export default new HomeScreenPage()
