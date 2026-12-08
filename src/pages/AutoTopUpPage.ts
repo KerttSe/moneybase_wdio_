@@ -393,6 +393,33 @@ export default class AutoTopUpPage extends BasePage {
     }
   }
 
+  /**
+   * Lead TC5776 (Android 2.28): picking a card added less than 30 days ago opens the Auto Top-Up rationale sheet
+   * ("available in 30 days, after your first Card Top Up"); after OK the card is not selected and the currency
+   * picker stays hidden. Nothing is saved.
+   */
+  async verifyRecentCardNotSelectableAndroid(cardLabel: string) {
+    if (!browser.isAndroid) throw new Error('verifyRecentCardNotSelectableAndroid: Android only')
+    await this.cardPicker.waitForExist({ timeout: 15000 })
+    await this.tap(this.cardPicker)
+    const card = $(`//*[contains(@text,"${cardLabel}") or contains(@content-desc,"${cardLabel}")]`)
+    await card.waitForExist({ timeout: 15000, timeoutMsg: `TC5776: card ${cardLabel} is not listed in the card picker` })
+    await this.tap(card)
+    const sheet = $('//*[contains(@resource-id,"autoTopUpRationaleModal_screen")]')
+    await sheet.waitForExist({ timeout: 10000, timeoutMsg: 'TC5776: choosing a recently added card did not open the 30-day rationale sheet' })
+    const texts = [...String(await browser.getPageSource()).matchAll(/ text="([^"]+)"/g)].map((m) => m[1])
+    const reason = texts.find((t) => /30 days/i.test(t)) || ''
+    console.log(`[AutoTopUp] TC5776 rationale: ${reason}`)
+    if (!/available in 30 days/i.test(reason)) throw new Error(`TC5776: the sheet should say Auto Top-Up becomes available in 30 days, got: ${texts.join(' | ')}`)
+    // A direct click: tap() first runs the blocking-popup cleanup, which closes this sheet on its own.
+    await $('//*[contains(@resource-id,"autoTopUpRationaleModal_button_ok")]').click()
+    await sheet.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'TC5776: OK did not close the rationale sheet' })
+    await browser.pause(800)
+    if (await this.currencyPicker.isExisting().catch(() => false)) {
+      throw new Error('TC5776: the recently added card was selected (the currency picker appeared)')
+    }
+  }
+
   async verifyValidationAmountDoneEnabled(enabled: boolean) {
     const { input, done } = await this.validationAmountControls()
     await input.waitForDisplayed({ timeout: 10000 })
