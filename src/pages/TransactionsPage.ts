@@ -695,4 +695,54 @@ export default class TransactionsPage extends BasePage {
     const byGesture = await leaveWith('gesture')
     if (!byGesture) throw new Error('TC6059: the back gesture should return from Transactions to Home like the Back button')
   }
+
+  /**
+   * Lead TC5736: the month strip on Transactions jumps the list to the chosen month. Picks a middle month the
+   * strip offers (it lists only months with activity) and checks the topmost date header is in that month. Read-only.
+   */
+  async verifyMonthStripJumpsToMonth() {
+    await this.tapShowAll()
+    await this.verifyTransactionsScreen()
+    await browser.pause(2000)
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    const attr = browser.isIOS ? 'label' : 'text'
+    const strip: { name: string; x: number; el: WebdriverIO.Element }[] = []
+    for (const name of months) {
+      const els = browser.isIOS
+        ? await $$(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${name}"`)
+        : await $$(`//android.widget.TextView[@text="${name}"]`)
+      const el = els[0] as unknown as WebdriverIO.Element | undefined
+      if (!el || !(await el.isDisplayed().catch(() => false))) continue
+      const r = await el.getElementRect(el.elementId)
+      strip.push({ name, x: r.x, el })
+    }
+    if (strip.length < 2) throw new Error(`TC5736: the month strip should offer at least two months (got ${strip.map(m => m.name).join(', ') || 'none'})`)
+    strip.sort((a, b) => a.x - b.x)
+    // A middle month: the oldest one sits at the end of the list, which cannot scroll it to the top.
+    const target = strip[Math.floor((strip.length - 1) / 2)]
+    if (browser.isIOS) {
+      // An element click on the month label did not move the list on iOS 2.26; tap its centre instead.
+      const r = await target.el.getElementRect(target.el.elementId)
+      await browser.execute('mobile: tap', { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) })
+    } else {
+      await target.el.click()
+    }
+    await browser.pause(2500)
+    const headerRe = new RegExp(`^\\d{1,2} (${months.join('|')})( \\d{4})?$`)
+    const texts = browser.isIOS ? await $$('//XCUIElementTypeStaticText') : await $$('//android.widget.TextView')
+    const headers: { t: string; y: number }[] = []
+    const { height } = await browser.getWindowRect()
+    for (const el of texts) {
+      const t = String(await el.getAttribute(attr).catch(() => '')).trim()
+      if (!headerRe.test(t)) continue
+      const r = await el.getElementRect(el.elementId).catch(() => null)
+      if (!r || r.y < 0 || r.y > height) continue
+      headers.push({ t, y: r.y })
+    }
+    headers.sort((a, b) => a.y - b.y)
+    // Android keeps the previous month's last day peeking above the chosen month, so accept the first two headers.
+    const firstTwo = headers.slice(0, 2).map(h => h.t)
+    console.log(`[TC5736] strip ${strip.map(m => m.name).join(', ')}; tapped ${target.name}; first headers ${firstTwo.join(' | ') || '-'}`)
+    if (!firstTwo.some(t => t.includes(target.name))) throw new Error(`TC5736: tapping ${target.name} should bring its transactions to the top, first headers are ${firstTwo.join(' | ') || 'none'}`)
+  }
 }
