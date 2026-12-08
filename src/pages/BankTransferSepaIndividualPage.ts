@@ -1182,10 +1182,16 @@ class BankTransferSepaIndividualPage extends BasePage {
 
   /** The amount shown in the make-payment amount field ("€0", "€7"). */
   private async makePaymentAmountText() {
-    const { y } = await this.makePaymentAmount.getLocation()
-    const { height } = await this.makePaymentAmount.getSize()
-    const amounts = (await this.screenTexts()).filter((i) => /^[€$£][\d,.]+$/.test(i.label) && i.y >= y - 5 && i.y <= y + height)
-    return amounts[0]?.label ?? ''
+    // Right after the screen pushes in, iOS can list the amount cell before its text; give it a moment.
+    let text = ''
+    await browser.waitUntil(async () => {
+      const { y } = await this.makePaymentAmount.getLocation()
+      const { height } = await this.makePaymentAmount.getSize()
+      const amounts = (await this.screenTexts()).filter((i) => /^[€$£][\d,.]+$/.test(i.label) && i.y >= y - 5 && i.y <= y + height)
+      text = amounts[0]?.label ?? ''
+      return Boolean(text)
+    }, { timeout: 5000, interval: 700 }).catch(() => {})
+    return text
   }
 
   /** Presses one digit (or delete) on the keyboard without tapping the amount field first. */
