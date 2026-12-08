@@ -83,6 +83,20 @@ class AppLifecyclePage {
     await loginPage.mobileInput.waitForDisplayed({ timeout: 15000 })
   }
 
+  // iOS Welcome rotates its pages on its own; wait for the Trust page and check its three badges.
+  async verifyWelcomeTrustBadgesIOS() {
+    if (!browser.isIOS) throw new Error('verifyWelcomeTrustBadgesIOS: iOS only')
+    await browser.switchContext('NATIVE_APP')
+    const text = (label: string) => $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${label}"`)
+    const trusted = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "Trusted"')
+    await trusted.waitForExist({ timeout: 90000, interval: 1000, timeoutMsg: 'TC5628: the Welcome Trust page did not appear' })
+    const badges = ['Licensed by the MFSA', 'ISO-certified care', '✓ Support 7 days a week']
+    const missing: string[] = []
+    for (const b of badges) if (!(await text(b).isExisting().catch(() => false))) missing.push(b)
+    console.log(`[Welcome] trust page "${await trusted.getAttribute('label').catch(() => '')}" missing badges: ${missing.join(', ') || 'none'}`)
+    if (missing.length) throw new Error(`TC5628: Trust page is missing badges: ${missing.join(', ')}`)
+  }
+
   private requireIOS() {
     if (!browser.isIOS) throw new Error('Lifecycle grace-period contracts are currently iOS-only')
   }
