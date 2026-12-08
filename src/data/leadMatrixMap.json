@@ -1,5 +1,5 @@
 {
- "source": "Test Automation Matrix - filled 2026-12-07.xlsx",
+ "source": "Test Automation Matrix - filled 2026-12-08.xlsx",
  "cases": [
   {
    "id": "TC5309",
@@ -482,6 +482,17 @@
    ]
   },
   {
+   "id": "TC5810",
+   "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify IBAN country shows IBAN with optional BIC and bank name",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.ibanFields.spec.ts"
+   ]
+  },
+  {
    "id": "TC5811",
    "title": "[HIGH]{Native App}{Add Beneficiary}- Verify non-IBAN country shows account number with mandatory BIC and bank name",
    "section": "Beneficiary (new)",
@@ -791,6 +802,17 @@
    ]
   },
   {
+   "id": "TC5911",
+   "title": "[MEDIUM]{Native App}{Card More Menu}- Verify More menu options for an active card",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "cardManagement.joint.spec.ts"
+   ]
+  },
+  {
    "id": "TC5915",
    "title": "[MEDIUM]{Native App}{Primary Card}- Verify user can set a card as the primary card",
    "section": "Cards Tab",
@@ -931,6 +953,39 @@
    "status": "Automated",
    "specs": [
     "moreMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5433",
+   "title": "[MEDIUM]{Native App}{Refer a Friend}- Verify campaign end date text matches the time left",
+   "section": "Refer a Friend",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "referAFriend.progress.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5434",
+   "title": "[MEDIUM]{Native App}{Refer a Friend}- Verify friends list shows invited friends and completed steps",
+   "section": "Refer a Friend",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "referAFriend.progress.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5437",
+   "title": "[MEDIUM]{Native App}{Refer a Friend}- Verify Refer a Friend is hidden for business accounts",
+   "section": "Refer a Friend",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.businessRows.spec.ts"
    ]
   },
   {
@@ -1806,6 +1861,17 @@
    ]
   },
   {
+   "id": "TC5708",
+   "title": "[MEDIUM]{Native App}{Total Wealth}- Verify Total Wealth shows 0% shares for an account with no wealth",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "home.recentPayees.spec.ts"
+   ]
+  },
+  {
    "id": "TC5709",
    "title": "[MEDIUM]{Native App}{Recent Payees}- Verify Recent payees row lists recent payees and opens payment",
    "section": "Home Screen",
@@ -2148,6 +2214,17 @@
    "status": "Automated",
    "specs": [
     "bankTransfer.p2p.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5800",
+   "title": "[MEDIUM]{Native App}{New Transfer}- Verify New Transfer screen lists recipients by group",
+   "section": "Pay Tab",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "pay.tabLoads.spec.ts"
    ]
   },
   {
