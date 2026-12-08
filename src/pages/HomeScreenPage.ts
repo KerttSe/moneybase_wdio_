@@ -1756,6 +1756,72 @@ class HomeScreenPage extends BasePage {
     if (restored !== original) throw new Error(`TC5696: restoring Show up to ${original} lists ${restored} transaction(s)`)
   }
 
+  /** Amount labels of each Recent Activity row on iOS Home, grouped by the row's date label. */
+  private async recentActivityRowAmountsIOS() {
+    const src = String(await browser.getPageSource())
+    const items = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]+)"[^>]*\sy="(\d+)"/g)].map((m) => ({ label: m[1], y: Number(m[2]) }))
+    const top = items.find((i) => i.label === 'Recent Activity')?.y ?? 0
+    const bottom = items.find((i) => i.label === 'For You')?.y ?? Number.MAX_SAFE_INTEGER
+    const inList = items.filter((i) => i.y > top && i.y < bottom)
+    const dates = inList.filter((i) => /^\d{2} [A-Z][a-z]{2}, \d{2}:\d{2}$/.test(i.label))
+    // A row's title and amounts sit just above its date label (within one row height).
+    return dates.map((d) => inList.filter((i) => /^[-+][€$£A]/.test(i.label) && i.y <= d.y && i.y > d.y - 60).map((i) => i.label))
+  }
+
+  private async openRecentActivityMenuIOS(item: 'Show up to' | 'Filter recent by wallet') {
+    const tx = await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label BEGINSWITH "+" OR label BEGINSWITH "-") AND label MATCHES ".*[0-9].*"')
+    await tx.waitForExist({ timeout: 10000, timeoutMsg: 'Recent Activity has no transaction to long-press (iOS)' })
+    const { x, y } = await tx.getLocation()
+    const { width, height } = await tx.getSize()
+    await browser.execute('mobile: touchAndHold', { x: Math.round(x + width / 2), y: Math.round(y + height / 2), duration: 2 })
+    const entry = $(`-ios predicate string:type == "XCUIElementTypeButton" AND label == "${item}"`)
+    await entry.waitForExist({ timeout: 10000, timeoutMsg: `the Recent Activity long-press menu has no "${item}"` })
+    await entry.click()
+    await browser.pause(1000)
+  }
+
+  /**
+   * Lead TC5695 (iOS 2.26): "Filter recent by wallet" (a toggle in the Recent Activity long-press menu) limits Home
+   * Recent Activity to the selected wallet (EUR): USD-only transactions disappear and every row has a EUR amount.
+   * Toggles twice and leaves the filter off.
+   */
+  public async verifyRecentActivityWalletFilterIOS() {
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Recent Activity"').waitForExist({ timeout: 20000, timeoutMsg: 'Home has no Recent Activity (iOS)' })
+    // The header balance of the selected wallet reads "€…" for the EUR wallet.
+    const wallet = await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "€" AND label MATCHES ".*[0-9].*"').isExisting().catch(() => false)
+    if (!wallet) throw new Error('TC5695: expected the EUR wallet (a € balance) to be selected on Home')
+    // A USD-only row (just a $ amount) belongs to another wallet; with the filter on, the EUR wallet shows none.
+    const usdOnlyRows = (rows: string[][]) => rows.filter((r) => r.length > 0 && r.every((a) => a.includes('$'))).length
+    const read = async (tag: string) => {
+      const rows = await this.recentActivityRowAmountsIOS()
+      console.log(`[Home] TC5695 ${tag}: ${rows.map((r) => r.join(' ')).join(' | ')}`)
+      return rows
+    }
+    const toggle = async () => {
+      await this.openRecentActivityMenuIOS('Filter recent by wallet')
+      await $('-ios predicate string:name == "Preview"').waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+      await browser.pause(1500)
+    }
+    const first = await read('start')
+    await toggle()
+    const second = await read('after one toggle')
+    await toggle()
+    const third = await read('after two toggles')
+    const states = [first, second, third].map(usdOnlyRows)
+    // Leave the filter off: the unfiltered state is the one listing other wallets' (USD-only) rows.
+    if (states[2] === 0 && Math.max(...states) > 0) {
+      await toggle()
+      await read('left unfiltered')
+    }
+    const unfiltered = [first, second].find((r) => usdOnlyRows(r) > 0)
+    const filtered = [first, second].find((r) => usdOnlyRows(r) === 0)
+    if (!unfiltered) throw new Error('TC5695: Recent Activity never listed a USD-only transaction, so the wallet filter cannot be told apart (MUM fixture)')
+    if (!filtered) throw new Error(`TC5695: with Filter recent by wallet on, USD-only transactions are still listed for the EUR wallet`)
+    if (!filtered.length) throw new Error('TC5695: the filtered Recent Activity is empty')
+    if (filtered.some((r) => !r.some((a) => a.includes('€')))) throw new Error('TC5695: the filtered Recent Activity lists a row without a EUR amount')
+    if (usdOnlyRows(third) !== usdOnlyRows(first)) throw new Error('TC5695: toggling the filter twice did not return Recent Activity to its first state')
+  }
+
   public async verifyStatementFormatSelection() {
     // Both platforms offer PDF and EXCEL (the new iOS build replaced CSV with EXCEL).
     for (const format of ['EXCEL', 'PDF']) {
