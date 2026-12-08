@@ -453,6 +453,54 @@ class SpendAnalyticsPage extends BasePage {
 
     return { before: labelBefore, after: labelAfter }
   }
+
+  /* ---------- Lead TC5730 / TC5732 (Android 2.28): period swipe and empty period ---------- */
+
+  private get periodPickerAndroid() { return $('//*[contains(@resource-id,"analytics_button_periodPicker")]') }
+
+  private async periodTextAndroid() {
+    const label = this.periodPickerAndroid.$('.//android.widget.TextView')
+    return String(await label.getText().catch(async () => this.periodPickerAndroid.getText().catch(() => ''))).trim()
+  }
+
+  private async swipeChartToOlderAndroid() {
+    const { width, height } = await browser.getWindowRect()
+    const y = Math.round(height * 0.3)
+    await browser.performActions([{ type: 'pointer', id: 'sa', parameters: { pointerType: 'touch' }, actions: [
+      { type: 'pointerMove', duration: 0, x: Math.round(width * 0.2), y }, { type: 'pointerDown', button: 0 },
+      { type: 'pointerMove', duration: 350, x: Math.round(width * 0.85), y }, { type: 'pointerUp', button: 0 }] }])
+    await browser.releaseActions().catch(() => {})
+    await browser.pause(2000)
+  }
+
+  /** Lead TC5730 (Android): swiping the chart to the right moves to the previous week, twice in a row. */
+  public async verifySwipeMovesToPreviousPeriodAndroid() {
+    await this.openDetails()
+    await this.periodPickerAndroid.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5730: Analytics shows no period picker' })
+    const seen = [await this.periodTextAndroid()]
+    if (seen[0] !== 'This Week') await this.changePeriod('Weekly').then(async () => { seen[0] = await this.periodTextAndroid() })
+    for (let i = 0; i < 2; i++) {
+      await this.swipeChartToOlderAndroid()
+      seen.push(await this.periodTextAndroid())
+    }
+    console.log(`[TC5730] periods: ${seen.join(' -> ')}`)
+    const week = /^[A-Z][a-z]{2} \d{1,2} to [A-Z][a-z]{2} \d{1,2}$/
+    if (new Set(seen).size !== 3 || !week.test(seen[1]) || !week.test(seen[2])) {
+      throw new Error(`TC5730: each swipe should move to an earlier week, got ${seen.join(' -> ')}`)
+    }
+  }
+
+  /** Lead TC5732 (Android): a period without spending shows "No transactions" and €0.00 spent. */
+  public async verifyEmptyPeriodShowsNoTransactionsAndroid() {
+    if (!(await this.periodPickerAndroid.isDisplayed().catch(() => false))) await this.openDetails()
+    const empty = $('//*[@text="No transactions" or @text="No transactions in this period"]')
+    for (let i = 0; i < 10 && !(await empty.isDisplayed().catch(() => false)); i++) await this.swipeChartToOlderAndroid()
+    await empty.waitForDisplayed({ timeout: 5000, timeoutMsg: 'TC5732: no week in the last ten showed the empty state' })
+    const spent = $('//*[@text="Spent"]/following-sibling::*[1]')
+    const amount = String(await spent.getText().catch(() => '')).trim()
+    console.log(`[TC5732] ${await this.periodTextAndroid()}: Spent ${amount}, empty state shown`)
+    if (amount && !/^[€$£]?0[.,]00/.test(amount.replace(/^-\s*/, ''))) throw new Error(`TC5732: an empty period should show 0.00 spent, got ${amount}`)
+  }
 }
 
 export default new SpendAnalyticsPage()
