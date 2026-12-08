@@ -603,6 +603,19 @@ class CardManagementPage extends BasePage {
     throw new Error('No card transactions found on Android Cards screen')
   }
 
+  /**
+   * Lead TC5926 (iOS): an active card with no transactions shows "No transactions yet" under its actions.
+   * Read-only: only the Cards tab is opened. Fails if the shown card has transactions (fixture changed).
+   */
+  public async verifyActiveCardWithoutTransactionsShowsEmptyState(cardLast4: string) {
+    await this.openCardsTab()
+    const card = $(`-ios predicate string:type == "XCUIElementTypeCell" AND name ENDSWITH "${cardLast4}"`)
+    await card.waitForExist({ timeout: 20000, timeoutMsg: `TC5926: card ·· ${cardLast4} is not on the Cards tab` })
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Freeze"').waitForExist({ timeout: 10000, timeoutMsg: 'TC5926: the shown card is not active (no Freeze action)' })
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "No transactions yet"')
+      .waitForExist({ timeout: 15000, timeoutMsg: 'TC5926: an active card with no transactions should show "No transactions yet"' })
+  }
+
   public async openCardsTab() {
     await browser.switchContext('NATIVE_APP').catch(() => {})
 
