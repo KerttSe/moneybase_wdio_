@@ -161,6 +161,26 @@ class HomeSearchPage extends BasePage {
     await this.dismissSearch()
   }
 
+  /** TC5726: a query with no matches shows no result groups (after a matching query proved results load). */
+  public async verifyNoMatchSearchShowsNoGroups() {
+    await this.dismissSearch()
+    await HomeScreenPage.ensureIndividualAccount()
+    await this.revealSearchInput()
+    await this.tap(this.searchInput, 10000)
+    const field = this.activeSearchField
+    await field.waitForDisplayed({ timeout: 10000 })
+    await field.clearValue().catch(() => {})
+    await field.setValue('bmw')
+    await this.searchSection('Instruments').waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5726: "bmw" should return an Instruments group' })
+    await field.clearValue().catch(() => {})
+    await field.setValue('zqxjvw')
+    await browser.pause(4000)
+    const groups = (await this.sectionTitles()).filter(t => t !== 'Recent')
+    console.log(`[Home Search] "zqxjvw" groups: ${groups.join(', ') || 'none'}`)
+    if (groups.length) throw new Error(`TC5726: a search with no matches should show no result groups (got ${groups.join(', ')})`)
+    await this.dismissSearch()
+  }
+
   public async verifySearchQueryRules() {
     await this.dismissSearch()
     await HomeScreenPage.ensureIndividualAccount()
