@@ -19,6 +19,10 @@ describe('Pay search filters (Android)', function () {
     await payees.verifyFilterResetsOnReentry()
   }))
 
+  it('A Pay search with no matches lists no payees [TC5799]', step(async function () {
+    await payees.verifyNoMatchSearchShowsNoResults()
+  }))
+
   it('A phone contact without Moneybase opens an SMS invite, not a payment [TC3292]', step(async function () {
     await payees.verifyNonMoneybaseContactOpensInvite()
   }))

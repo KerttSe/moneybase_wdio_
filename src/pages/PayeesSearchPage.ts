@@ -1,5 +1,5 @@
 import BasePage from './BasePage'
-import { $, browser } from '@wdio/globals'
+import { $, $$, browser } from '@wdio/globals'
 
 /** Pay > search (payees screen, Android 2.27.0): All / Accounts / Contacts filters. */
 class PayeesSearchPage extends BasePage {
@@ -20,6 +20,33 @@ class PayeesSearchPage extends BasePage {
     await this.tap(this.id('pay_input_search'))
     await this.payeesScreen.waitForDisplayed({ timeout: 15000, timeoutMsg: 'Payees search did not open' })
     await this.filter('All').waitForDisplayed({ timeout: 10000 })
+  }
+
+  /**
+   * Lead TC5799 (Android): a Pay search with no matches lists no payees; a one-letter query brings results back,
+   * which proves the list loads. Read-only.
+   */
+  async verifyNoMatchSearchShowsNoResults() {
+    await this.openPayeesSearch()
+    const input = this.id('payees_input_search')
+    const ibanRows = () => $$('//android.widget.TextView[string-length(@text) > 14 and translate(substring(@text,1,2),"ABCDEFGHIJKLMNOPQRSTUVWXYZ","")="" and translate(substring(@text,3,2),"0123456789","")=""]')
+    await browser.waitUntil(async () => (await ibanRows().length) > 0, { timeout: 15000, interval: 500, timeoutMsg: 'TC5799: Pay search lists no payees before searching' })
+    await this.tap(input)
+    const field = $('//android.widget.EditText')
+    await field.setValue('zqxjvw')
+    await browser.pause(2500)
+    const left = await ibanRows().length
+    const recent = await $('//*[@text="Recent Payees"]').isExisting().catch(() => false)
+    console.log(`[TC5799] "zqxjvw": ${left} payee rows, Recent Payees shown=${recent}`)
+    if (left > 0 || recent) throw new Error(`TC5799: a search with no matches should list nothing (rows ${left}, Recent Payees ${recent})`)
+    await field.setValue('a')
+    await browser.waitUntil(async () => (await ibanRows().length) > 0, { timeout: 10000, interval: 500, timeoutMsg: 'TC5799: a one-letter search should list payees again' })
+    // Leave the query empty: a leftover "a" would hide phone-number contacts from later steps (TC3292).
+    await this.tap(this.id('payees_button_inputSearchClearText')).catch(() => field.clearValue())
+    await browser.pause(800)
+    if (String(await field.getText().catch(() => '')).trim() === 'a') await field.clearValue().catch(() => {})
+    await this.tap(this.id('payees_button_cancelSearch')).catch(() => browser.back())
+    await browser.pause(1000)
   }
 
   private async selectedFilter() {
@@ -54,7 +81,8 @@ class PayeesSearchPage extends BasePage {
     await this.openPayeesSearch()
     await this.tap(this.filter('Contacts'))
     // Moneybase users show a name (e.g. "Kertesz"); a phone-only row named by its number is not on Moneybase.
-    const contact = $('(//*[starts-with(@content-desc,"+") and string-length(@content-desc)>8 and not(contains(@content-desc," "))])[1]')
+    // BrowserStack devices may instead list named contacts under "Other Contacts" (not on Moneybase).
+    const contact = $('(//*[starts-with(@content-desc,"+") and string-length(@content-desc)>8 and not(contains(@content-desc," "))] | //*[@text="Other Contacts"]/following::*[@content-desc and string-length(@content-desc)>2][1])[1]')
     await contact.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC3292: no phone contact listed under Contacts' })
     await this.tap(contact)
     let pkg = 'com.moneybase.qa'
