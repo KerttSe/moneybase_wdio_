@@ -1,5 +1,5 @@
 import BasePage from './BasePage'
-import { $, browser } from '@wdio/globals'
+import { $, $$, browser } from '@wdio/globals'
 import type { AuthData } from '../data/credentials'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { markBrowserStackStep } from '../helpers/browserstack.helper'
@@ -465,6 +465,82 @@ async selectCountry(country: string) {
 
 
 
+
+// Country-code picker (signed-out mobile entry): read-only helpers for the picker cases.
+async countryCodeText(): Promise<string> {
+  const xp = browser.isIOS
+    ? '//*[@name="register_button_countryCode"]//XCUIElementTypeStaticText'
+    : '//*[contains(@resource-id,"register_button_countryCode")]//android.widget.TextView'
+  const els = await $$(xp)
+  const parts: string[] = []
+  for (const el of els) parts.push(String(await el.getText().catch(() => '')).trim())
+  return parts.filter(Boolean).join('').replace(/\s+/g, '')
+}
+
+async openCountryPicker() {
+  await this.countryCodeBtn.waitForExist({ timeout: 20000 })
+  await this.countryCodeBtn.click()
+  await this.countrySearchTap.waitForExist({ timeout: 20000 })
+}
+
+async isCountryPickerOpen(): Promise<boolean> {
+  if (browser.isAndroid) return $('//*[contains(@resource-id,"countryPicker_input_search")]').isExisting().catch(() => false)
+  return this.countrySearchTap.isDisplayed().catch(() => false)
+}
+
+async searchCountryPicker(query: string) {
+  await this.countrySearchTap.click()
+  await browser.pause(250)
+  const input = await this.getCountrySearchInput()
+  if (browser.isIOS) {
+    await input.waitForExist({ timeout: 10000 })
+    await input.click()
+    try { await input.clearValue() } catch {}
+    await input.setValue(query)
+  } else if (await input.isDisplayed().catch(() => false)) {
+    await input.click()
+    try { await input.clearValue() } catch {}
+    try { await input.addValue(query) } catch { await this.typeAndroidFallback(query) }
+  } else {
+    await this.typeAndroidFallback(query)
+  }
+  await browser.pause(1500)
+}
+
+// Names of the countries the picker currently lists.
+async countryPickerResults(): Promise<string[]> {
+  const out: string[] = []
+  if (browser.isIOS) {
+    const els = await $$('-ios predicate string:name BEGINSWITH "country_item_"')
+    for (const el of els) out.push(String(await el.getAttribute('name').catch(() => '')).replace('country_item_', ''))
+  } else {
+    const els = await $$('//*[contains(@resource-id,"country_item_")]')
+    for (const el of els) out.push(String(await el.getAttribute('resource-id').catch(() => '')).split('country_item_').pop() || '')
+  }
+  return out.filter(Boolean)
+}
+
+async countryPickerShows(country: string, dialCode: string): Promise<boolean> {
+  const item = this.countryItem(country)
+  if (!(await item.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false))) return false
+  const code = browser.isIOS
+    ? $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label IN {"+ ${dialCode}", "+${dialCode}"}`)
+    : $(`//*[@text="+ ${dialCode}" or @text="+${dialCode}" or @content-desc="+ ${dialCode}" or @content-desc="+${dialCode}"]`)
+  return code.isExisting().catch(() => false)
+}
+
+async closeCountryPicker() {
+  const close = browser.isIOS
+    ? $('-ios predicate string:type == "XCUIElementTypeButton" AND name == "close"')
+    : $('//*[@content-desc="close" or @content-desc="Close" or @content-desc="Navigate up" or @content-desc="Back"]')
+  if (await close.isExisting().catch(() => false)) await close.click()
+  // Android: the first Back only hides the keyboard; the picker's close button has no label.
+  for (let i = 0; browser.isAndroid && i < 3 && (await this.isCountryPickerOpen()); i++) {
+    await browser.back()
+    await browser.pause(1000)
+  }
+  await browser.pause(1000)
+}
 
 /* ---------- MOBILE ---------- */
 

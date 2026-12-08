@@ -159,6 +159,8 @@
     ],
     "signedOut": [
       "authentication.phoneValidation",
+      "authentication.countryCodeSearch",
+      "authentication.countryCodeNoMatch",
       "authentication.recoveryQuestions",
       "authentication.welcomeSignIn",
       "lifecycle.freshInstallWelcome"

@@ -241,6 +241,8 @@ jobs:
                 'authentication.passcodeLockout.spec.ts',
                 'authentication.otpCountdown.spec.ts',
                 'authentication.phoneValidation.spec.ts',
+                'authentication.countryCodeSearch.spec.ts',
+                'authentication.countryCodeNoMatch.spec.ts',
                 'authentication.securityAccount.spec.ts',
                 'authentication.incorrectOtp.spec.ts',
                 'authentication.otpLockout.spec.ts',
