@@ -141,6 +141,8 @@ jobs:
                 'bankTransfer.business.spec.ts',
                 'bankTransfer.businessUnavailable.spec.ts',
                 'bankTransfer.p2p.individual.spec.ts',
+                'bankTransfer.p2pZeroAmount.spec.ts',
+                'bankTransfer.p2pAboveBalance.spec.ts',
                 'bankTransfer.sepa.individual.spec.ts',
                 'bankTransfer.sepaAmountLength.spec.ts',
                 'bankTransfer.sepaReferenceLimit.spec.ts',

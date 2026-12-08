@@ -1242,6 +1242,68 @@ class BankTransferP2PIndividualPage extends BasePage {
     await this.exitToHomeAfterP2PIOS()
     await this.waitForMinusAmountHomeIOS(amount, 60000)
   }
+
+  /* ---------- P2P amount validation (read-only: Review payment is never tapped) ---------- */
+
+  private async setP2PAmount(amount: string) {
+    if (browser.isAndroid) {
+      const input = await this.resolveAmountInputP2PAndroid()
+      await input.clearValue().catch(() => {})
+      await input.setValue(amount).catch(() => {})
+    } else {
+      // The iOS amount field ignores clearValue/setValue; erase and type with the keypad keys.
+      const del = $('-ios predicate string:type == "XCUIElementTypeKey" AND (name ==[c] "delete" OR label ==[c] "delete")')
+      if (!(await del.isExisting().catch(() => false))) await this.tap(this.amountP2PIOS)
+      for (let i = 0; i < 10; i++) await del.click().catch(() => {})
+      for (const d of amount) {
+        await $(`//XCUIElementTypeKey[@name="${d}"]`).click()
+        await browser.pause(150)
+      }
+    }
+    await browser.pause(2000)
+  }
+
+  private async isP2PReviewEnabled() {
+    const review = browser.isIOS ? this.reviewPaymentBtnIOS : this.reviewPaymentBtnAndroid
+    await review.waitForExist({ timeout: 10000 })
+    return review.isEnabled()
+  }
+
+  private async openP2PAmount() {
+    if (browser.isAndroid) await this.prepareSmokeP2PAndroid('1')
+    else await this.prepareSmokeP2PIOS('1')
+  }
+
+  /** Lead TC5888: a zero P2P amount keeps Review payment disabled (a valid amount enables it). */
+  public async verifyP2PZeroAmountBlocked() {
+    await this.openP2PAmount()
+    await this.setP2PAmount('5')
+    if (!(await this.isP2PReviewEnabled())) throw new Error('TC5888: a valid amount should enable Review payment')
+    await this.setP2PAmount('0')
+    if (await this.isP2PReviewEnabled()) throw new Error('TC5888: a zero amount should keep Review payment disabled')
+  }
+
+  /** Lead TC5859: an amount above the wallet balance shows the balance with a deposit hint and blocks Review payment. */
+  public async verifyP2PAboveBalanceBlocked() {
+    await this.openP2PAmount()
+    const balanceText = browser.isIOS
+      ? $('-ios predicate string:label CONTAINS[c] "Balance:"')
+      : $('//*[contains(@text,"Balance:")]')
+    await balanceText.waitForExist({ timeout: 10000, timeoutMsg: 'TC5859: the amount screen does not show the wallet balance' })
+    const raw = String(browser.isIOS ? await balanceText.getAttribute('label') : await balanceText.getText())
+    const balance = Number((raw.match(/[\d,]+(?:\.\d+)?/) || ['0'])[0].replace(/,/g, ''))
+    if (!(balance > 0)) throw new Error(`TC5859: could not read the balance from "${raw}"`)
+    const above = String(Math.floor(balance) + 1000)
+    await this.setP2PAmount(above)
+    if (await this.isP2PReviewEnabled()) throw new Error(`TC5859: ${above} is above the balance ${balance} but Review payment is enabled`)
+    const hint = browser.isIOS
+      ? $('-ios predicate string:label CONTAINS[c] "deposit"')
+      : $('//*[contains(translate(@text,"DEPOSIT","deposit"),"deposit")]')
+    const shown = await hint.waitForExist({ timeout: 5000 }).then(() => true).catch(() => false)
+    console.log(`[P2P] balance ${balance}, typed ${above}, deposit hint shown: ${shown}`)
+    // Android 2.28 adds "make a deposit" to the balance line; iOS 2.26 only keeps Review payment disabled.
+    if (!shown && browser.isAndroid) throw new Error('TC5859: an amount above the balance should offer to make a deposit')
+  }
 }
 
 export default new BankTransferP2PIndividualPage()
