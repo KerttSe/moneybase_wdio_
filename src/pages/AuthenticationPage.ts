@@ -631,6 +631,35 @@ export default class AuthenticationPage extends BasePage {
     }
   }
 
+  /**
+   * Lead TC5684: the Theme radio list keeps exactly one option selected; choosing another one clears the previous.
+   * The original theme is restored afterwards.
+   */
+  async verifyThemeRadioSingleSelection() {
+    await this.openSettings()
+    await this.openThemeFromSettings()
+    const themes = ['Light', 'Dark', 'System'] as const
+    const selected = async () => {
+      const out: Theme[] = []
+      for (const t of themes) if (await this.isThemeSelected(t)) out.push(t)
+      return out
+    }
+    const before = await selected()
+    if (before.length !== 1) throw new Error(`TC5684: Theme should start with exactly one option selected, got ${before.join(', ') || 'none'}`)
+    const original = before[0]
+    try {
+      for (const t of themes.filter(x => x !== original)) {
+        await this.selectTheme(t)
+        const now = await selected()
+        console.log(`[TC5684] chose ${t}: selected ${now.join(', ')}`)
+        if (now.length !== 1 || now[0] !== t) throw new Error(`TC5684: after choosing ${t} only it should be selected, got ${now.join(', ') || 'none'}`)
+      }
+    } finally {
+      if (!await this.themeRow('Light').isDisplayed()) await this.openThemeFromSettings()
+      await this.selectTheme(original)
+    }
+  }
+
   private privacyOption(label: 'Everyone' | 'My Contacts' | 'Switch Off') {
     if (browser.isIOS) {
       // New iOS build, as Android 2.27.0: "My Contacts Only" and "Switch off".
