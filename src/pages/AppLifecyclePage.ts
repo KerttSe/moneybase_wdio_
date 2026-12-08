@@ -115,6 +115,23 @@ class AppLifecyclePage {
     await this.verifyLoginGate()
   }
 
+  /** Lead TC6077 (Android): after a force stop the relaunched app asks for the passcode instead of opening Home. */
+  async verifyForceStopRequiresLoginAndroid() {
+    if (!browser.isAndroid) throw new Error('TC6077 is Android-only')
+    const caps = browser.capabilities as Record<string, unknown>
+    const pkg = String(caps['appium:appPackage'] || caps.appPackage || 'com.moneybase.qa')
+    const homeScreen = $('//*[contains(@resource-id,"home_screen")]')
+    // waitForHomeLoaded also closes the "More menu has been moved" tip popup that hides Home.
+    await HomeScreenPage.waitForHomeLoaded()
+    await homeScreen.waitForExist({ timeout: 20000, timeoutMsg: 'TC6077: Home was not shown before the force stop' })
+    await browser.terminateApp(pkg)
+    await browser.pause(2000)
+    await browser.activateApp(pkg)
+    const gate = $('//*[@content-desc="keypad_text_1" or contains(@resource-id,"keypad_text_1") or contains(@resource-id,"register_input_mobileNumber") or contains(@resource-id,"otp_input")]')
+    await gate.waitForExist({ timeout: 40000, timeoutMsg: 'TC6077: the relaunched app did not ask for the passcode' })
+    if (await homeScreen.isExisting().catch(() => false)) throw new Error('TC6077: Home opened after a force stop without the passcode')
+  }
+
   async verifyShortBackgroundResumesHome() {
     this.requireIOS()
     await browser.background(3)

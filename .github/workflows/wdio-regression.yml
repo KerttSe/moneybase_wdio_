@@ -119,6 +119,7 @@ jobs:
                 'support.openChat.spec.ts',
                 'authentication.welcomeSignIn.spec.ts',
                 'lifecycle.regression.spec.ts',
+                'lifecycle.forceStop.spec.ts',
                 'lifecycle.freshInstallWelcome.spec.ts',
                 'homeScreen.spec.ts',
                 'homeAccountSwitch.spec.ts',

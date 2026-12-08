@@ -1337,6 +1337,8 @@ class HomeScreenPage extends BasePage {
 
       await browser.waitUntil(
         async () => {
+          // DashboardActivity is current while the More-menu tip popup hides Home, so close the tip first.
+          await this.dismissAndroidMoreMenuTooltipIfShown().catch(() => false)
           const homeShown = await this.homeRoot.isDisplayed().catch(() => false)
             || await this.homeRoot.isExisting().catch(() => false)
           if (homeShown) return true

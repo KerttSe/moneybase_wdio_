@@ -250,6 +250,20 @@ export default class BasePage {
     })
   }
 
+  /**
+   * The "More menu has been moved" tip is a separate popup window: while it is open the Home hierarchy is hidden
+   * (no home_screen) even though DashboardActivity is current. Close it if it is shown; one lookup when it is not.
+   */
+  protected async dismissAndroidMoreMenuTooltipIfShown() {
+    if (!browser.isAndroid) return false
+    if (!(await this.androidMoreMenuMovedTooltipTitle.isExisting().catch(() => false))) return false
+    if (await this.dismissAndroidTooltipTextIfVisible()) return true
+    await browser.back().catch(() => {})
+    await this.androidMoreMenuMovedTooltipTitle.waitForExist({ reverse: true, timeout: 7000 }).catch(() => {})
+    await browser.pause(300)
+    return true
+  }
+
   private async dismissAndroidTooltipTextIfVisible() {
     const dismissTextShown = await this.androidMoreMenuMovedTooltipDismissText.isDisplayed().catch(() => false)
     if (!dismissTextShown) return false
