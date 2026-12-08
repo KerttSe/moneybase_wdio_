@@ -666,4 +666,33 @@ export default class TransactionsPage extends BasePage {
     if (reason.length < 2 || reason.join(' ').length < 20) throw new Error(`TC5748: no decline reason shown (got "${reason.join(' / ')}")`)
     if (!/^\*{4} \*{4} \*{4} \d{4}$/.test(card)) throw new Error(`TC5748: Card used should be a masked card number, got "${card}"`)
   }
+
+  /**
+   * Lead TC6059 (Android): the edge back gesture leaves Transactions for Home just like the Back button. Read-only.
+   */
+  async verifyBackGestureMatchesBackButtonAndroid() {
+    const home = $('//*[contains(@resource-id,"home_screen")]')
+    const leaveWith = async (how: 'gesture' | 'button') => {
+      await this.tapShowAll()
+      await this.verifyTransactionsScreen()
+      await browser.pause(1500)
+      if (how === 'gesture') {
+        const { width, height } = await browser.getWindowRect()
+        const y = Math.round(height * 0.5)
+        await browser.performActions([{ type: 'pointer', id: 'edge', parameters: { pointerType: 'touch' }, actions: [
+          { type: 'pointerMove', duration: 0, x: 1, y }, { type: 'pointerDown', button: 0 },
+          { type: 'pointerMove', duration: 250, x: Math.round(width * 0.6), y }, { type: 'pointerUp', button: 0 }] }])
+        await browser.releaseActions().catch(() => {})
+      } else {
+        await browser.pressKeyCode(4)
+      }
+      const back = await home.waitForDisplayed({ timeout: 10000 }).then(() => true).catch(() => false)
+      console.log(`[TC6059] ${how}: back on Home=${back}`)
+      return back
+    }
+    const byButton = await leaveWith('button')
+    if (!byButton) throw new Error('TC6059: the Back button did not return from Transactions to Home')
+    const byGesture = await leaveWith('gesture')
+    if (!byGesture) throw new Error('TC6059: the back gesture should return from Transactions to Home like the Back button')
+  }
 }
