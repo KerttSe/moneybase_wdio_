@@ -1156,6 +1156,125 @@ class BankTransferSepaIndividualPage extends BasePage {
     await this.exitToHomeAfterPaymentIOS()
     await this.waitForMinusAmountHomeIOS(amount, 60000)
   }
+
+  /* ======================
+   * Make payment screen for a payee picked by name on the Pay tab (read-only: Review is never tapped).
+   * ====================== */
+
+  /** Visible texts with their top y (iOS label, Android text or content-desc). */
+  private async screenTexts() {
+    const src = String(await browser.getPageSource())
+    const attr = (n: string, a: string) => (n.match(new RegExp(`\\s${a}="([^"]*)"`)) || [])[1] || ''
+    return src.split('<').slice(1).map((n) => {
+      const label = browser.isIOS ? attr(n, 'label') : attr(n, 'text') || attr(n, 'content-desc')
+      const y = browser.isIOS ? Number(attr(n, 'y')) : Number((attr(n, 'bounds').match(/^\[\d+,(\d+)\]/) || [])[1])
+      return { label, y }
+    }).filter((i) => i.label && Number.isFinite(i.y))
+  }
+
+  private get makePaymentAmount() {
+    return browser.isIOS ? this.amountInputIOS : $('//*[contains(@resource-id,"bankTransfer_input_amount")]')
+  }
+
+  private get makePaymentReview() {
+    return browser.isIOS ? this.reviewPaymentBtnIOS : this.reviewPaymentBtnAndroid
+  }
+
+  /** The amount shown in the make-payment amount field ("€0", "€7"). */
+  private async makePaymentAmountText() {
+    const { y } = await this.makePaymentAmount.getLocation()
+    const { height } = await this.makePaymentAmount.getSize()
+    const amounts = (await this.screenTexts()).filter((i) => /^[€$£][\d,.]+$/.test(i.label) && i.y >= y - 5 && i.y <= y + height)
+    return amounts[0]?.label ?? ''
+  }
+
+  /** Presses one digit (or delete) on the keyboard without tapping the amount field first. */
+  private async pressAmountKey(key: string) {
+    if (browser.isIOS) {
+      await $(`//XCUIElementTypeKey[@name="${key === 'delete' ? 'Delete' : key}"]`).click()
+    } else {
+      await browser.pressKeyCode(key === 'delete' ? 67 : 7 + Number(key))
+    }
+    await browser.pause(700)
+  }
+
+  /** Pay tab -> payee row -> details (returns the payee currency shown there) -> Pay -> make payment screen. */
+  private async openMakePaymentForPayee(payee: string) {
+    await this.ensureIndividualAccount()
+    if (browser.isIOS) {
+      await this.tapPayTabAndWaitIOS()
+      await browser.pause(1500)
+      await this.dismissContactsPermissionIOS()
+      await this.payScreenIOS.waitForExist({ timeout: 15000 })
+    } else {
+      await this.dismissKnownAndroidBlockingPopups(4).catch(() => false)
+      await this.payTabAndroid.waitForDisplayed({ timeout: 20000, timeoutMsg: 'Pay tab not shown (Android)' })
+      await this.payTabAndroid.click()
+    }
+    const row = browser.isIOS
+      ? $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${payee}"`)
+      : $(`(//*[@text="${payee}" or starts-with(@content-desc,"${payee}")]/ancestor-or-self::*[@clickable="true"][1])[1]`)
+    await row.waitForDisplayed({ timeout: 20000, timeoutMsg: `the Pay tab lists no payee "${payee}"` })
+    await row.click()
+    const payBtn = browser.isIOS ? this.beneficiaryPayBtnIOS : this.beneficiaryPayBtnAndroid
+    await payBtn.waitForDisplayed({ timeout: 20000, timeoutMsg: `"${payee}" details have no Pay button` })
+    const details = await this.screenTexts()
+    const currencyRow = details.find((i) => i.label === 'Currency')
+    const currency = details.find((i) => currencyRow && /^[A-Z]{3}$/.test(i.label) && Math.abs(i.y - currencyRow.y) < 15)?.label
+    if (!currency) throw new Error(`"${payee}" details show no Currency value`)
+    await payBtn.click()
+    await this.makePaymentAmount.waitForExist({ timeout: 20000, timeoutMsg: 'the make payment screen did not open' })
+    await browser.pause(1500)
+    return currency
+  }
+
+  /**
+   * Lead TC5884 + TC5885: the make payment screen opens with the amount field focused (keyboard up, a digit typed
+   * without tapping lands in the amount) and its header shows the payee name with the payee's currency badge.
+   */
+  public async verifyMakePaymentOpensFocusedWithCurrencyBadge(payee: string) {
+    const currency = await this.openMakePaymentForPayee(payee)
+    // TC5885: payee title and currency badge sit in the header, above the amount field.
+    const amountTop = (await this.makePaymentAmount.getLocation()).y
+    const header = (await this.screenTexts()).filter((i) => i.y < amountTop)
+    console.log(`[SEPA] TC5885 header: ${header.map((i) => i.label).join(' | ')} (payee currency ${currency})`)
+    if (!header.some((i) => i.label === payee)) throw new Error(`TC5885: the make payment header does not show "${payee}"`)
+    if (!header.some((i) => i.label === currency)) throw new Error(`TC5885: the make payment header has no ${currency} badge`)
+    // TC5884: keyboard up and the amount field takes a digit with no tap.
+    if (!(await browser.isKeyboardShown())) throw new Error('TC5884: the keyboard is not shown when make payment opens')
+    if (browser.isAndroid && String(await this.makePaymentAmount.getAttribute('focused')) !== 'true') {
+      throw new Error('TC5884: the amount field is not focused when make payment opens')
+    }
+    const before = await this.makePaymentAmountText()
+    await this.pressAmountKey('7')
+    const typed = await this.makePaymentAmountText()
+    console.log(`[SEPA] TC5884 amount on open "${before}", after pressing 7 "${typed}"`)
+    if (typed.replace(/\D/g, '') !== '7') throw new Error(`TC5884: a digit typed on open did not reach the amount (shows "${typed}")`)
+    await this.pressAmountKey('delete')
+  }
+
+  /**
+   * Lead TC5837: a zero amount cannot be reviewed. Review Payment is disabled at €0 and stays disabled after typing 0;
+   * it enables for 1 and disables again once the amount is back to 0. Review is never tapped.
+   */
+  public async verifyZeroAmountCannotBeReviewed(payee: string) {
+    await this.openMakePaymentForPayee(payee)
+    const enabled = async () => String(await this.makePaymentReview.getAttribute('enabled')) === 'true'
+    await this.makePaymentReview.waitForExist({ timeout: 10000, timeoutMsg: 'make payment has no Review Payment button' })
+    if ((await this.makePaymentAmountText()).replace(/\D/g, '') !== '0') throw new Error(`TC5837: make payment did not open at 0 (shows "${await this.makePaymentAmountText()}")`)
+    if (await enabled()) throw new Error('TC5837: Review Payment is enabled at amount 0')
+    await this.pressAmountKey('0')
+    const zero = await this.makePaymentAmountText()
+    if (zero.replace(/\D/g, '') !== '0') throw new Error(`TC5837: typing 0 shows "${zero}"`)
+    if (await enabled()) throw new Error('TC5837: Review Payment is enabled after typing 0')
+    await this.pressAmountKey('delete')
+    await this.pressAmountKey('1')
+    await browser.waitUntil(enabled, { timeout: 8000, timeoutMsg: 'TC5837: Review Payment never enabled for amount 1, so the zero check proves nothing' })
+    await this.pressAmountKey('delete')
+    await browser.pause(800)
+    console.log(`[SEPA] TC5837 back to "${await this.makePaymentAmountText()}", Review enabled=${await enabled()}`)
+    if (await enabled()) throw new Error('TC5837: Review Payment stayed enabled after deleting back to 0')
+  }
 }
 
 export default new BankTransferSepaIndividualPage()

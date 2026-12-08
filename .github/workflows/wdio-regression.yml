@@ -279,6 +279,8 @@ jobs:
                 'settings.themeRadio.spec.ts',
                 'home.showUpTo.spec.ts',
                 'home.walletFilterRecent.spec.ts',
+                'bankTransfer.makePaymentOpen.spec.ts',
+                'bankTransfer.zeroAmount.spec.ts',
                 'more.aboutUs.spec.ts',
                 'personalDetails.nameEditConfirmation.spec.ts',
                 'profile.logout.spec.ts',
