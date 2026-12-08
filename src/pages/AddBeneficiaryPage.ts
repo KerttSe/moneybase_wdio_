@@ -2732,6 +2732,72 @@ export default class AddBeneficiaryPage extends BasePage {
   }
 
   /** Lead TC5811 (Android): same checks as iOS, judged by the address screen opening. Nothing is submitted. */
+  /**
+   * Lead TC5874: Back from the bank details screen returns to the country and currency screen with the chosen
+   * country (United States of America) and currency (US Dollar) kept. Nothing is filled or submitted.
+   */
+  async verifyBackFromDetailsKeepsCountryAndCurrency() {
+    const usText = browser.isIOS
+      ? $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "United States of America"')
+      : $('//*[@text="United States of America" or @content-desc="United States of America"]')
+    const usdText = browser.isIOS
+      ? $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "US Dollar"')
+      : $('//*[@text="US Dollar" or @content-desc="US Dollar" or @text="USD"]')
+    if (browser.isIOS) {
+      await this.openAnotherPersonBeneficiaryIOS()
+      await this.selectUnitedStatesUsdIOS()
+      // The back button is the navigation bar's first button (labelled "Add Beneficiary").
+      const back = $('-ios class chain:**/XCUIElementTypeNavigationBar/XCUIElementTypeButton[1]')
+      await back.waitForExist({ timeout: 10000, timeoutMsg: 'TC5874: no back button on the bank details screen (iOS)' })
+      await this.tap(back)
+      await this.countryPickerIOS.waitForExist({ timeout: 15000, timeoutMsg: 'TC5874: Back did not return to the country and currency screen (iOS)' })
+    } else {
+      await this.openPayTabForBeneficiaryAndroid()
+      await this.tapNewTransferOrAddAndroid()
+      await this.tapAddBeneficiaryBtnAndroid()
+      await this.chooseAnotherPersonAndroid()
+      await this.selectCountryForBeneficiaryAndroid('USD')
+      await this.selectCurrencyForBeneficiaryAndroid('USD')
+      await this.accountNumberInputAndroid.waitForExist({ timeout: 15000, timeoutMsg: 'TC5874: the US bank details screen did not open (Android)' })
+      await browser.hideKeyboard().catch(() => {})
+      const back = $('//*[@content-desc="Back" or @content-desc="Navigate up" or contains(@resource-id,"button_back")]')
+      if (await back.isDisplayed().catch(() => false)) await this.tap(back)
+      else await browser.back()
+      await this.countryPickerAndroid.waitForExist({ timeout: 15000, timeoutMsg: 'TC5874: Back did not return to the country and currency screen (Android)' })
+    }
+    await usText.waitForExist({ timeout: 10000, timeoutMsg: 'TC5874: the chosen country United States of America was not kept' })
+    await usdText.waitForExist({ timeout: 10000, timeoutMsg: 'TC5874: the chosen currency US Dollar was not kept' })
+    console.log('[TC5874] Back from bank details kept United States of America / US Dollar')
+  }
+
+  /** Lead TC5808: the Add Beneficiary country picker search lists the matching countries only. */
+  async verifyBeneficiaryCountryPickerSearch() {
+    if (browser.isIOS) {
+      await this.openAnotherPersonBeneficiaryIOS()
+      await this.tap(this.countryPickerIOS)
+      await this.countrySearchInputIOS.waitForExist({ timeout: 15000 })
+      await this.countrySearchInputIOS.setValue('Germ')
+    } else {
+      await this.openPayTabForBeneficiaryAndroid()
+      await this.tapNewTransferOrAddAndroid()
+      await this.tapAddBeneficiaryBtnAndroid()
+      await this.chooseAnotherPersonAndroid()
+      await this.countryPickerAndroid.waitForExist({ timeout: 15000 })
+      await this.tap(this.countryPickerAndroid)
+      await this.countrySearchInputAndroid.waitForExist({ timeout: 15000 })
+      await this.type(this.countrySearchInputAndroid, 'Germ')
+    }
+    await browser.pause(1500)
+    const country = (name: string) => browser.isIOS
+      ? $(`-ios predicate string:type IN {"XCUIElementTypeStaticText","XCUIElementTypeCell","XCUIElementTypeButton"} AND (label == "${name}" OR name == "${name}")`)
+      : $(`//android.widget.TextView[@text="${name}"]`)
+    await country('Germany').waitForExist({ timeout: 10000, timeoutMsg: 'TC5808: searching "Germ" should list Germany' })
+    for (const other of ['Malta', 'France', 'Italy']) {
+      if (await country(other).isDisplayed().catch(() => false)) throw new Error(`TC5808: searching "Germ" should not list ${other}`)
+    }
+    console.log('[TC5808] country search "Germ" lists Germany and hides other countries')
+  }
+
   async verifyNonIbanCountryFieldsAndroid(params: { name: string; surname: string; account: string; bic: string; bankName: string }) {
     await this.openPayTabForBeneficiaryAndroid()
     await this.tapNewTransferOrAddAndroid()

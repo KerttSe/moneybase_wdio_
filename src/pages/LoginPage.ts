@@ -468,6 +468,11 @@ async selectCountry(country: string) {
 
 // Country-code picker (signed-out mobile entry): read-only helpers for the picker cases.
 async countryCodeText(): Promise<string> {
+  // Android 2.28: the code is the Spinner's own text ("🇩🇪  +49"); it has no child TextView.
+  if (browser.isAndroid) {
+    const own = String(await $('//*[contains(@resource-id,"register_button_countryCode")]').getText().catch(() => '')).trim()
+    if (own) return own.replace(/\s+/g, '')
+  }
   const xp = browser.isIOS
     ? '//*[@name="register_button_countryCode"]//XCUIElementTypeStaticText'
     : '//*[contains(@resource-id,"register_button_countryCode")]//android.widget.TextView'

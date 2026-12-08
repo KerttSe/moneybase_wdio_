@@ -1304,6 +1304,87 @@ class BankTransferP2PIndividualPage extends BasePage {
     // Android 2.28 adds "make a deposit" to the balance line; iOS 2.26 only keeps Review payment disabled.
     if (!shown && browser.isAndroid) throw new Error('TC5859: an amount above the balance should offer to make a deposit')
   }
+
+  /** Lead TC5834: a Moneybase contact's details show their name, mobile number and a Pay action (Pay is not tapped). */
+  public async verifyContactDetailsShowNameMobileAndPay() {
+    let name = ''
+    if (browser.isAndroid) {
+      await this.ensureSingleAccountAndroid()
+      await this.openPayTabAndroid()
+      await this.firstMoneybaseFriendAndroid.waitForExist({ timeout: 20000 })
+      name = String(await this.firstMoneybaseFriendAndroid.$('./preceding-sibling::android.widget.TextView[1]').getText().catch(() => ''))
+      await this.tap(this.firstMoneybaseFriendAndroid)
+      await this.beneficiaryPayBtnAndroid.waitForExist({ timeout: 20000, timeoutMsg: 'TC5834: contact details have no Pay action' })
+    } else {
+      await this.ensureIndividualAccountIOS()
+      await this.tapPayTabAndWaitIOS()
+      await browser.pause(2500)
+      await this.dismissContactsPermissionIOS()
+      await this.dismissContactsPermissionIOS()
+      await this.carlosCatIOS.waitForExist({ timeout: 20000 })
+      name = AUTH.recentPayeeName || 'Carlos Cat'
+      await this.carlosCatIOS.click()
+      await this.beneficiaryPayBtnIOS.waitForExist({ timeout: 20000, timeoutMsg: 'TC5834: contact details have no Pay action' })
+    }
+    await browser.pause(1000)
+    const src = String(await browser.getPageSource())
+    const texts = [...src.matchAll(browser.isIOS ? /label="([^"]*)"/g : /text="([^"]*)"/g)].map(m => m[1])
+    const mobile = texts.find(t => /^\+\d[\d ]{7,}$/.test(t.trim()))
+    // Android labels the rows "Full Name" / "Mobile Number"; the value is the next non-empty text.
+    const labelled = texts.indexOf('Full Name')
+    if (labelled >= 0) name = texts.slice(labelled + 1).find(t => t.trim()) || name
+    const hasName = !!name && !/^\+?\d/.test(name) && texts.some(t => t.trim() === name.trim())
+    console.log(`[P2P] contact details: name "${name}" shown=${hasName}, mobile ${mobile || '-'}`)
+    if (!hasName) throw new Error(`TC5834: contact details should show the contact's name "${name}"`)
+    if (!mobile) throw new Error('TC5834: contact details should show the mobile number')
+  }
+
+  /**
+   * Lead TC5886: the P2P review sheet has no fee and no breakdown. Stops at the slide-to-pay sheet; the slider is
+   * never dragged, so nothing is sent.
+   */
+  public async verifyP2PReviewHasNoFee() {
+    if (browser.isAndroid) {
+      await this.prepareSmokeP2PAndroid('1')
+      await this.reviewSmokeP2PAndroid('1')
+    } else {
+      await this.prepareSmokeP2PIOS('1')
+      await this.reviewSmokeP2PIOS('1')
+    }
+    await browser.pause(1500)
+    const src = String(await browser.getPageSource())
+    const texts = [...src.matchAll(browser.isIOS ? /label="([^"]*)"/g : /text="([^"]*)"/g)].map(m => m[1].trim()).filter(Boolean)
+    console.log(`[P2P] review sheet: ${[...new Set(texts)].join(' | ').slice(0, 800)}`)
+    const feeRows = texts.filter(t => /\bfees?\b|breakdown|commission/i.test(t) && !/^no fees?$/i.test(t))
+    if (feeRows.length) throw new Error(`TC5886: the P2P review should show no fee or breakdown, found: ${feeRows.join(', ')}`)
+  }
+
+  /**
+   * Lead TC5612 (Android): the "make a deposit" link on the amount screen (amount above the balance) opens Add Funds.
+   * Read-only: Add Funds is only opened, nothing is deposited.
+   */
+  public async verifyDepositLinkOpensAddFundsAndroid() {
+    await this.openP2PAmount()
+    const balanceText = $('//*[contains(@text,"Balance:")]')
+    await balanceText.waitForExist({ timeout: 10000, timeoutMsg: 'TC5612: the amount screen does not show the wallet balance' })
+    const balance = Number((String(await balanceText.getText()).match(/[\d,]+(?:\.\d+)?/) || ['0'])[0].replace(/,/g, ''))
+    await this.setP2PAmount(String(Math.floor(balance) + 1000))
+    const link = $('//*[contains(translate(@text,"DEPOSIT","deposit"),"deposit")]')
+    await link.waitForExist({ timeout: 10000, timeoutMsg: 'TC5612: no deposit link for an amount above the balance' })
+    // The link is the tail of the balance line; tap its right end.
+    const r = await link.getElementRect(await link.elementId)
+    await browser.performActions([{ type: 'pointer', id: 'dl', parameters: { pointerType: 'touch' }, actions: [
+      { type: 'pointerMove', duration: 0, x: Math.round(r.x + r.width * 0.85), y: Math.round(r.y + r.height / 2) },
+      { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 80 }, { type: 'pointerUp', button: 0 }] }])
+    await browser.releaseActions().catch(() => {})
+    await browser.pause(2500)
+    const src = String(await browser.getPageSource())
+    const texts = [...src.matchAll(/text="([^"]*)"/g)].map(m => m[1].trim()).filter(Boolean)
+    console.log(`[P2P] after deposit link: ${[...new Set(texts)].join(' | ').slice(0, 600)}`)
+    if (!texts.some(t => /^(Add Funds|Add money|Deposit|Bank Transfer|Card Top-up|Debit Card|Top up)/i.test(t)) || texts.includes('Review Payment')) {
+      throw new Error('TC5612: the deposit link should open Add Funds')
+    }
+  }
 }
 
 export default new BankTransferP2PIndividualPage()
