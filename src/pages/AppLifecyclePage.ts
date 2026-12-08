@@ -2,6 +2,7 @@ import { $, browser } from '@wdio/globals'
 import { loginPage } from './LoginPage'
 import HomeScreenPage from './HomeScreenPage'
 import { navTab } from '../helpers/navTab'
+import { pngMeanRgb } from '../helpers/pngStats'
 
 class AppLifecyclePage {
   async verifyWelcomeCarousel() {
@@ -81,6 +82,99 @@ class AppLifecyclePage {
     await signIn.waitForDisplayed({ timeout: 10000 })
     await signIn.click()
     await loginPage.mobileInput.waitForDisplayed({ timeout: 15000 })
+  }
+
+  /**
+   * Lead TC5626 (Android 2.28): Welcome carousel navigation wraps around. The progress bar has one segment per slide;
+   * the accessibility node of a partly filled segment is widened to a 126 px touch target centred on the real fill,
+   * so its fill is 2 x (centre - segment left). The shown slide is the number of full segments. A slide lasts about
+   * 3 s, so taps wait for a fresh slide first. Next and Previous (the right and left tap zones) move one slide, and
+   * Next on the last slide goes back to the first. (TC5625: holding the screen does not pause the carousel on
+   * Android 2.28, reported.)
+   */
+  async verifyWelcomeCarouselWrapAndroid() {
+    if (!browser.isAndroid) throw new Error('verifyWelcomeCarouselWrapAndroid: Android only')
+    await browser.switchContext('NATIVE_APP')
+    const carousel = $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]')
+    await carousel.waitForDisplayed({ timeout: 40000, timeoutMsg: 'Welcome screen did not appear' })
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_button_progressBar")]').waitForExist({ timeout: 10000 })
+    const next = $('//*[contains(@resource-id,"welcomeToMoneybase_button_next")]')
+    const previous = $('//*[contains(@resource-id,"welcomeToMoneybase_button_previous")]')
+    // The running animation keeps UiAutomator2 from going idle, which makes every page-source read take seconds.
+    await browser.updateSettings({ waitForIdleTimeout: 0 })
+    try {
+      const state = async () => {
+        const src = String(await browser.getPageSource())
+        const at = src.indexOf('welcomeToMoneybase_button_progressBar')
+        const nodes = [...src.slice(at, at + 8000).matchAll(/bounds="\[(\d+),\d+\]\[(\d+),\d+\]"/g)].map((m) => [Number(m[1]), Number(m[2])])
+        const fills: number[] = []
+        // nodes[0] is the bar; then (segment, fill) pairs, left to right, inside the bar's width.
+        const [barLeft, barRight] = nodes[0] || [0, 0]
+        let prevLeft = -1
+        for (let i = 1; i + 1 < nodes.length && fills.length < 12; i += 2) {
+          const [l, r] = nodes[i]
+          const [fl, fr] = nodes[i + 1]
+          if (l < barLeft || r > barRight || l <= prevLeft || fl < l - 200 || fl > r) break
+          prevLeft = l
+          fills.push(fr - fl >= r - l ? 1 : Math.max(0, Math.min(1, (2 * ((fl + fr) / 2 - l)) / (r - l))))
+        }
+        const index = fills.findIndex((f) => f < 0.99)
+        return { index: index < 0 ? fills.length - 1 : index, fill: index < 0 ? 1 : fills[index], total: fills.length, fills }
+      }
+      // Waits until a slide has just started, so a tap lands well before the next auto-advance.
+      const fresh = async () => {
+        let s = await state()
+        for (let i = 0; i < 40 && s.fill > 0.35; i++) { await browser.pause(150); s = await state() }
+        return s
+      }
+      const log = (what: string, s: { index: number; fills: number[] }) =>
+        console.log(`[Welcome] ${what}: slide ${s.index} (${s.fills.map((f) => f.toFixed(2)).join(' ')})`)
+
+      const first = await fresh()
+      const total = first.total
+      if (total < 3) throw new Error(`TC5626: expected a multi-slide progress bar, found ${total} segment(s)`)
+      // Next and Previous move one slide.
+      let start = first
+      // Start away from the last slide, so Next cannot wrap; Previous also restarts the slide's timer.
+      for (let i = 0; i < total && start.index >= total - 2; i++) { await previous.click(); start = await state() }
+      log('start', start)
+      await next.click()
+      const afterNext = await state()
+      log('after Next', afterNext)
+      if (afterNext.index !== start.index + 1) throw new Error(`TC5626: Next should move one slide forward (${start.index} -> ${afterNext.index})`)
+      await previous.click()
+      const afterPrevious = await state()
+      log('after Previous', afterPrevious)
+      if (afterPrevious.index !== start.index) throw new Error(`TC5626: Previous should move back to slide ${start.index} (got ${afterPrevious.index})`)
+
+      // Wrap: tap Next up to the last slide, then Next goes back to the first.
+      let s = await fresh()
+      for (let i = 0; i < total + 2 && s.index !== total - 1; i++) { await next.click(); s = await state() }
+      if (s.index !== total - 1) throw new Error(`TC5626: could not reach the last slide (index ${s.index} of ${total})`)
+      // Late in the last slide the carousel may wrap by itself before the tap; step back and forward to restart it.
+      if (s.fill > 0.5) { await previous.click(); await next.click(); s = await state() }
+      log('last slide', s)
+      await next.click()
+      const wrapped = await state()
+      log('Next on the last slide', wrapped)
+      if (wrapped.index !== 0) throw new Error(`TC5626: Next on the last slide should wrap to the first (got slide ${wrapped.index})`)
+    } finally {
+      await browser.updateSettings({ waitForIdleTimeout: 10000 }).catch(() => {})
+    }
+  }
+
+  /**
+   * Lead TC5630 (Android 2.28): the Welcome screen is dark even though the device is in light mode (BrowserStack
+   * devices run the light system theme). Checks the mean luminance of a screenshot of the Welcome carousel.
+   */
+  async verifyWelcomeIsDarkAndroid() {
+    if (!browser.isAndroid) throw new Error('verifyWelcomeIsDarkAndroid: Android only')
+    await browser.switchContext('NATIVE_APP')
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]').waitForDisplayed({ timeout: 40000, timeoutMsg: 'Welcome screen did not appear' })
+    const [r, g, b] = pngMeanRgb(Buffer.from(await browser.takeScreenshot(), 'base64'))
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    console.log(`[Welcome] screenshot mean RGB ${r.toFixed(0)}/${g.toFixed(0)}/${b.toFixed(0)}, luminance ${luminance.toFixed(0)}`)
+    if (luminance > 110) throw new Error(`TC5630: the Welcome screen should be dark, mean luminance is ${luminance.toFixed(0)} of 255`)
   }
 
   // iOS Welcome rotates its pages on its own; wait for the Trust page and check its three badges.
