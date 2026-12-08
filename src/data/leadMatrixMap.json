@@ -46,6 +46,17 @@
    ]
   },
   {
+   "id": "TC5634",
+   "title": "[MEDIUM]{Native App}{Login}- Verify country code can be changed from the mobile number screen",
+   "section": "Authentication",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "authentication.countryCodeChange.spec.ts"
+   ]
+  },
+  {
    "id": "TC5635",
    "title": "[CRITICAL]{Native App}{Registration}- Verify new user registration up to the start of onboarding",
    "section": "Authentication",
@@ -482,6 +493,17 @@
    ]
   },
   {
+   "id": "TC5808",
+   "title": "[LOW]{Native App}{Add Beneficiary}- Verify country picker search",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.countrySearch.spec.ts"
+   ]
+  },
+  {
    "id": "TC5810",
    "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify IBAN country shows IBAN with optional BIC and bank name",
    "section": "Beneficiary (new)",
@@ -538,6 +560,28 @@
    ]
   },
   {
+   "id": "TC5834",
+   "title": "[LOW]{Native App}{Beneficiary Details}- Verify contact details show name, mobile and Pay",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "payees.contactDetails.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5874",
+   "title": "[LOW]{Native App}{Add Beneficiary}- Verify back from bank details returns to country and currency",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.backKeepsCountry.spec.ts"
+   ]
+  },
+  {
    "id": "TC5383",
    "title": "[MEDIUM]{Native App}{Pay Search}- Verify Pay search filters and section headers",
    "section": "P2P",
@@ -571,6 +615,28 @@
    ]
   },
   {
+   "id": "TC5859",
+   "title": "[HIGH]{Native App}{P2P Send}- Verify P2P amount above balance is blocked",
+   "section": "P2P",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.p2pAboveBalance.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5886",
+   "title": "[LOW]{Native App}{P2P Send}- Verify P2P has no fee and no breakdown",
+   "section": "P2P",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.p2pNoFee.spec.ts"
+   ]
+  },
+  {
    "id": "TC5887",
    "title": "[MEDIUM]{Native App}{P2P Send}- Verify P2P review details",
    "section": "P2P",
@@ -579,6 +645,17 @@
    "status": "Partially automated",
    "specs": [
     "bankTransfer.p2p.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5888",
+   "title": "[LOW]{Native App}{P2P Send}- Verify P2P zero amount cannot be sent",
+   "section": "P2P",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.p2pZeroAmount.spec.ts"
    ]
   },
   {
@@ -824,6 +901,17 @@
    ]
   },
   {
+   "id": "TC5926",
+   "title": "[LOW]{Native App}{Cards Tab}- Verify an active card with no transactions shows 'No transactions yet'",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "cards.noTransactions.spec.ts"
+   ]
+  },
+  {
    "id": "TC5930",
    "title": "[MEDIUM]{Native App}{Cards Tab}- Verify business user without admin rights cannot add a card",
    "section": "Cards Tab",
@@ -887,6 +975,17 @@
    "status": "Automated",
    "specs": [
     "moreMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5425",
+   "title": "[LOW]{Native App}{Plans}- Verify My Price Plan is hidden for business accounts",
+   "section": "More -> My Price Plan",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "moreMenu.businessRows.spec.ts"
    ]
   },
   {
@@ -1056,6 +1155,17 @@
    ]
   },
   {
+   "id": "TC5455",
+   "title": "[LOW]{Native App}{More}- Verify About Us shows the legal and licensing text",
+   "section": "More",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "more.aboutUs.spec.ts"
+   ]
+  },
+  {
    "id": "TC5456",
    "title": "[MEDIUM]{Native App}{More}- Verify logout asks for confirmation and can be cancelled",
    "section": "More",
@@ -1090,6 +1200,28 @@
    ]
   },
   {
+   "id": "TC5990",
+   "title": "[MEDIUM]{Native App}{Privacy Settings}- Verify P2P privacy options and current selection",
+   "section": "More",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "profile.appearance.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5991",
+   "title": "[MEDIUM]{Native App}{Privacy Settings}- Verify user can change who can find them for P2P payments",
+   "section": "More",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "profile.appearance.spec.ts"
+   ]
+  },
+  {
    "id": "TC5458",
    "title": "[MEDIUM]{Native App}{Settings}- Verify Settings screen content",
    "section": "Settings",
@@ -1107,6 +1239,28 @@
    "module": null,
    "os": "iOS & Android",
    "status": "Partially automated",
+   "specs": [
+    "profile.appearance.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5464",
+   "title": "[LOW]{Native App}{Settings}- Verify Terms and Conditions and social links open correctly",
+   "section": "Settings",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "settings.links.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5465",
+   "title": "[LOW]{Native App}{Settings}- Verify app version shown matches the installed build",
+   "section": "Settings",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
    "specs": [
     "profile.appearance.spec.ts"
    ]
@@ -1487,6 +1641,28 @@
    ]
   },
   {
+   "id": "TC6059",
+   "title": "[MEDIUM]{Android}{Back Navigation}- Verify the back gesture behaves the same as the 3-button Back",
+   "section": "App-wide",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "transactions.backGesture.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6077",
+   "title": "[LOW]{Android}{Force Stop}- Verify force stop requires login on relaunch",
+   "section": "App-wide",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "lifecycle.forceStop.spec.ts"
+   ]
+  },
+  {
    "id": "TC5603",
    "title": "[HIGH]{Native App}{Storyly}- Verify each Storyly in-story action routes to the correct screen",
    "section": "Home -> Storyly",
@@ -1506,6 +1682,17 @@
    "status": "Automated",
    "specs": [
     "homeStoryly.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5612",
+   "title": "[MEDIUM]{Native App}{Make Payment}- Verify in-app deposit link opens Add Funds",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.p2pDepositLink.spec.ts"
    ]
   },
   {
@@ -1685,6 +1872,17 @@
    ]
   },
   {
+   "id": "TC5628",
+   "title": "[LOW]{Native App}{Welcome}- Verify Trust page shows the three trust badges",
+   "section": "Animated Welcome Screen",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "welcome.trustBadges.spec.ts"
+   ]
+  },
+  {
    "id": "TC5631",
    "title": "[HIGH]{Native App}{Welcome}- Verify Sign in opens the mobile number screen",
    "section": "Animated Welcome Screen",
@@ -1696,6 +1894,28 @@
    ]
   },
   {
+   "id": "TC5678",
+   "title": "[MEDIUM]{Native App}{Pickers}- Verify country code picker search by name and by dial code",
+   "section": "Pickers",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "authentication.countryCodeSearch.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5684",
+   "title": "[LOW]{Native App}{Pickers}- Verify radio list allows a single selection",
+   "section": "Pickers",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "settings.themeRadio.spec.ts"
+   ]
+  },
+  {
    "id": "TC5685",
    "title": "[LOW]{Native App}{Pickers}- Verify wallet picker lists the user's wallets",
    "section": "Pickers",
@@ -1704,6 +1924,17 @@
    "status": "Partially automated",
    "specs": [
     "bankTransfer.swiftWalletCancel.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5690",
+   "title": "[LOW]{Native App}{Pickers}- Verify country code picker with no match and closing without selection",
+   "section": "Pickers",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "authentication.countryCodeNoMatch.spec.ts"
    ]
   },
   {
@@ -1993,6 +2224,28 @@
    ]
   },
   {
+   "id": "TC5724",
+   "title": "[MEDIUM]{Native App}{Search}- Verify Instruments and Crypto results load for queries of 3 or more characters with Show More",
+   "section": "Search",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "homeSearch.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5726",
+   "title": "[LOW]{Native App}{Search}- Verify search with no matches shows no result groups",
+   "section": "Search",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "homeSearch.noMatch.spec.ts"
+   ]
+  },
+  {
    "id": "TC5727",
    "title": "[MEDIUM]{Native App}{Search}- Verify tapping a beneficiary result opens the payment flow",
    "section": "Search",
@@ -2026,6 +2279,28 @@
    ]
   },
   {
+   "id": "TC5730",
+   "title": "[MEDIUM]{Native App}{Spend Analytics}- Verify swiping the chart moves to the previous period",
+   "section": "Spend Analytics",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "spendAnalytics.periods.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5732",
+   "title": "[LOW]{Native App}{Spend Analytics}- Verify empty period shows No transactions in this period",
+   "section": "Spend Analytics",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "spendAnalytics.periods.spec.ts"
+   ]
+  },
+  {
    "id": "TC5733",
    "title": "[HIGH]{Native App}{Transactions}- Verify transactions list is grouped by date with newest first",
    "section": "Full Transactions",
@@ -2056,6 +2331,17 @@
    "status": "Automated",
    "specs": [
     "transactions.walletFilter.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5736",
+   "title": "[MEDIUM]{Native App}{Transactions}- Verify date strip jumps to the selected month",
+   "section": "Full Transactions",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "transactions.monthStrip.spec.ts"
    ]
   },
   {
@@ -2214,6 +2500,17 @@
    "status": "Automated",
    "specs": [
     "bankTransfer.p2p.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5799",
+   "title": "[LOW]{Native App}{Pay Search}- Verify search with no matches shows no results",
+   "section": "Pay Tab",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "payees.search.spec.ts"
    ]
   },
   {
