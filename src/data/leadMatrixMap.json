@@ -1718,6 +1718,17 @@
    ]
   },
   {
+   "id": "TC5837",
+   "title": "[MEDIUM]{Native App}{SEPA Transfer}- Verify zero amount cannot be reviewed",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.zeroAmount.spec.ts"
+   ]
+  },
+  {
    "id": "TC5840",
    "title": "[LOW]{Native App}{SEPA Transfer}- Verify reference is optional",
    "section": "Bank Transfer - SEPA",
@@ -1792,6 +1803,28 @@
    "status": "Partially automated",
    "specs": [
     "bankTransfer.sepa.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5884",
+   "title": "[LOW]{Native App}{SEPA Transfer}- Verify make payment opens with the amount field focused",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.makePaymentOpen.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5885",
+   "title": "[LOW]{Native App}{SEPA Transfer}- Verify header shows the beneficiary currency badge",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.makePaymentOpen.spec.ts"
    ]
   },
   {
@@ -1872,6 +1905,17 @@
    ]
   },
   {
+   "id": "TC5626",
+   "title": "[LOW]{Native App}{Welcome}- Verify carousel wraps around after the last page",
+   "section": "Animated Welcome Screen",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "welcome.carousel.spec.ts"
+   ]
+  },
+  {
    "id": "TC5628",
    "title": "[LOW]{Native App}{Welcome}- Verify Trust page shows the three trust badges",
    "section": "Animated Welcome Screen",
@@ -1880,6 +1924,17 @@
    "status": "Automated",
    "specs": [
     "welcome.trustBadges.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5630",
+   "title": "[LOW]{Native App}{Welcome}- Verify Welcome screen is always shown in dark style",
+   "section": "Animated Welcome Screen",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "welcome.carousel.spec.ts"
    ]
   },
   {
@@ -1990,6 +2045,28 @@
    "status": "Automated",
    "specs": [
     "home.walletSwitch.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5695",
+   "title": "[MEDIUM]{Native App}{Wallet Picker}- Verify Recent Activity reflects the selected wallet when Filter recent by wallet is on",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "home.walletFilterRecent.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5696",
+   "title": "[MEDIUM]{Native App}{Home}- Verify Show up to setting limits the number of Recent Activity items",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "home.showUpTo.spec.ts"
    ]
   },
   {
@@ -2444,6 +2521,17 @@
     "autoTopUp.amountAboveRange.spec.ts",
     "autoTopUp.currencyReset.spec.ts",
     "autoTopUp.amountBelowRange.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5776",
+   "title": "[MEDIUM]{Native App}{Auto Top-Up}- Verify card added less than 30 days ago is not selectable",
+   "section": "Auto TopUps",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "autoTopUp.recentCard.spec.ts"
    ]
   },
   {
