@@ -845,6 +845,38 @@ export default class AuthenticationPage extends BasePage {
       throw new Error(`TC5465: Settings shows "${shown}" but the installed app is ${installedName} (${installedCode})`)
     }
   }
+
+  /**
+   * Lead TC5464 (iOS): Settings > Terms and Conditions opens the Moneybase documents page in Safari, and the social
+   * icons leave the app for their page. Moneybase is brought back after each. Read-only.
+   */
+  async verifySettingsLinksOpenIOS() {
+    if (!browser.isIOS) throw new Error('TC5464 check is iOS-only')
+    const caps = browser.capabilities as Record<string, unknown>
+    const app = String(caps['appium:bundleId'] || caps.bundleId || process.env.BS_IOS_BUNDLE_ID || 'com.moneybase.quality')
+    await this.openSettings()
+    const row = (label: string) => $(`-ios predicate string:label == "${label}" OR name == "${label}"`)
+    const leavesApp = async (label: string, check?: () => Promise<boolean>) => {
+      await row(label).waitForExist({ timeout: 15000, timeoutMsg: `TC5464: Settings has no "${label}"` })
+      await this.tap(row(label), 10000)
+      const left = await browser.waitUntil(async () => (await browser.queryAppState(app)) !== 4, { timeout: 15000, interval: 1000 })
+        .then(() => true).catch(() => false)
+      const ok = left && (check ? await check() : true)
+      console.log(`[TC5464] ${label}: left the app=${left}, page ok=${ok}`)
+      await browser.activateApp(app)
+      await browser.pause(2500)
+      if (!ok) throw new Error(`TC5464: "${label}" should open its page outside the app`)
+    }
+    await leavesApp('Terms and Conditions', async () => {
+      if ((await browser.queryAppState('com.apple.mobilesafari')) !== 4) return false
+      return $('-ios predicate string:label CONTAINS[c] "Terms" OR label CONTAINS[c] "Documents"').waitForExist({ timeout: 20000 })
+        .then(() => true).catch(() => false)
+    })
+    await row('social linkedin').waitForExist({ timeout: 15000 }).catch(async () => this.openSettings())
+    await leavesApp('social linkedin')
+    await row('social facebook').waitForExist({ timeout: 15000 }).catch(async () => this.openSettings())
+    await leavesApp('social facebook')
+  }
 }
 
 export const authenticationPage = new AuthenticationPage()
