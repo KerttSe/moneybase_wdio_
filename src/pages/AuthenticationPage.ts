@@ -805,6 +805,46 @@ export default class AuthenticationPage extends BasePage {
       : $('//*[contains(@resource-id,"securityQuestion") and (self::android.widget.EditText or self::android.widget.TextView)]')
     await question.waitForDisplayed({ timeout: 20000, timeoutMsg: 'TC3158: expected the registered account security question' })
   }
+
+  /**
+   * Lead TC5465: Settings shows "Version X.Y.Z (build)" and it matches the installed app (Android: dumpsys via
+   * BrowserStack adbShell; iOS: mobile: listApps). Call from a Settings sub-screen or Settings itself. Read-only.
+   */
+  async verifySettingsVersionMatchesInstalled() {
+    const versionText = browser.isIOS
+      ? $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "Version "')
+      : $('//*[starts-with(@text,"Version ")]')
+    if (!(await versionText.isExisting().catch(() => false))) await this.backFromTheme()
+    await versionText.waitForExist({ timeout: 15000, timeoutMsg: 'TC5465: Settings shows no app version' })
+    if (!(await versionText.isDisplayed().catch(() => false)) && browser.isIOS) {
+      await browser.execute('mobile: scroll', { direction: 'down' }).catch(() => {})
+    }
+    const shown = String(browser.isIOS ? await versionText.getAttribute('label') : await versionText.getText()).trim()
+    const m = shown.match(/^Version (\d+\.\d+(?:\.\d+)?)\s*\((\d+)\)$/)
+    if (!m) throw new Error(`TC5465: unexpected version text "${shown}"`)
+    let installedName = ''
+    let installedCode = ''
+    if (browser.isAndroid) {
+      const caps = browser.capabilities as Record<string, unknown>
+      const pkg = String(caps['appium:appPackage'] || caps.appPackage || 'com.moneybase.qa')
+      const out = String(await browser.execute(`browserstack_executor: ${JSON.stringify({ action: 'adbShell', arguments: { command: `dumpsys package ${pkg}` } })}`).catch((e: unknown) => `ERR ${String(e).slice(0, 200)}`))
+      installedName = (out.match(/versionName=(\S+)/) || [])[1] || ''
+      installedCode = (out.match(/versionCode=(\d+)/) || [])[1] || ''
+      if (!installedName) console.log(`[TC5465] dumpsys gave no versionName: ${out.slice(0, 300)}`)
+    } else {
+      const caps = browser.capabilities as Record<string, unknown>
+      const bundleId = String(caps['appium:bundleId'] || caps.bundleId || process.env.BS_IOS_BUNDLE_ID || 'com.moneybase.quality')
+      const apps = await browser.execute('mobile: listApps', {}).catch((e: unknown) => { console.log(`[TC5465] listApps failed: ${String(e).slice(0, 200)}`); return {} }) as Record<string, Record<string, unknown>>
+      const info = apps[bundleId] || {}
+      installedName = String(info.CFBundleShortVersionString || '')
+      installedCode = String(info.CFBundleVersion || '')
+    }
+    console.log(`[TC5465] Settings "${shown}"; installed ${installedName || '?'} (${installedCode || '?'})`)
+    if (!installedName) throw new Error('TC5465: could not read the installed app version to compare with Settings')
+    if (m[1] !== installedName.replace(/-.*$/, '') || (installedCode && m[2] !== installedCode)) {
+      throw new Error(`TC5465: Settings shows "${shown}" but the installed app is ${installedName} (${installedCode})`)
+    }
+  }
 }
 
 export const authenticationPage = new AuthenticationPage()

@@ -1,3 +1,4 @@
+import { browser } from '@wdio/globals'
 import { AUTH } from '../../../data/credentials'
 import { loginPage } from '../../../pages/LoginPage'
 import home from '../../../pages/HomeScreenPage'
@@ -10,5 +11,11 @@ describe('Profile information and appearance', function () {
     await home.verifyAboutUsOpens()
     await settings.verifyThemePreferences()
     await settings.verifyPrivacyPreferencesAfterTheme()
+  })
+
+  // Android only: iOS 2.26 Settings shows "Version 2.25.0" (no build number, older version) - reported to the devs.
+  it('[TC5465] Settings shows the version of the installed build (Android)', async function () {
+    if (!browser.isAndroid) return this.skip()
+    await settings.verifySettingsVersionMatchesInstalled()
   })
 })
