@@ -2891,6 +2891,29 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.byAndroidResId('pay_screen').waitForDisplayed({ timeout: 10000 })
   }
 
+  /**
+   * Lead TC5800 (Android): New Transfer lists recipients under group headers (bank accounts, contacts, friends),
+   * each bank-account row with its IBAN. Opens the sheet and closes it; nothing is paid.
+   */
+  async verifyNewTransferGroupsAndroid() {
+    await this.openPayTabAndroid()
+    await this.byAndroidResId('pay_screen').waitForDisplayed({ timeout: 20000, timeoutMsg: 'Pay tab did not open' })
+    await this.tapNewTransferOrAddAndroid()
+    await $('//*[@text="New Transfer"]').waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5800: New Transfer did not open' })
+    await browser.pause(1500)
+    const src = String(await browser.getPageSource())
+    const texts = [...src.matchAll(/ text="([^"]+)"/g)].map((m) => m[1])
+    const known = ['Friends on Moneybase', 'Other Persons Bank Accounts', 'My Bank Accounts', 'Business Bank Accounts', 'Other Contacts']
+    const groups = known.filter((g) => texts.includes(g))
+    const i = texts.indexOf('Other Persons Bank Accounts')
+    const iban = i >= 0 ? texts.slice(i + 1, i + 8).find((t) => /^[A-Z]{2}\d{2}( ?[A-Z0-9]{4})+/.test(t)) || '' : ''
+    console.log(`[TC5800] New Transfer groups (Android): ${groups.join(' | ')}; first bank account IBAN: ${iban || '-'}`)
+    if (groups.length < 2) throw new Error(`TC5800: New Transfer should list recipients by group (Android); groups: ${groups.join(', ') || 'none'}`)
+    if (i >= 0 && !iban) throw new Error('TC5800: bank account recipients should show their IBAN (Android)')
+    await browser.back()
+    await this.byAndroidResId('pay_screen').waitForDisplayed({ timeout: 10000 })
+  }
+
   /** Lead TC5372 (iOS): the own IBAN is refused with "This is your moneybase IBAN" and never reaches OTP. */
   async verifyOwnIbanRejectedIOS(ownIban: string) {
     await this.enterValidationField('iban', ownIban)
