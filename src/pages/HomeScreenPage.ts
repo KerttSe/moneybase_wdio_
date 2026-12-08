@@ -1703,6 +1703,59 @@ class HomeScreenPage extends BasePage {
     await $('-ios predicate string:name == "Preview"').waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'TC3052: the preview did not close' })
   }
 
+  /** Recent Activity rows on iOS Home: one date label ("04 Dec, 09:25") per row, between Recent Activity and For You. */
+  private async recentActivityRowCountIOS() {
+    const src = String(await browser.getPageSource())
+    const yOf = (label: string) => {
+      const m = src.match(new RegExp(`<XCUIElementTypeStaticText [^>]*label="${label}"[^>]*\\sy="(\\d+)"`))
+      return m ? Number(m[1]) : NaN
+    }
+    const top = yOf('Recent Activity')
+    const bottom = yOf('For You')
+    const dates = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*label="(\d{2} [A-Z][a-z]{2}, \d{2}:\d{2})"[^>]*\sy="(\d+)"/g)]
+      .filter((m) => Number(m[2]) > top && (Number.isNaN(bottom) || Number(m[2]) < bottom))
+    return dates.length
+  }
+
+  private async setShowUpToIOS(count: number) {
+    const tx = await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label BEGINSWITH "+" OR label BEGINSWITH "-") AND label MATCHES ".*[0-9].*"')
+    await tx.waitForExist({ timeout: 10000, timeoutMsg: 'Recent Activity has no transaction to long-press (iOS)' })
+    const { x, y } = await tx.getLocation()
+    const { width, height } = await tx.getSize()
+    await browser.execute('mobile: touchAndHold', { x: Math.round(x + width / 2), y: Math.round(y + height / 2), duration: 2 })
+    const showUpTo = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Show up to"')
+    await showUpTo.waitForExist({ timeout: 10000, timeoutMsg: 'TC5696: the long-press menu has no "Show up to"' })
+    await showUpTo.click()
+    const option = $(`-ios predicate string:type == "XCUIElementTypeButton" AND name == "${count}"`)
+    await option.waitForExist({ timeout: 10000, timeoutMsg: `TC5696: "Show up to" offers no ${count}` })
+    await option.click()
+    await $('-ios predicate string:name == "Preview"').waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+    await browser.pause(1500)
+  }
+
+  /**
+   * Lead TC5696 (iOS 2.26): the Recent Activity "Show up to" setting (long-press menu, 1 to 5) limits how many
+   * transactions Home lists. Picks another value, checks the count, and restores the original value.
+   */
+  public async verifyShowUpToLimitsRecentActivityIOS() {
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Recent Activity"').waitForExist({ timeout: 20000, timeoutMsg: 'Home has no Recent Activity (iOS)' })
+    const original = await this.recentActivityRowCountIOS()
+    console.log(`[Home] TC5696 Recent Activity shows ${original} transaction(s)`)
+    if (original < 2 || original > 5) throw new Error(`TC5696: expected 2 to 5 Recent Activity rows to start from, found ${original}`)
+    const target = original === 2 ? 3 : 2
+    try {
+      await this.setShowUpToIOS(target)
+      const shown = await this.recentActivityRowCountIOS()
+      console.log(`[Home] TC5696 Show up to ${target}: ${shown} row(s)`)
+      if (shown !== target) throw new Error(`TC5696: with Show up to ${target}, Recent Activity lists ${shown} transaction(s)`)
+    } finally {
+      await this.setShowUpToIOS(original).catch((e) => console.warn(`[Home] TC5696 restore to ${original} failed: ${e}`))
+    }
+    const restored = await this.recentActivityRowCountIOS()
+    console.log(`[Home] TC5696 restored Show up to ${original}: ${restored} row(s)`)
+    if (restored !== original) throw new Error(`TC5696: restoring Show up to ${original} lists ${restored} transaction(s)`)
+  }
+
   public async verifyStatementFormatSelection() {
     // Both platforms offer PDF and EXCEL (the new iOS build replaced CSV with EXCEL).
     for (const format of ['EXCEL', 'PDF']) {
