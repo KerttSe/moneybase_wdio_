@@ -32,4 +32,8 @@ describe('More menu business-only rows', function () {
   it('Business account has no Refer a Friend row [TC5437]', step(async function () {
     await more.verifyNoReferAFriendRow()
   }))
+
+  it('Business account has no My Price Plan row [TC5425]', step(async function () {
+    await more.verifyNoMyPricePlanRow()
+  }))
 })

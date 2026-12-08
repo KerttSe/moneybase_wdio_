@@ -1518,6 +1518,38 @@ class HomeScreenPage extends BasePage {
     await this.waitForHomeLoaded()
   }
 
+  // TC5455: About Us carries the legal and licensing text (company, regulator, licence).
+  public async verifyAboutUsLegalText() {
+    if (browser.isIOS) await this.openIOSMoreMenu()
+    else await this.openAndroidMoreMenuFromProfile()
+    const entry = browser.isIOS ? $('~About Us') : $('//*[@text="About Us" or @content-desc="About Us"]')
+    await this.ensureVisibleByScrolling([entry], 'About Us row')
+    await this.tap(entry, 10000)
+    const title = browser.isIOS
+      ? $('//XCUIElementTypeNavigationBar[@name="About Us"]')
+      : $('//*[@text="About Us" or @content-desc="About Us"]')
+    await title.waitForDisplayed({ timeout: 10000 })
+    await browser.pause(1500)
+    const texts = browser.isIOS
+      ? await $$('//XCUIElementTypeStaticText | //XCUIElementTypeTextView')
+      : await $$('//android.widget.TextView')
+    const all: string[] = []
+    for (const el of texts) {
+      const t = browser.isIOS
+        ? String(await el.getAttribute('label').catch(() => '') || await el.getAttribute('value').catch(() => '') || '')
+        : String(await el.getText().catch(() => ''))
+      if (t) all.push(t)
+    }
+    const body = all.join(' \n ')
+    console.log(`[AboutUs] ${body.slice(0, 1500)}`)
+    if (!/licen[cs]ed|MFSA|Malta Financial Services Authority|regulated/i.test(body)) {
+      throw new Error('TC5455: About Us does not show the licensing text')
+    }
+    if (!/Moneybase|Calamatta Cuschieri/i.test(body)) throw new Error('TC5455: About Us does not name the company')
+    await this.tapHomeTab()
+    await this.waitForHomeLoaded()
+  }
+
   public async verifyTotalWealthSectionVisible() {
     const heading = browser.isAndroid
       ? $('//*[@text="Total Wealth" or @content-desc="Total Wealth"]')

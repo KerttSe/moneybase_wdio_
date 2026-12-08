@@ -295,6 +295,21 @@ class MoreMenuPage extends BasePage {
     await this.closeMore()
   }
 
+  /** Lead TC5425: My Price Plan is not offered in More on a business account. */
+  async verifyNoMyPricePlanRow() {
+    await this.openMore()
+    if (browser.isIOS) {
+      await browser.waitUntil(() => this.isRowShownIOS('Documents'), { timeout: 10000, interval: 500, timeoutMsg: 'More menu rows did not load (iOS)' })
+    } else {
+      await this.text('Documents').waitForDisplayed({ timeout: 10000, timeoutMsg: 'More menu rows did not load' })
+    }
+    const shown = browser.isIOS
+      ? (await this.isRowShownIOS('My Price Plan')) || (await this.isRowShownIOS('My price plan'))
+      : await $('//*[@text="My Price Plan" or starts-with(@text,"My Price Plan ") or @text="My price plan"]').isDisplayed().catch(() => false)
+    if (shown) throw new Error('TC5425: My Price Plan should be hidden on a business account')
+    await this.closeMore()
+  }
+
   /**
    * Lead TC5431: Invite friends opens the system share sheet with the referral link. The sheet is closed again;
    * nothing is shared.
