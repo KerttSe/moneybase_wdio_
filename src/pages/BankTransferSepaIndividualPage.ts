@@ -1388,6 +1388,18 @@ class BankTransferSepaIndividualPage extends BasePage {
     if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
     else await browser.back().catch(() => {})
   }
+
+  /** Lead TC5866 (Android): a P2P bank transfer amount is capped at the €100,000 limit (600000 typed shows €100,000). */
+  public async verifyP2PBankTransferLimitAndroid(payee: string) {
+    await this.openMakePaymentForPayee(payee)
+    for (const k of '600000') await this.pressAmountKey(k)
+    const capped = await this.makePaymentAmountText()
+    console.log(`[SEPA] TC5866 typed 600000 -> "${capped}"`)
+    if (capped.replace(/\D/g, '') !== '100000') throw new Error(`TC5866: typing 600000 shows "${capped}", expected the €100,000 P2P bank transfer limit`)
+    await this.pressAmountKey('1')
+    const still = await this.makePaymentAmountText()
+    if (still !== capped) throw new Error(`TC5866: a digit typed at the limit changed the amount ("${capped}" -> "${still}")`)
+  }
 }
 
 export default new BankTransferSepaIndividualPage()
