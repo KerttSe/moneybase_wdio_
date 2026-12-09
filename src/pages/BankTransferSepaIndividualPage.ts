@@ -1281,6 +1281,79 @@ class BankTransferSepaIndividualPage extends BasePage {
     console.log(`[SEPA] TC5837 back to "${await this.makePaymentAmountText()}", Review enabled=${await enabled()}`)
     if (await enabled()) throw new Error('TC5837: Review Payment stayed enabled after deleting back to 0')
   }
+
+  /** Lead TC5880: the amount takes at most two decimals for a EUR payee ("1.234" is kept as 1.23). */
+  public async verifyAmountDecimalsFollowCurrency(payee: string) {
+    await this.openMakePaymentForPayee(payee)
+    for (const k of ['1', '.', '2', '3']) await this.pressAmountDecimalOrDigit(k)
+    const two = await this.makePaymentAmountText()
+    if (two.replace(/[^\d.]/g, '') !== '1.23') throw new Error(`TC5880: typing 1.23 shows "${two}"`)
+    await this.pressAmountDecimalOrDigit('4')
+    const three = await this.makePaymentAmountText()
+    console.log(`[SEPA] TC5880 typed 1.23 -> "${two}", then 4 -> "${three}"`)
+    if (three !== two) throw new Error(`TC5880: a third decimal was accepted for a EUR amount ("${two}" -> "${three}")`)
+  }
+
+  private async pressAmountDecimalOrDigit(k: string) {
+    if (k !== '.') return this.pressAmountKey(k)
+    if (browser.isIOS) await $('-ios predicate string:type == "XCUIElementTypeKey" AND name IN {".", ","}').click()
+    else await browser.pressKeyCode(56)
+    await browser.pause(700)
+  }
+
+  private async pickPayFromWallet(walletName: string) {
+    if (await browser.isKeyboardShown().catch(() => false)) await browser.hideKeyboard().catch(() => {})
+    const picker = browser.isIOS ? $('~makePayment_button_currencyPicker') : $('//*[contains(@resource-id,"bankTransfer_button_walletSelect")]')
+    await picker.click()
+    const row = browser.isIOS
+      ? $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${walletName}"`)
+      : $(`(//*[@text="${walletName}"]/ancestor-or-self::*[@clickable="true"][1])[1]`)
+    await row.waitForDisplayed({ timeout: 10000, timeoutMsg: `Pay from has no "${walletName}" wallet` })
+    await row.click()
+    await browser.pause(2000)
+  }
+
+  /**
+   * Lead TC5876 (iOS) + TC5878: on a SWIFT payee the fee shows "In progress" while it is calculated and then a fee
+   * amount; Review Payment for SWIFT opens with no name check (no Verification of Payee sheet or result).
+   * The review is closed without sliding.
+   */
+  public async verifySwiftFeeLoadingAndNoNameCheck(payee: string, amount = '7') {
+    await this.openMakePaymentForPayee(payee)
+    for (const k of amount) await this.pressAmountKey(k)
+    if (browser.isIOS) {
+      const loading = await $('-ios predicate string:label CONTAINS "In progress"').waitForExist({ timeout: 4000 }).then(() => true).catch(() => false)
+      if (!loading) throw new Error('TC5876: the SWIFT fee showed no "In progress" state after typing the amount')
+    }
+    let fee = ''
+    await browser.waitUntil(async () => {
+      fee = (await this.screenTexts()).map((i) => i.label).find((l) => /Fee: (US)?\$\d/.test(l)) ?? ''
+      return Boolean(fee)
+    }, { timeout: 20000, interval: 1000, timeoutMsg: 'TC5876: the SWIFT fee amount never appeared' })
+    console.log(`[SEPA] TC5876 fee: ${fee.replace(/.*(Fee: \S+).*/, '$1')}`)
+    if (browser.isIOS && await $('-ios predicate string:label CONTAINS "In progress"').isExisting().catch(() => false)) {
+      throw new Error('TC5876: "In progress" is still shown next to the calculated fee')
+    }
+    // TC5878
+    if (await browser.isKeyboardShown().catch(() => false)) {
+      await browser.hideKeyboard().catch(async () => { await $('~makePayment_label_title').click().catch(() => {}) })
+    }
+    await this.makePaymentReview.waitForEnabled({ timeout: 10000, timeoutMsg: `TC5878: Review Payment is disabled for ${amount}` })
+    await this.makePaymentReview.click()
+    await browser.waitUntil(async () => (await this.screenTexts()).some((i) => i.label === 'Swift'), {
+      timeout: 20000, timeoutMsg: 'TC5878: the SWIFT Review Payment screen (Type Swift) did not open',
+    })
+    await browser.pause(2000)
+    const vopSheet = browser.isIOS ? $('~verificationOfPayee_screen') : $('//*[contains(@resource-id,"verificationOfPayee")]')
+    const labels = (await this.screenTexts()).map((i) => i.label)
+    console.log(`[SEPA] TC5878 review: ${labels.filter((l) => !/scroll bar|moneybase stg/.test(l)).join(' | ').slice(0, 600)}`)
+    if (await vopSheet.isExisting().catch(() => false)) throw new Error('TC5878: a Verification of Payee sheet opened for a SWIFT payment')
+    const nameCheck = labels.find((l) => /^(Match|Close Match|No Match)$|Verification is Unavailable|^Name (matches|does not match)/.test(l))
+    if (nameCheck) throw new Error(`TC5878: the SWIFT review shows a name check ("${nameCheck}")`)
+    const close = browser.isIOS ? $('-ios predicate string:type == "XCUIElementTypeButton" AND name == "close"') : $('//*[@content-desc="Close sheet" or @content-desc="Close"]')
+    if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
+    else await browser.back().catch(() => {})
+  }
 }
 
 export default new BankTransferSepaIndividualPage()
