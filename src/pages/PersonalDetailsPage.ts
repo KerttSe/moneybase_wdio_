@@ -1,5 +1,6 @@
 import BasePage from './BasePage'
 import { $, $$, browser } from '@wdio/globals'
+import type { ChainablePromiseElement } from 'webdriverio'
 
 class PersonalDetailsPage extends BasePage {
   // ── Navigation entry points ───────────────────────────────────────────────
@@ -43,21 +44,22 @@ class PersonalDetailsPage extends BasePage {
   }
 
   private firstNameContainerAndroid() {
-    return $('(//*[@resource-id="com.moneybase.qa:id/textName"] | //*[@resource-id="com.moneybase.qa:id/layoutFirstName"])[1]')
+    // 2.28: Compose screen with personalDetails_* ids.
+    return $('(//*[contains(@resource-id,"personalDetails_input_firstName")] | //*[@resource-id="com.moneybase.qa:id/textName"] | //*[@resource-id="com.moneybase.qa:id/layoutFirstName"])[1]')
   }
 
   private lastNameContainerAndroid() {
-    return $('(//*[@resource-id="com.moneybase.qa:id/textSurname"] | //*[@resource-id="com.moneybase.qa:id/layoutSurname"])[1]')
+    return $('(//*[contains(@resource-id,"personalDetails_input_lastName")] | //*[@resource-id="com.moneybase.qa:id/textSurname"] | //*[@resource-id="com.moneybase.qa:id/layoutSurname"])[1]')
   }
 
   // ── Editable input fields ─────────────────────────────────────────────────
 
   private get firstNameInputAndroid() {
-    return $('//*[@resource-id="com.moneybase.qa:id/textName"]')
+    return $('(//*[contains(@resource-id,"personalDetails_input_firstName")] | //*[@resource-id="com.moneybase.qa:id/textName"])[1]')
   }
 
   private get lastNameInputAndroid() {
-    return $('//*[@resource-id="com.moneybase.qa:id/textSurname"]')
+    return $('(//*[contains(@resource-id,"personalDetails_input_lastName")] | //*[@resource-id="com.moneybase.qa:id/textSurname"])[1]')
   }
 
   // New iOS build: the name fields carry no First/Last label; they are the 1st and 2nd text fields after the mobile row.
@@ -70,7 +72,8 @@ class PersonalDetailsPage extends BasePage {
   }
 
   private get saveButtonAndroid() {
-    return $('(//*[@text="Save" or @content-desc="Save" or @text="Update" or @content-desc="Update"])[1]')
+    // 2.28: personalDetails_button_save carries the enabled state; its "Save" label is a child text.
+    return $('(//*[contains(@resource-id,"personalDetails_button_save")] | //*[@text="Save" or @content-desc="Save" or @text="Update" or @content-desc="Update"])[1]')
   }
 
   private get saveButtonIOS() {
@@ -189,7 +192,7 @@ class PersonalDetailsPage extends BasePage {
       async () => {
         const el = browser.isIOS
           ? $('-ios predicate string:label CONTAINS "Email" OR name CONTAINS "Email" OR label CONTAINS "email"')
-          : $('(//*[@resource-id="com.moneybase.qa:id/textEmail"] | //*[@resource-id="com.moneybase.qa:id/layoutEmail"])[1]')
+          : $('(//*[contains(@resource-id,"personalDetails_input_email")] | //*[@resource-id="com.moneybase.qa:id/textEmail"] | //*[@resource-id="com.moneybase.qa:id/layoutEmail"])[1]')
         return el.isDisplayed().catch(() => false)
       },
       { timeout, interval: 500, timeoutMsg: 'Email field not visible on Personal Details' },
@@ -206,7 +209,7 @@ class PersonalDetailsPage extends BasePage {
       async () => {
         const el = browser.isIOS
           ? $('-ios predicate string:label CONTAINS "Address" OR name CONTAINS "Address"')
-          : $('(//*[@resource-id="com.moneybase.qa:id/textAddress1"] | //*[@resource-id="com.moneybase.qa:id/layoutAddressLine1"])[1]')
+          : $('(//*[contains(@resource-id,"personalDetails_input_addressLine1")] | //*[@resource-id="com.moneybase.qa:id/textAddress1"] | //*[@resource-id="com.moneybase.qa:id/layoutAddressLine1"])[1]')
         return el.isDisplayed().catch(() => false)
       },
       { timeout, interval: 500, timeoutMsg: 'Address field not visible on Personal Details' },
@@ -214,6 +217,22 @@ class PersonalDetailsPage extends BasePage {
   }
 
   // ── Write operations ──────────────────────────────────────────────────────
+
+  /**
+   * Android 2.28: the name fields are tappable texts; a tap raises the "new Identity Document" confirmation, and only
+   * after Confirm does an editable field take focus. Older builds edit the field directly. Returns the field to type in.
+   */
+  private async nameFieldForEditAndroid(field: ChainablePromiseElement) {
+    if ((await field.getAttribute('class').catch(() => '')) === 'android.widget.EditText') return field
+    await field.click()
+    // 2.28 draws this confirmation in Compose, outside any classic dialog container.
+    const confirm = $('//*[@text="Confirm" or @text="CONFIRM" or @text="Continue" or @text="CONTINUE"]')
+    if (await confirm.waitForDisplayed({ timeout: 8000 }).then(() => true).catch(() => false)) await confirm.click()
+    const id = (await field.getAttribute('resource-id').catch(() => '')) || 'personalDetails_input_'
+    const focused = $(`(//*[contains(@resource-id,"${id}")]/descendant-or-self::android.widget.EditText | //android.widget.EditText[@focused="true"])[1]`)
+    await focused.waitForDisplayed({ timeout: 10000, timeoutMsg: 'no editable name field after confirming the identity-document warning (Android)' })
+    return focused
+  }
 
   async editFirstName(value: string, timeout = 10000) {
     const field = browser.isIOS ? this.firstNameInputIOS : this.firstNameInputAndroid
@@ -223,8 +242,9 @@ class PersonalDetailsPage extends BasePage {
       await browser.pause(500)
     }
     await field.waitForDisplayed({ timeout })
-    await field.clearValue()
-    await field.setValue(value)
+    const input = browser.isIOS ? field : await this.nameFieldForEditAndroid(field)
+    await input.clearValue()
+    await input.setValue(value)
     await browser.hideKeyboard().catch(() => undefined)
   }
 
@@ -235,13 +255,14 @@ class PersonalDetailsPage extends BasePage {
       : $('//*[@resource-id="android:id/parentPanel" or contains(@resource-id,":id/parentPanel") or @class="android.app.Dialog"]')
     const warning = browser.isIOS
       ? alert.$('.//XCUIElementTypeStaticText[contains(@label,"Identity Document") or contains(@label,"identity document")]')
-      : alert.$('.//*[contains(@text,"Identity Document") or contains(@text,"identity document")]')
+      // 2.28 draws the notice in Compose, outside any dialog container: these Android selectors are screen-wide.
+      : $('//*[contains(@text,"Identity Document") or contains(@text,"identity document")]')
     const cancel = browser.isIOS
       ? alert.$('.//XCUIElementTypeButton[@label="Cancel"]')
-      : alert.$('.//*[@text="Cancel" or @text="CANCEL"]')
+      : $('//*[@text="Cancel" or @text="CANCEL"]')
     const confirm = browser.isIOS
       ? alert.$('.//XCUIElementTypeButton[@label="Confirm" or @label="Continue"]')
-      : alert.$('.//*[@text="Confirm" or @text="CONFIRM" or @text="Continue" or @text="CONTINUE"]')
+      : $('//*[@text="Confirm" or @text="CONFIRM" or @text="Continue" or @text="CONTINUE"]')
     const readName = () => browser.isIOS ? field.getAttribute('value') : field.getText()
     await field.waitForDisplayed({ timeout: 10000 })
     const originalValue = await readName()
@@ -249,16 +270,29 @@ class PersonalDetailsPage extends BasePage {
     await field.click()
     await warning.waitForDisplayed({ timeout: 10000 })
     await cancel.click()
-    await alert.waitForDisplayed({ reverse: true, timeout: 10000 })
+    await (browser.isIOS ? alert : warning).waitForDisplayed({ reverse: true, timeout: 10000 })
     await browser.waitUntil(async () => !await browser.isKeyboardShown(), { timeout: 10000 })
     if ((await readName()) !== originalValue) throw new Error('Cancel changed the first name')
 
     await field.click()
     await warning.waitForDisplayed({ timeout: 10000 })
     await confirm.click()
-    await alert.waitForDisplayed({ reverse: true, timeout: 10000 })
+    await (browser.isIOS ? alert : warning).waitForDisplayed({ reverse: true, timeout: 10000 })
     await field.waitForEnabled({ timeout: 10000 })
-    await browser.waitUntil(() => browser.isKeyboardShown(), { timeout: 10000 })
+    // 2.28: the first name is an EditText before and after Confirm, and Confirm may only close the notice. The gate is
+    // passed when the field then takes focus for editing (at once, or on the next tap) without the notice again.
+    const editable = $('//*[contains(@resource-id,"personalDetails_input_firstName")]/descendant-or-self::android.widget.EditText[@focused="true"]')
+    const editing = (timeout: number) => browser.waitUntil(async () => await browser.isKeyboardShown()
+      || (browser.isAndroid && await editable.isExisting().catch(() => false)), { timeout }).then(() => true).catch(() => false)
+    let ok = await editing(5000)
+    if (!ok && browser.isAndroid) {
+      await field.click()
+      if (await warning.waitForDisplayed({ timeout: 3000 }).then(() => true).catch(() => false)) {
+        throw new Error('TC2976: after Confirm, tapping the first name shows the identity-document notice again')
+      }
+      ok = await editing(10000)
+    }
+    if (!ok) throw new Error('TC2976: after Confirm the first name did not become editable (no focus, no keyboard)')
   }
 
   async verifyMobileEditCanBeCancelled() {
@@ -266,20 +300,26 @@ class PersonalDetailsPage extends BasePage {
       // New iOS build: "Mobile Number" is a plain text and its edit control is the unlabeled icon button after it.
       ? $('(//XCUIElementTypeButton[contains(@name,"editMobile")] | //XCUIElementTypeCell[starts-with(@label,"Mobile Number") or starts-with(@label,"Phone Number")] | //XCUIElementTypeStaticText[@name="Mobile Number" or @name="Phone Number"]/following::XCUIElementTypeButton[1])[1]')
       // 2.27.0: the mobile row (layout_mobile_number) edits through its pencil icon, labelled "Mobile Number".
-      : $('(//*[contains(@resource-id,"layout_mobile_number")]//*[contains(@resource-id,"icon_pencil")] | //*[contains(@resource-id,"editMobile") or contains(@resource-id,"editPhone")] | //*[@text="Mobile number" or @text="Mobile Number" or @text="Phone number"]/ancestor::*[@clickable="true"][1])[1]')
+      : $('(//*[contains(@resource-id,"personalDetails_button_mobileNumber")] | //*[contains(@resource-id,"layout_mobile_number")]//*[contains(@resource-id,"icon_pencil")] | //*[contains(@resource-id,"editMobile") or contains(@resource-id,"editPhone")] | //*[@text="Mobile number" or @text="Mobile Number" or @text="Phone number"]/ancestor::*[@clickable="true"][1])[1]')
     await mobile.waitForDisplayed({ timeout: 10000 })
     // The pencil icon has no text, so compare the number field itself on Android.
-    const numberField = browser.isIOS ? mobile : $('(//*[contains(@resource-id,"textInputLayout_mobileNumber") and not(contains(@resource-id,"CountryCode"))] | //*[contains(@resource-id,"editMobile")])[1]')
+    const numberField = browser.isIOS ? mobile : $('(//*[contains(@resource-id,"personalDetails_button_mobileNumber")] | //*[contains(@resource-id,"textInputLayout_mobileNumber") and not(contains(@resource-id,"CountryCode"))] | //*[contains(@resource-id,"editMobile")])[1]')
     const original = await numberField.getText().catch(() => '')
     await this.tap(mobile, 10000)
 
-    if (browser.isIOS) {
-      // New iOS build: the edit opens a "Change Mobile" passcode screen instead of an alert. Leaving it without the
-      // passcode is the cancel; the passcode is never entered, so the number cannot change.
-      const gate = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label CONTAINS[c] "passcode" AND label CONTAINS[c] "mobile"')
-      if (await gate.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)) {
-        const back = $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton | //XCUIElementTypeButton[@name="close" or @name="Back" or contains(@name,"button_close") or contains(@name,"button_back")])[1]')
-        await this.tap(back, 10000)
+    {
+      // New iOS build (and possibly Android 2.28): the edit opens a "Change Mobile" passcode screen instead of an
+      // alert. Leaving it without the passcode is the cancel; the passcode is never entered, so the number cannot change.
+      const gate = browser.isIOS
+        ? $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label CONTAINS[c] "passcode" AND label CONTAINS[c] "mobile"')
+        : $('//*[contains(translate(@text,"PASSCODE","passcode"),"passcode") and contains(translate(@text,"MOBILE","mobile"),"mobile")]')
+      if (await gate.waitForExist({ timeout: browser.isIOS ? 10000 : 4000 }).then(() => true).catch(() => false)) {
+        if (browser.isIOS) {
+          const back = $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton | //XCUIElementTypeButton[@name="close" or @name="Back" or contains(@name,"button_close") or contains(@name,"button_back")])[1]')
+          await this.tap(back, 10000)
+        } else {
+          await browser.back()
+        }
         await gate.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'TC2977: the Change Mobile passcode screen did not close (iOS)' })
         await this.verifyPersonalDetailsScreenVisible()
         await mobile.waitForDisplayed({ timeout: 10000 })
@@ -294,11 +334,18 @@ class PersonalDetailsPage extends BasePage {
     const attribute = browser.isIOS ? '@label' : '@text'
     const lower = `translate(${attribute},"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz")`
     // 2.27.0 says "Changing your mobile number will require you to validate your new number."
-    const message = alert.$(`.//*[(contains(${lower},"verif") or contains(${lower},"valid")) and (contains(${lower},"mobile") or contains(${lower},"number"))]`)
-    await message.waitForDisplayed({ timeout: 10000 })
-    const cancel = alert.$(`.//*[translate(${attribute},"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz")="cancel"]`)
+    const messageXPath = `//*[(contains(${lower},"verif") or contains(${lower},"valid")) and (contains(${lower},"mobile") or contains(${lower},"number"))]`
+    const cancelXPath = `//*[translate(${attribute},"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz")="cancel"]`
+    // Android 2.28 draws the confirmation in Compose, without the classic dialog container: search the whole screen.
+    const inDialog = browser.isIOS || await alert.waitForExist({ timeout: 5000 }).then(() => true).catch(() => false)
+    const message = inDialog ? alert.$(`.${messageXPath}`) : $(messageXPath)
+    if (!await message.waitForDisplayed({ timeout: 10000 }).then(() => true).catch(() => false)) {
+      const shown = [...String(await browser.getPageSource()).matchAll(/(?:text|label|content-desc)="([^"]{2,80})"/g)].map((m) => m[1]).slice(0, 40).join(' | ')
+      throw new Error(`TC2977: no "validate your new number" confirmation after tapping the mobile number; screen: ${shown}`)
+    }
+    const cancel = inDialog ? alert.$(`.${cancelXPath}`) : $(cancelXPath)
     await this.tap(cancel, 10000)
-    await alert.waitForDisplayed({ reverse: true, timeout: 10000 })
+    await message.waitForDisplayed({ reverse: true, timeout: 10000 })
     await this.verifyPersonalDetailsScreenVisible()
     await mobile.waitForDisplayed({ timeout: 10000 })
     if (await numberField.getText().catch(() => '') !== original) throw new Error('TC2977: cancelling should leave the mobile row unchanged')
@@ -307,8 +354,9 @@ class PersonalDetailsPage extends BasePage {
   async editLastName(value: string, timeout = 10000) {
     const field = browser.isIOS ? this.lastNameInputIOS : this.lastNameInputAndroid
     await field.waitForDisplayed({ timeout })
-    await field.clearValue()
-    await field.setValue(value)
+    const input = browser.isIOS ? field : await this.nameFieldForEditAndroid(field)
+    await input.clearValue()
+    await input.setValue(value)
     await browser.hideKeyboard().catch(() => undefined)
   }
 
@@ -375,18 +423,29 @@ class PersonalDetailsPage extends BasePage {
     }
   }
 
+  private async isPersonalDetails228() {
+    return browser.isAndroid && await $('//*[contains(@resource-id,"personalDetails_button_save") or contains(@resource-id,"personalDetails_input_firstName")]').isExisting().catch(() => false)
+  }
+
   async verifyFirstNameValidationAndroid() {
     const field = this.firstNameInputAndroid
     const warning = $('//*[@resource-id="com.moneybase.qa:id/textNameWarning"]')
     const alert = $('//*[@resource-id="android:id/parentPanel" or contains(@resource-id,":id/parentPanel") or @class="android.app.Dialog"]')
     await field.waitForDisplayed({ timeout: 10000 })
     const original = await field.getText()
-    await field.click()
-    if (await alert.waitForDisplayed({ timeout: 8000 }).catch(() => false)) {
-      await this.tap(alert.$('.//*[@text="Confirm" or @text="CONFIRM" or @text="Continue" or @text="CONTINUE"]'))
-      await alert.waitForDisplayed({ reverse: true, timeout: 10000 })
+    let input = field
+    if (await this.isPersonalDetails228()) {
+      // 2.28: the name is a tappable text; Confirm on the identity-document notice opens an editable field.
+      input = await this.nameFieldForEditAndroid(field)
+    } else {
+      await field.click()
+      if (await alert.waitForDisplayed({ timeout: 8000 }).catch(() => false)) {
+        await this.tap(alert.$('.//*[@text="Confirm" or @text="CONFIRM" or @text="Continue" or @text="CONTINUE"]'))
+        await alert.waitForDisplayed({ reverse: true, timeout: 10000 })
+      }
     }
     const rejected = async (value: string) => {
+      const field = input
       await field.clearValue()
       await field.setValue(value)
       await browser.hideKeyboard().catch(() => undefined)
@@ -398,8 +457,8 @@ class PersonalDetailsPage extends BasePage {
     }
     if (!(await rejected('A'))) throw new Error('TC2975: a 1-character first name should be rejected')
     if (!(await rejected('Ann3'))) throw new Error('TC2975: a first name with digits should be rejected')
-    await field.clearValue()
-    await field.setValue(original)
+    await input.clearValue()
+    await input.setValue(original)
     await browser.hideKeyboard().catch(() => undefined)
     for (let i = 0; i < 3 && (await field.isDisplayed().catch(() => false)); i += 1) {
       await browser.back()
