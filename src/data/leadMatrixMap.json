@@ -553,7 +553,7 @@
    "title": "[MEDIUM]{Native App}{Beneficiary Details}- Verify beneficiary details layout and history",
    "section": "Beneficiary (new)",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "beneficiary.detailsPay.spec.ts"
@@ -575,7 +575,7 @@
    "title": "[MEDIUM]{Native App}{Beneficiary Details}- Verify Pay from beneficiary details",
    "section": "Beneficiary (new)",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "beneficiary.detailsPay.spec.ts"
@@ -2793,7 +2793,7 @@
    "title": "[LOW]{Native App}{SWIFT Transfer}- Verify no name check on Review Payment for SWIFT",
    "section": "SWIFT",
    "module": null,
-   "os": "iOS",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "bankTransfer.swiftFeeReview.spec.ts"
