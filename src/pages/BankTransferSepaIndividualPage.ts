@@ -1204,6 +1204,62 @@ class BankTransferSepaIndividualPage extends BasePage {
     await browser.pause(700)
   }
 
+  /** Pay tab -> payee row -> payee details (waits for its Pay action). */
+  private async openPayeeDetails(payee: string) {
+    await this.ensureIndividualAccount()
+    if (browser.isIOS) {
+      await this.tapPayTabAndWaitIOS()
+      await browser.pause(1500)
+      await this.dismissContactsPermissionIOS()
+      await this.payScreenIOS.waitForExist({ timeout: 15000 })
+    } else {
+      await this.dismissKnownAndroidBlockingPopups(4).catch(() => false)
+      await this.payTabAndroid.waitForDisplayed({ timeout: 20000, timeoutMsg: 'Pay tab not shown (Android)' })
+      await this.payTabAndroid.click()
+    }
+    const row = browser.isIOS
+      ? $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${payee}"`)
+      : $(`(//*[@text="${payee}" or starts-with(@content-desc,"${payee}")]/ancestor-or-self::*[@clickable="true"][1])[1]`)
+    await row.waitForDisplayed({ timeout: 20000, timeoutMsg: `the Pay tab lists no payee "${payee}"` })
+    await row.click()
+    const payBtn = browser.isIOS ? this.beneficiaryPayBtnIOS : this.beneficiaryPayBtnAndroid
+    await payBtn.waitForDisplayed({ timeout: 20000, timeoutMsg: `"${payee}" details have no Pay button` })
+    await browser.pause(1000)
+    return payBtn
+  }
+
+  /**
+   * Lead TC5829 + TC5831: payee details show the name, Pay and Delete actions, the bank rows (IBAN, BIC/SWIFT, Bank Name,
+   * Currency, Country) and a payment history with a "To <payee>" entry; Pay opens make payment for that payee with its
+   * IBAN in the header. Nothing is reviewed or deleted.
+   */
+  public async verifyPayeeDetailsAndPay(payee: string) {
+    const payBtn = await this.openPayeeDetails(payee)
+    const details = await this.screenTexts()
+    const labels = details.map((i) => i.label)
+    console.log(`[SEPA] TC5829 details: ${labels.filter((l) => !/scroll bar|moneybase stg/.test(l)).join(' | ').slice(0, 700)}`)
+    for (const row of ['Pay', 'Delete', 'IBAN', 'BIC/SWIFT', 'Bank Name', 'Currency', 'Country']) {
+      if (!labels.includes(row)) throw new Error(`TC5829: "${payee}" details have no "${row}"`)
+    }
+    if (!labels.some((l) => l === payee)) throw new Error(`TC5829: the details title is not "${payee}"`)
+    const ibanRow = details.find((i) => i.label === 'IBAN')!
+    const iban = details.find((i) => /^[A-Z]{2}\d{2}[A-Z0-9 ]{10,}$/.test(i.label) && Math.abs(i.y - ibanRow.y) < (browser.isIOS ? 15 : 60))?.label
+    if (!iban) throw new Error('TC5829: the IBAN row has no IBAN value')
+    const history = details.filter((i) => i.label === `To ${payee}`)
+    const amounts = details.filter((i) => /^-\s?[€$£A]/.test(i.label))
+    if (!history.length || !amounts.length) throw new Error(`TC5829: the details history has no "To ${payee}" payment`)
+    // TC5831
+    await payBtn.click()
+    await this.makePaymentAmount.waitForExist({ timeout: 20000, timeoutMsg: 'TC5831: Pay on the details did not open make payment' })
+    await browser.pause(1500)
+    const amountTop = (await this.makePaymentAmount.getLocation()).y
+    const header = (await this.screenTexts()).filter((i) => i.y < amountTop).map((i) => i.label)
+    console.log(`[SEPA] TC5831 make payment header: ${header.join(' | ')} (details IBAN ${iban})`)
+    if (!header.includes(payee)) throw new Error(`TC5831: make payment is not for "${payee}"`)
+    const squash = (s: string) => s.replace(/\s/g, '')
+    if (!header.some((l) => squash(l) === squash(iban))) throw new Error(`TC5831: make payment does not show the payee IBAN ${iban}`)
+  }
+
   /** Pay tab -> payee row -> details (returns the payee currency shown there) -> Pay -> make payment screen. */
   private async openMakePaymentForPayee(payee: string) {
     await this.ensureIndividualAccount()
