@@ -1417,9 +1417,10 @@ class BankTransferSepaIndividualPage extends BasePage {
     }
     let fee = ''
     await browser.waitUntil(async () => {
-      fee = (await this.screenTexts()).map((i) => i.label).find((l) => /Fee: (US)?\$\d/.test(l)) ?? ''
+      // Android shows "Fee: $0.00" until the SWIFT fee is calculated; wait for the real (non-zero) fee.
+      fee = (await this.screenTexts()).map((i) => i.label).find((l) => /Fee: (US)?\$(?!0\.00)\d/.test(l)) ?? ''
       return Boolean(fee)
-    }, { timeout: 20000, interval: 1000, timeoutMsg: 'TC5876: the SWIFT fee amount never appeared' })
+    }, { timeout: 30000, interval: 1000, timeoutMsg: 'TC5876: the SWIFT fee amount never appeared' })
     console.log(`[SEPA] TC5876 fee: ${fee.replace(/.*(Fee: \S+).*/, '$1')}`)
     if (browser.isIOS && await $('-ios predicate string:label CONTAINS "In progress"').isExisting().catch(() => false)) {
       throw new Error('TC5876: "In progress" is still shown next to the calculated fee')
@@ -1430,19 +1431,21 @@ class BankTransferSepaIndividualPage extends BasePage {
     }
     await this.makePaymentReview.waitForEnabled({ timeout: 10000, timeoutMsg: `TC5878: Review Payment is disabled for ${amount}` })
     await this.makePaymentReview.click()
-    await browser.waitUntil(async () => (await this.screenTexts()).some((i) => i.label === 'Swift'), {
+    // Type reads "Swift" on iOS and "SWIFT" on Android.
+    await browser.waitUntil(async () => (await this.screenTexts()).some((i) => /^swift$/i.test(i.label)), {
       timeout: 20000, timeoutMsg: 'TC5878: the SWIFT Review Payment screen (Type Swift) did not open',
     })
     await browser.pause(2000)
-    const vopSheet = browser.isIOS ? $('~verificationOfPayee_screen') : $('//*[contains(@resource-id,"verificationOfPayee")]')
     const labels = (await this.screenTexts()).map((i) => i.label)
     console.log(`[SEPA] TC5878 review: ${labels.filter((l) => !/scroll bar|moneybase stg/.test(l)).join(' | ').slice(0, 600)}`)
-    if (await vopSheet.isExisting().catch(() => false)) throw new Error('TC5878: a Verification of Payee sheet opened for a SWIFT payment')
-    const nameCheck = labels.find((l) => /^(Match|Close Match|No Match)$|Verification is Unavailable|^Name (matches|does not match)/.test(l))
+    // iOS opens a separate Verification of Payee sheet; Android reuses the verificationOfPayee container for every
+    // review, so there only the name-check texts count (SEPA shows "Unavailable" + "unable to check if the name…").
+    if (browser.isIOS && await $('~verificationOfPayee_screen').isExisting().catch(() => false)) {
+      throw new Error('TC5878: a Verification of Payee sheet opened for a SWIFT payment')
+    }
+    const nameCheck = labels.find((l) => /^(Match|Close Match|No Match|Unavailable)$|Verification is Unavailable|^Name (matches|does not match)|unable to check if the name/.test(l))
     if (nameCheck) throw new Error(`TC5878: the SWIFT review shows a name check ("${nameCheck}")`)
-    const close = browser.isIOS ? $('-ios predicate string:type == "XCUIElementTypeButton" AND name == "close"') : $('//*[@content-desc="Close sheet" or @content-desc="Close"]')
-    if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
-    else await browser.back().catch(() => {})
+    await this.closeReviewSheet()
   }
 
   private async openReviewFromMakePayment() {
