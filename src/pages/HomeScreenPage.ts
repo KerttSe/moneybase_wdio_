@@ -1665,11 +1665,13 @@ class HomeScreenPage extends BasePage {
   }
 
   public async verifyGenerateStatementAndroid() {
-    const generate = $('//*[contains(@resource-id,"btnContinue") and @text="Generate Statement"]')
+    // 2.28: the Statement screen's button is reportDatePicker_button_generate (its label is a child text).
+    const generate = $('(//*[contains(@resource-id,"btnContinue") and @text="Generate Statement"] | //*[contains(@resource-id,"reportDatePicker_button_generate")])[1]')
     await generate.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC2932: Generate Statement is not shown' })
     await this.tap(generate)
     const error = $('//*[contains(@text,"went wrong") or contains(@text,"try again") or contains(@text,"failed") or contains(@text,"offline")]')
     const landed = $('//*[contains(@resource-id,"home_screen")] | //*[contains(@resource-id,"walletDetails")]')
+    const confirmation = $('//*[contains(@resource-id,"modalResultInfo_screen")]//*[starts-with(@text,"Report is being")]')
     const seen = new Set<string>()
     await browser.waitUntil(async () => {
       if (await error.isDisplayed().catch(() => false)) {
@@ -1679,9 +1681,15 @@ class HomeScreenPage extends BasePage {
         const text = await el.getText().catch(() => '')
         if (text && seen.size < 40) seen.add(text)
       }
+      // 2.28 confirms in a result sheet: "Report is being generated. We will send the report to <email> once it is ready."
+      if (await confirmation.isExisting().catch(() => false)) return true
       return !(await generate.isDisplayed().catch(() => false)) && await landed.isDisplayed().catch(() => false)
     }, { timeout: 30000, interval: 700, timeoutMsg: 'TC2932: Generate Statement did not complete and return to Home or the wallet' })
     console.log(`[Statement] seen after Generate: ${[...seen].slice(0, 40).join(' | ')}`)
+    if (await confirmation.isExisting().catch(() => false)) {
+      await browser.back()
+      await confirmation.waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+    }
   }
 
   /**
@@ -2164,8 +2172,10 @@ class HomeScreenPage extends BasePage {
   private async closeSupport() {
     const close = browser.isIOS
       ? $('//XCUIElementTypeButton[@name="modal_button_close"] | //XCUIElementTypeNavigationBar[@name="Support"]//XCUIElementTypeButton[@name="close"]')
-      : $('//*[contains(@resource-id,"modal_button_close") or contains(@resource-id,"support_button_close") or @content-desc="Close" or @content-desc="Close sheet"]')
-    if (browser.isAndroid && !(await close.waitForDisplayed({ timeout: 5000 }).then(() => true).catch(() => false))) {
+      // Not "Close sheet": on 2.28 that is the full-screen scrim, and a tap on its centre can land on a control behind
+      // it and open Support again. Without a real close button, Back closes the sheet.
+      : $('//*[contains(@resource-id,"modal_button_close") or contains(@resource-id,"support_button_close") or @content-desc="Close"]')
+    if (browser.isAndroid && !(await close.waitForDisplayed({ timeout: 3000 }).then(() => true).catch(() => false))) {
       // Android 2.28: Support is a bottom sheet with no close button; Back closes it.
       const shown = [...String(await browser.getPageSource()).matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).slice(0, 25).join(' | ')
       console.log(`[Support] no close button, using Back; screen: ${shown}`)
@@ -2183,9 +2193,13 @@ class HomeScreenPage extends BasePage {
     }
     // 2.28: "Close sheet" is the scrim behind the Support sheet and a tap on it may not close it; Back does.
     const sheetGreeting = $('//*[contains(@text,"how can we help you")]')
-    for (let i = 0; i < 2 && await sheetGreeting.waitForExist({ reverse: true, timeout: 3000 }).then(() => false).catch(() => true); i += 1) {
+    // A second Support sheet can sit under the first (opened twice): check again once the closing animation is over.
+    for (let i = 0; i < 3; i += 1) {
+      await browser.pause(1200)
+      if (!await sheetGreeting.isExisting().catch(() => false)) break
       await browser.back()
     }
+    await browser.pause(1200)
     if (await sheetGreeting.isExisting().catch(() => false)) throw new Error('Support sheet did not close')
     await this.supportTitle.waitForDisplayed({ reverse: true, timeout: 10000 })
   }
