@@ -1523,6 +1523,25 @@ class BankTransferSepaIndividualPage extends BasePage {
     const still = await this.makePaymentAmountText()
     if (still !== capped) throw new Error(`TC5866: a digit typed at the limit changed the amount ("${capped}" -> "${still}")`)
   }
+  /**
+   * Lead TC5866 (iOS): iOS does not cap the typed amount; the €100,000 P2P bank transfer limit shows as Review Payment
+   * enabled at 100000 and disabled at 100001. Review is never tapped.
+   */
+  public async verifyP2PBankTransferLimitIOS(payee: string) {
+    await this.openMakePaymentForPayee(payee)
+    const enabled = async () => String(await this.makePaymentReview.getAttribute('enabled')) === 'true'
+    await this.makePaymentReview.waitForExist({ timeout: 10000, timeoutMsg: 'make payment has no Review Payment button' })
+    for (const k of '100000') await this.pressAmountKey(k)
+    const atLimit = await this.makePaymentAmountText()
+    if (atLimit.replace(/\D/g, '') !== '100000') throw new Error(`TC5866: typing 100000 shows "${atLimit}"`)
+    await browser.waitUntil(enabled, { timeout: 8000, timeoutMsg: 'TC5866: Review Payment is disabled at the €100,000 limit itself' })
+    await this.pressAmountKey('delete')
+    await this.pressAmountKey('1')
+    const over = await this.makePaymentAmountText()
+    if (over.replace(/\D/g, '') !== '100001') throw new Error(`TC5866: expected 100001 after delete + 1, got "${over}"`)
+    await browser.waitUntil(async () => !(await enabled()), { timeout: 8000, timeoutMsg: `TC5866: Review Payment stays enabled at ${over}, above the €100,000 limit` })
+    console.log(`[SEPA] TC5866 iOS: ${atLimit} Review enabled, ${over} Review disabled`)
+  }
 }
 
 export default new BankTransferSepaIndividualPage()
