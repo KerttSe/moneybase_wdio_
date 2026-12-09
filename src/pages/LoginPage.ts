@@ -50,7 +50,13 @@ export class LoginPage extends BasePage {
 
   get welcomeSkipBtn() { return this.byId(LoginPage.IDS.welcomeSkip) }
   get welcomeSignInBtn() { return this.byId(LoginPage.IDS.welcomeSignIn) }
-  get welcomeLogInBtn() { return this.byId(LoginPage.IDS.welcomeLogIn) }
+  get welcomeLogInBtn() {
+    // Android 2.28 renamed the Welcome carousel's button to welcomeToMoneybase_button_signIn ("Sign In").
+    if (browser.isAndroid) {
+      return $(`(//*[contains(@resource-id,"${LoginPage.IDS.welcomeLogIn}")] | //*[@content-desc="${LoginPage.IDS.welcomeLogIn}"] | //*[contains(@resource-id,"${LoginPage.IDS.welcomeSignIn}")])[1]`)
+    }
+    return this.byId(LoginPage.IDS.welcomeLogIn)
+  }
   get registerScreen() { return this.byId(LoginPage.IDS.registerScreen) }
 
   private async tapElementCenter(element: ChainablePromiseElement) {

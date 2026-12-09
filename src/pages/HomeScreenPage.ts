@@ -1629,7 +1629,7 @@ class HomeScreenPage extends BasePage {
     const report = browser.isIOS
       ? $('-ios predicate string:type == "XCUIElementTypeNavigationBar" AND (label IN {"Statements Report", "Statements", "Statement"} OR name IN {"Statements Report", "Statements", "Statement"})')
       // Android 2.27.0 opens a "Statement" screen whose anchor is its Generate Statement button.
-      : $('//*[@text="Statements Report" or @content-desc="Statements Report" or contains(@resource-id,"statementsReport_screen") or (contains(@resource-id,"btnContinue") and @text="Generate Statement")]')
+      : $('//*[@text="Statements Report" or @content-desc="Statements Report" or contains(@resource-id,"statementsReport_screen") or contains(@resource-id,"reportDatePicker_screen") or (contains(@resource-id,"btnContinue") and @text="Generate Statement")]')
     await report.waitForDisplayed({ timeout: 15000 })
   }
 
@@ -1824,6 +1824,15 @@ class HomeScreenPage extends BasePage {
 
   public async verifyStatementFormatSelection() {
     // Both platforms offer PDF and EXCEL (the new iOS build replaced CSV with EXCEL).
+    if (await this.isStatementScreen228()) {
+      // 2.28: the chosen format carries a "Selected pdf" / "Selected excel" marker.
+      for (const format of ['excel', 'pdf']) {
+        const button = `//*[contains(@resource-id,"reportDatePicker_button_${format}")]`
+        await this.tap($(button), 10000)
+        await $(`${button}//*[@content-desc="Selected ${format}"]`).waitForExist({ timeout: 10000, timeoutMsg: `TC2936: ${format.toUpperCase()} should be selected` })
+      }
+      return
+    }
     for (const format of ['EXCEL', 'PDF']) {
       const option = browser.isIOS
         ? $(`-ios predicate string:type == "XCUIElementTypeButton" AND (name == "${format}" OR label == "${format}")`)
@@ -1837,6 +1846,20 @@ class HomeScreenPage extends BasePage {
   }
 
   public async verifyStatementTypeSelection() {
+    if (await this.isStatementScreen228()) {
+      // 2.28: the type field opens a "Select Account" sheet (Consolidated / Investment Account / E-Money Account).
+      const field = $('//*[contains(@resource-id,"reportDatePicker_button_statementType")]')
+      await this.tap(field, 10000)
+      const investment = $('//*[@text="Investment Account"]')
+      if (!await investment.waitForDisplayed({ timeout: 8000 }).catch(() => false)) {
+        throw new Error('TC2937: the Select Account sheet does not offer Investment Account')
+      }
+      await this.tap(investment, 10000)
+      await browser.waitUntil(async () => (await field.getText().catch(() => '')) === 'Investment Account', {
+        timeout: 10000, timeoutMsg: 'TC2937: statement type should be Investment Account',
+      })
+      return
+    }
     const picker = browser.isIOS
       ? $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeCell", "XCUIElementTypeStaticText"} AND (label == "Consolidated" OR name == "statementsReport_button_accountType")')
       : $('(//*[contains(@resource-id,"statementsReport_button_accountType") or contains(@resource-id,"reportDatePickerAccountExposedDropdown")] | //*[@text="Consolidated"]/ancestor-or-self::*[@clickable="true"][1])[1]')
@@ -1890,7 +1913,33 @@ class HomeScreenPage extends BasePage {
     )
   }
 
+  /** Android 2.28 Statement screen: Compose month lists and format/type controls with reportDatePicker_* ids. */
+  private async isStatementScreen228() {
+    return browser.isAndroid && await $('//*[contains(@resource-id,"reportDatePicker_screen")]').isExisting().catch(() => false)
+  }
+
+  private statementPicker228(bound: 'From' | 'To') {
+    return `//*[contains(@resource-id,"reportDatePicker_picker_${bound === 'From' ? 'startDate' : 'endDate'}")]`
+  }
+
+  private async verifyStatementMonth228(bound: 'From' | 'To', month: string) {
+    const selected = $(`${this.statementPicker228(bound)}//*[@content-desc="Selected ${month}"]`)
+    const ok = await selected.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)
+    if (!ok) {
+      const shown = await $$(`${this.statementPicker228(bound)}//*[starts-with(@content-desc,"Selected ")]`).map((el) => el.getAttribute('content-desc'))
+      throw new Error(`Expected statement ${bound} month to be ${month}, the list shows ${shown.join(', ') || 'nothing selected'}`)
+    }
+  }
+
+  private async selectStatementMonth228(bound: 'From' | 'To', month: string) {
+    const option = $(`${this.statementPicker228(bound)}//android.widget.TextView[@text="${month}"]`)
+    if (!await option.isExisting().catch(() => false)) return
+    await option.click()
+    await browser.pause(800)
+  }
+
   private async verifyStatementMonth(bound: 'From' | 'To', month: string) {
+    if (await this.isStatementScreen228()) return this.verifyStatementMonth228(bound, month)
     const control = this.statementDateControl(bound)
     // On Android only the wheel's input holds the selected month; its buttons show neighbours.
     const monthText = browser.isIOS
@@ -1915,6 +1964,7 @@ class HomeScreenPage extends BasePage {
   }
 
   private async selectStatementMonth(bound: 'From' | 'To', month: string) {
+    if (await this.isStatementScreen228()) return this.selectStatementMonth228(bound, month)
     if (browser.isAndroid) {
       // A wheel shows an adjacent month as a button; a month outside its range has none, so it stays put.
       const wheel = `(//android.widget.NumberPicker)[${bound === 'From' ? 1 : 2}]`
@@ -2114,8 +2164,15 @@ class HomeScreenPage extends BasePage {
   private async closeSupport() {
     const close = browser.isIOS
       ? $('//XCUIElementTypeButton[@name="modal_button_close"] | //XCUIElementTypeNavigationBar[@name="Support"]//XCUIElementTypeButton[@name="close"]')
-      : $('//*[contains(@resource-id,"modal_button_close") or contains(@resource-id,"support_button_close") or @content-desc="Close"]')
-    await this.tap(close, 10000)
+      : $('//*[contains(@resource-id,"modal_button_close") or contains(@resource-id,"support_button_close") or @content-desc="Close" or @content-desc="Close sheet"]')
+    if (browser.isAndroid && !(await close.waitForDisplayed({ timeout: 5000 }).then(() => true).catch(() => false))) {
+      // Android 2.28: Support is a bottom sheet with no close button; Back closes it.
+      const shown = [...String(await browser.getPageSource()).matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).slice(0, 25).join(' | ')
+      console.log(`[Support] no close button, using Back; screen: ${shown}`)
+      await browser.back()
+    } else {
+      await this.tap(close, 10000)
+    }
     if (browser.isIOS) {
       await this.supportGreeting.waitForDisplayed({ reverse: true, timeout: 10000 })
       // Support opened from More on 2.26+: close the More sheet too.
@@ -2124,6 +2181,12 @@ class HomeScreenPage extends BasePage {
       }
       return
     }
+    // 2.28: "Close sheet" is the scrim behind the Support sheet and a tap on it may not close it; Back does.
+    const sheetGreeting = $('//*[contains(@text,"how can we help you")]')
+    for (let i = 0; i < 2 && await sheetGreeting.waitForExist({ reverse: true, timeout: 3000 }).then(() => false).catch(() => true); i += 1) {
+      await browser.back()
+    }
+    if (await sheetGreeting.isExisting().catch(() => false)) throw new Error('Support sheet did not close')
     await this.supportTitle.waitForDisplayed({ reverse: true, timeout: 10000 })
   }
 

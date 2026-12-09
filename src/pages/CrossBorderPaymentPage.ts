@@ -50,11 +50,12 @@ class CrossBorderPaymentPage extends BasePage {
   /* ── ANDROID: fee picker bottom sheet ── */
 
   private get feePickerTitleAndroid() {
-    return $('(//*[@resource-id="com.moneybase.qa:id/tvTitle"] | //*[@resource-id="tvTitle"] | //*[contains(@resource-id,"tvTitle")])[1]')
+    // 2.28 (Compose): the sheet is swiftFeesOptions_screen and its title is a plain text "Who will pay SWIFT transfer fee:".
+    return $('(//*[@resource-id="com.moneybase.qa:id/tvTitle"] | //*[@resource-id="tvTitle"] | //*[contains(@resource-id,"tvTitle")] | //*[contains(@resource-id,"swiftFeesOptions_screen")]//android.widget.TextView[contains(@text,"SWIFT")])[1]')
   }
 
   private get feePickerListAndroid() {
-    return $('(//*[@resource-id="com.moneybase.qa:id/rvSwiftOptionsBottomDialogItems"] | //*[contains(@resource-id,"rvSwiftOptionsBottomDialogItems")])[1]')
+    return $('(//*[@resource-id="com.moneybase.qa:id/rvSwiftOptionsBottomDialogItems"] | //*[contains(@resource-id,"rvSwiftOptionsBottomDialogItems")] | //*[contains(@resource-id,"swiftFeesOptions_screen")])[1]')
   }
 
   private feePickerOptionAndroid(title: string) {

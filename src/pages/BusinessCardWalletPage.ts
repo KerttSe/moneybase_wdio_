@@ -342,10 +342,19 @@ class BusinessCardWalletPage extends BasePage {
       timeoutMsg: 'Spend From row not found on Assign Card form',
     })
     await this.tap(spendFromRow)
+    if (browser.isAndroid) {
+      // 2.28 can go straight from Spend From to the New Wallet form; tapAddNewWallet then has nothing to tap.
+      await browser.waitUntil(async () =>
+        await this.selectWalletTitleAndroid.isExisting().catch(() => false)
+        || await this.newWalletScreenTitleAndroid.isExisting().catch(() => false),
+      { timeout: 10000, interval: 400, timeoutMsg: '"Select Wallet" sheet did not open' })
+      return
+    }
     await this.verifySelectWalletSheet()
   }
 
   public async tapAddNewWallet() {
+    if (browser.isAndroid && await $('//*[contains(@resource-id,"newWallet_screen")]').isExisting().catch(() => false)) return
     const btn = browser.isIOS ? this.addNewWalletBtnIOS : this.addNewWalletBtnAndroid
     await btn.waitForExist({ timeout: 10000, timeoutMsg: '"Add New Wallet" button not found' })
     if (browser.isAndroid) {
