@@ -1843,7 +1843,7 @@
    "title": "[LOW]{Native App}{SEPA Transfer}- Verify Review Payment hides empty rows",
    "section": "Bank Transfer - SEPA",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "bankTransfer.p2pReview.spec.ts"
@@ -2811,6 +2811,17 @@
    ]
   },
   {
+   "id": "TC5891",
+   "title": "[MEDIUM]{Native App}{Cross Border}- Verify cross-border payment from the beneficiary currency wallet with insufficient funds",
+   "section": "Cross Border Payments",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "crossBorder.insufficientFunds.spec.ts"
+   ]
+  },
+  {
    "id": "TC5865",
    "title": "[HIGH]{Native App}{P2P Bank Transfer}- Verify transfer to another Moneybase IBAN is a P2P Bank Transfer",
    "section": "P2PBT",
@@ -2826,7 +2837,7 @@
    "title": "[LOW]{Native App}{P2P Bank Transfer}- Verify P2P Bank Transfer limit",
    "section": "P2PBT",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "bankTransfer.p2pLimit.spec.ts"

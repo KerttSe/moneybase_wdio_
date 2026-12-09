@@ -1187,7 +1187,7 @@ class BankTransferSepaIndividualPage extends BasePage {
     await browser.waitUntil(async () => {
       const { y } = await this.makePaymentAmount.getLocation()
       const { height } = await this.makePaymentAmount.getSize()
-      const amounts = (await this.screenTexts()).filter((i) => /^[€$£][\d,.]+$/.test(i.label) && i.y >= y - 5 && i.y <= y + height)
+      const amounts = (await this.screenTexts()).filter((i) => /^(?:[A-Z]{1,2})?[€$£][\d,.]+$/.test(i.label) && i.y >= y - 5 && i.y <= y + height)
       text = amounts[0]?.label ?? ''
       return Boolean(text)
     }, { timeout: 5000, interval: 700 }).catch(() => {})
@@ -1523,6 +1523,38 @@ class BankTransferSepaIndividualPage extends BasePage {
     const still = await this.makePaymentAmountText()
     if (still !== capped) throw new Error(`TC5866: a digit typed at the limit changed the amount ("${capped}" -> "${still}")`)
   }
+  /**
+   * Lead TC5891: a cross-border payee paid from the empty wallet in its own currency (MUM's AUD payee, AUD wallet
+   * A$0.00). After an amount is typed the fee is shown, and Review Payment stays disabled because the wallet cannot
+   * cover it. Review is never tapped.
+   */
+  public async verifyCrossBorderInsufficientFunds(payee: string, walletName = 'Australian Dollar', currency = 'AUD') {
+    const currencyCode = await this.openMakePaymentForPayee(payee)
+    const labels = async () => (await this.screenTexts()).map((i) => i.label)
+    // Make payment opens on the wallet in the payee's currency ("PAY FROM • AUD" / "Pay from AUD"); pick it only if not.
+    const payFrom = new RegExp(`pay from\\W*${currency}\\b`, 'i')
+    if (!(await labels()).some((l) => payFrom.test(l))) await this.pickPayFromWallet(walletName)
+    console.log(`[SEPA] TC5891 payee currency ${currencyCode}, pay from: ${(await labels()).find((l) => /pay from/i.test(l)) ?? '?'}`)
+    const balanceText = (await labels()).find((l) => /Balance:/.test(l)) ?? ''
+    const balance = Number((balanceText.match(/Balance:\s*[A-Z]*\$?([\d,.]+)/) || ['', 'NaN'])[1].replace(/,/g, ''))
+    console.log(`[SEPA] TC5891 wallet: "${balanceText}"`)
+    if (!(balance < 10)) throw new Error(`TC5891: the ${walletName} wallet should hold less than 10 for this check, shows "${balanceText}"`)
+    await this.makePaymentAmount.click().catch(() => {})
+    for (const k of '10') await this.pressAmountKey(k)
+    let fee = ''
+    await browser.waitUntil(async () => {
+      fee = (await labels()).find((l) => /Fee:\s*[A-Z]*\$?(?!0\.00)\d/.test(l)) ?? ''
+      return Boolean(fee)
+    }, { timeout: 30000, interval: 1000, timeoutMsg: 'TC5891: the cross-border fee never appeared after typing 10' })
+    const amount = await this.makePaymentAmountText()
+    console.log(`[SEPA] TC5891 amount "${amount}", ${fee}`)
+    if (amount.replace(/\D/g, '') !== '10') throw new Error(`TC5891: typing 10 shows "${amount}"`)
+    await browser.pause(2000)
+    if (String(await this.makePaymentReview.getAttribute('enabled')) === 'true') {
+      throw new Error(`TC5891: Review Payment is enabled for ${amount} from a wallet showing "${balanceText}"`)
+    }
+  }
+
   /**
    * Lead TC5866 (iOS): iOS does not cap the typed amount; the €100,000 P2P bank transfer limit shows as Review Payment
    * enabled at 100000 and disabled at 100001. Review is never tapped.
