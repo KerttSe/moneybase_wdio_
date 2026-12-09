@@ -1832,7 +1832,7 @@
    "title": "[LOW]{Native App}{SEPA Transfer}- Verify changing the amount updates the FX estimate",
    "section": "Bank Transfer - SEPA",
    "module": null,
-   "os": "iOS",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "bankTransfer.fxEstimate.spec.ts"

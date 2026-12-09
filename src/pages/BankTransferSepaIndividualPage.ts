@@ -1404,6 +1404,62 @@ class BankTransferSepaIndividualPage extends BasePage {
   }
 
   /**
+   * Lead TC5881 (Android): Android keeps the FX estimate behind "Payment Breakdown" (Exchange Rate + Total in the
+   * wallet currency). Paying a EUR payee from the USD wallet, the Total for EUR 10 is about ten times the Total for
+   * EUR 1. The breakdown sheet is closed each time; nothing is reviewed.
+   */
+  public async verifyFxEstimateFollowsAmountAndroid(payee: string) {
+    await this.openMakePaymentForPayee(payee)
+    await this.pickPayFromWallet('US Dollar')
+    const breakdownTotal = async (tag: string) => {
+      const link = $('//*[@text="Payment Breakdown" or @content-desc="Payment Breakdown" or contains(@content-desc,"Payment Breakdown")]')
+      await link.waitForDisplayed({ timeout: 15000, timeoutMsg: `TC5881: no Payment Breakdown link for ${tag}` })
+      await link.click()
+      let total = 0
+      let rate = ''
+      let rows: string[] = []
+      await browser.waitUntil(async () => {
+        const items = await this.screenTexts()
+        rows = items.map((i) => i.label)
+        rate = rows.find((l) => /=\s*€[\d.]+/.test(l)) ?? ''
+        const t = items.find((i) => i.label === 'Total')
+        const v = t ? items.find((i) => i.label !== 'Total' && Math.abs(i.y - t.y) < 40 && /^\$[\d,.]+$/.test(i.label)) : undefined
+        total = v ? Number(v.label.slice(1).replace(/,/g, '')) : 0
+        return total > 0 && Boolean(rate)
+      }, { timeout: 20000, interval: 1000 }).catch(() => {})
+      console.log(`[SEPA] TC5881 breakdown for ${tag}: rate "${rate}", total $${total}`)
+      if (!total || !rate) throw new Error(`TC5881: Payment Breakdown for ${tag} shows no exchange rate or USD total (${rows.join(' | ').slice(0, 300)})`)
+      // "Close sheet" is the scrim behind the sheet: a tap on its centre can land on the sheet, so fall back to Back.
+      const sheet = $('//*[@text="Beneficiary will get up to"]')
+      const close = $('//*[@content-desc="Close sheet"]')
+      if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
+      for (let i = 0; i < 2 && await sheet.waitForExist({ reverse: true, timeout: 2500 }).then(() => false).catch(() => true); i += 1) {
+        await browser.back().catch(() => {})
+      }
+      if (await sheet.isExisting().catch(() => false)) throw new Error(`TC5881: the Payment Breakdown sheet for ${tag} did not close`)
+      await browser.pause(1000)
+      return total
+    }
+    const typeDigit = async (k: string, expected: string) => {
+      for (let i = 0; i < 2; i += 1) {
+        await this.makePaymentAmount.click().catch(() => {})
+        await browser.pause(500)
+        // After the breakdown sheet the cursor can sit before "€", where a digit is dropped: move it to the end.
+        await browser.pressKeyCode(123).catch(() => {})
+        await this.pressAmountKey(k)
+        if ((await this.makePaymentAmountText().catch(() => '')).replace(/\D/g, '') === expected) return
+      }
+      throw new Error(`TC5881: the amount does not read ${expected} after typing "${k}" ("${await this.makePaymentAmountText().catch(() => '')}")`)
+    }
+    await typeDigit('1', '1')
+    const one = await breakdownTotal('EUR 1')
+    await typeDigit('0', '10')
+    const ten = await breakdownTotal('EUR 10')
+    const ratio = ten / one
+    if (ratio < 9.5 || ratio > 10.5) throw new Error(`TC5881: the USD total for EUR 10 ($${ten}) is not ten times EUR 1 ($${one})`)
+  }
+
+  /**
    * Lead TC5876 (iOS) + TC5878: on a SWIFT payee the fee shows "In progress" while it is calculated and then a fee
    * amount; Review Payment for SWIFT opens with no name check (no Verification of Payee sheet or result).
    * The review is closed without sliding.
@@ -1523,6 +1579,7 @@ class BankTransferSepaIndividualPage extends BasePage {
     const still = await this.makePaymentAmountText()
     if (still !== capped) throw new Error(`TC5866: a digit typed at the limit changed the amount ("${capped}" -> "${still}")`)
   }
+
   /**
    * Lead TC5891: a cross-border payee paid from the empty wallet in its own currency (MUM's AUD payee, AUD wallet
    * A$0.00). After an amount is typed the fee is shown, and Review Payment stays disabled because the wallet cannot
