@@ -1389,6 +1389,70 @@ class BankTransferSepaIndividualPage extends BasePage {
     else await browser.back().catch(() => {})
   }
 
+  private async openReviewFromMakePayment() {
+    if (await browser.isKeyboardShown().catch(() => false)) {
+      await browser.hideKeyboard().catch(async () => { await $('~makePayment_label_title').click().catch(() => {}) })
+      await browser.pause(800)
+    }
+    await this.makePaymentReview.waitForEnabled({ timeout: 10000, timeoutMsg: 'Review Payment is disabled' })
+    await this.makePaymentReview.click()
+    await browser.waitUntil(async () => (await this.screenTexts()).some((i) => i.label === 'Slide to make payment'), {
+      timeout: 20000, timeoutMsg: 'the Review Payment sheet did not open',
+    })
+    await browser.pause(1500)
+  }
+
+  /** Closes the Review Payment sheet without sliding (iOS close button, Android Back). */
+  private async closeReviewSheet() {
+    for (let i = 0; i < 3; i += 1) {
+      if (!(await this.screenTexts()).some((t) => t.label === 'Slide to make payment')) return
+      if (browser.isIOS) await $('-ios predicate string:label == "close" OR name == "close"').click().catch(() => {})
+      else await browser.back().catch(() => {})
+      await browser.pause(1500)
+    }
+    throw new Error('the Review Payment sheet did not close')
+  }
+
+  /** Review Payment rows (labels between "To" and the slider). */
+  private async reviewRows() {
+    const labels = (await this.screenTexts()).filter((i) => !/scroll bar|moneybase stg|dismiss pop/.test(i.label))
+    const top = labels.filter((i) => i.label === 'To').map((i) => i.y).sort((a, b) => b - a)[0] ?? 0
+    const bottom = labels.find((i) => i.label === 'Slide to make payment')?.y ?? Number.MAX_SAFE_INTEGER
+    return labels.filter((i) => i.y >= top && i.y < bottom).map((i) => i.label)
+  }
+
+  /**
+   * Lead TC5882 + TC5890 (Android): Review Payment for a P2P bank transfer (Moneybase IBAN payee) shows no Reference
+   * row while the reference is empty and shows it once a reference is typed; on Android the review has no Fee row
+   * (iOS 2.26 still lists Fee €0.00, reported to the devs). The review is closed without sliding.
+   */
+  public async verifyP2PReviewRows(payee: string) {
+    await this.openMakePaymentForPayee(payee)
+    for (const k of '11') await this.pressAmountKey(k)
+    await this.openReviewFromMakePayment()
+    const empty = await this.reviewRows()
+    console.log(`[SEPA] TC5882 review without reference: ${empty.join(' | ')}`)
+    if (!empty.some((l) => /^p2p( bank transfer)?$/i.test(l))) throw new Error(`TC5882: "${payee}" review is not a P2P bank transfer (${empty.join(' | ')})`)
+    if (empty.includes('Reference')) throw new Error('TC5882: the review shows a Reference row although no reference was typed')
+    if (browser.isAndroid && empty.includes('Fee')) throw new Error('TC5890: the P2P bank transfer review shows a Fee row')
+    await this.closeReviewSheet()
+    const reference = 'Lead TC5882'
+    if (browser.isIOS) {
+      await $('~makePayment_input_reference').click()
+      await $('~makePayment_input_reference').addValue(reference)
+    } else {
+      await $('//*[@text="Reference"]').click()
+      await browser.pause(800)
+      await $('//android.widget.EditText[@focused="true"]').addValue(reference)
+    }
+    await browser.pause(800)
+    await this.openReviewFromMakePayment()
+    const filled = await this.reviewRows()
+    console.log(`[SEPA] TC5882 review with reference: ${filled.join(' | ')}`)
+    if (!filled.includes('Reference') || !filled.includes(reference)) throw new Error(`TC5882: the typed reference is not shown on the review (${filled.join(' | ')})`)
+    await this.closeReviewSheet()
+  }
+
   /** Lead TC5866 (Android): a P2P bank transfer amount is capped at the €100,000 limit (600000 typed shows €100,000). */
   public async verifyP2PBankTransferLimitAndroid(payee: string) {
     await this.openMakePaymentForPayee(payee)
