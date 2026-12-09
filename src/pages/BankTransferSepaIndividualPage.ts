@@ -1314,6 +1314,40 @@ class BankTransferSepaIndividualPage extends BasePage {
   }
 
   /**
+   * Lead TC5881 (iOS): paying a EUR payee from the USD wallet shows "You will send: Est US$…", and the estimate
+   * follows the amount (EUR 1 -> EUR 10 multiplies it by about ten). Nothing is reviewed.
+   */
+  public async verifyFxEstimateFollowsAmountIOS(payee: string) {
+    await this.openMakePaymentForPayee(payee)
+    await this.pickPayFromWallet('US Dollar')
+    await this.makePaymentAmount.click()
+    await browser.pause(800)
+    const estimate = async (tag: string) => {
+      let value = 0
+      let last = ''
+      await browser.waitUntil(async () => {
+        const labels = (await this.screenTexts()).map((i) => i.label)
+        last = labels.find((l) => /Balance:/.test(l)) ?? ''
+        // The estimate reads "Est $1.23" or "Est US$1.51" depending on the device locale.
+        const label = labels.find((l) => /Est (?:US)?\$[\d.,]+/.test(l))
+        value = label ? Number(label.match(/Est (?:US)?\$([\d.,]+)/)![1].replace(/,/g, '')) : 0
+        return value > 0
+      }, { timeout: 30000, interval: 1500 }).catch(() => {})
+      if (!value) throw new Error(`TC5881: no FX estimate shown for ${tag} (last: "${last}", amount "${await this.makePaymentAmountText()}")`)
+      return value
+    }
+    await this.pressAmountKey('1')
+    const one = await estimate('EUR 1')
+    await this.pressAmountKey('0')
+    let ten = 0
+    await browser.waitUntil(async () => { ten = await estimate('EUR 10'); return ten !== one }, { timeout: 15000, interval: 1000 }).catch(() => {})
+    console.log(`[SEPA] TC5881 Est for EUR 1 = US$${one}, for EUR 10 = US$${ten}`)
+    if (ten === one) throw new Error(`TC5881: the FX estimate did not change when the amount went from 1 to 10 (US$${one})`)
+    const ratio = ten / one
+    if (ratio < 9.5 || ratio > 10.5) throw new Error(`TC5881: the estimate for EUR 10 (US$${ten}) is not ten times EUR 1 (US$${one})`)
+  }
+
+  /**
    * Lead TC5876 (iOS) + TC5878: on a SWIFT payee the fee shows "In progress" while it is calculated and then a fee
    * amount; Review Payment for SWIFT opens with no name check (no Verification of Payee sheet or result).
    * The review is closed without sliding.
