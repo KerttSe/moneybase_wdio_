@@ -549,6 +549,17 @@
    ]
   },
   {
+   "id": "TC5829",
+   "title": "[MEDIUM]{Native App}{Beneficiary Details}- Verify beneficiary details layout and history",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.detailsPay.spec.ts"
+   ]
+  },
+  {
    "id": "TC5830",
    "title": "[LOW]{Native App}{Beneficiary Details}- Verify tapping a detail copies it",
    "section": "Beneficiary (new)",
@@ -557,6 +568,17 @@
    "status": "Automated",
    "specs": [
     "bankTransfer.sepaReviewClose.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5831",
+   "title": "[MEDIUM]{Native App}{Beneficiary Details}- Verify Pay from beneficiary details",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "beneficiary.detailsPay.spec.ts"
    ]
   },
   {
@@ -1795,6 +1817,39 @@
    ]
   },
   {
+   "id": "TC5880",
+   "title": "[LOW]{Native App}{SEPA Transfer}- Verify amount decimals follow the currency",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.amountDecimals.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5881",
+   "title": "[LOW]{Native App}{SEPA Transfer}- Verify changing the amount updates the FX estimate",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.fxEstimate.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5882",
+   "title": "[LOW]{Native App}{SEPA Transfer}- Verify Review Payment hides empty rows",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.p2pReview.spec.ts"
+   ]
+  },
+  {
    "id": "TC5883",
    "title": "[MEDIUM]{Native App}{SEPA Transfer}- Verify transaction details after a successful transfer",
    "section": "Bank Transfer - SEPA",
@@ -2723,6 +2778,28 @@
    ]
   },
   {
+   "id": "TC5876",
+   "title": "[LOW]{Native App}{SWIFT Fee}- Verify fee shows a loading state while calculating",
+   "section": "SWIFT",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.swiftFeeReview.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5878",
+   "title": "[LOW]{Native App}{SWIFT Transfer}- Verify no name check on Review Payment for SWIFT",
+   "section": "SWIFT",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.swiftFeeReview.spec.ts"
+   ]
+  },
+  {
    "id": "TC5855",
    "title": "[HIGH]{Native App}{Cross Border}- Verify payment to a GBP beneficiary from a EUR wallet",
    "section": "Cross Border Payments",
@@ -2742,6 +2819,28 @@
    "status": "Partially automated",
    "specs": [
     "bankTransfer.p2p.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5866",
+   "title": "[LOW]{Native App}{P2P Bank Transfer}- Verify P2P Bank Transfer limit",
+   "section": "P2PBT",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.p2pLimit.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5890",
+   "title": "[LOW]{Native App}{P2P Bank Transfer}- Verify P2P Bank Transfer review shows no fee",
+   "section": "P2PBT",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "bankTransfer.p2pReview.spec.ts"
    ]
   },
   {
