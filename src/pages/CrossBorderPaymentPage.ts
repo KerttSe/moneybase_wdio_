@@ -34,7 +34,8 @@ class CrossBorderPaymentPage extends BasePage {
   /* ── ANDROID: wallet picker bottom sheet ── */
 
   private get walletSelectionScreenAndroid() {
-    return $('(//*[@resource-id="walletSelection_screen"] | //*[contains(@resource-id,"walletSelection_screen")])[1]')
+    // 2.28: a Compose sheet without that id, titled "Pay from" under a "Close sheet" handle.
+    return $('(//*[@resource-id="walletSelection_screen"] | //*[contains(@resource-id,"walletSelection_screen")] | //*[@text="Pay from" and preceding::*[@content-desc="Close sheet"]])[1]')
   }
 
   private walletOptionAndroid(currencyCode: string) {
@@ -185,7 +186,8 @@ class CrossBorderPaymentPage extends BasePage {
     }
 
     await this.openToPaymentScreenAndroid(11)
-    const selectedWallet = this.walletSelectorAndroid.$('.//*[@text="EUR" or @content-desc="EUR"]')
+    // 2.28 labels the wallet button "Pay from EUR" in one text instead of a separate "EUR" text.
+    const selectedWallet = this.walletSelectorAndroid.$('./descendant-or-self::*[@text="EUR" or @content-desc="EUR" or @text="Pay from EUR"]')
     if (!await selectedWallet.isDisplayed()) {
       await this.openWalletPickerAndroid()
       await this.selectWalletAndroid('EUR')
@@ -193,7 +195,8 @@ class CrossBorderPaymentPage extends BasePage {
     }
     await selectedWallet.waitForDisplayed({ timeout: 10000 })
     await this.openWalletPickerAndroid()
-    const euro = this.walletSelectionScreenAndroid.$('.//*[@content-desc="EUR" or @text="EUR"]/ancestor-or-self::*[@clickable="true" or @selected="true"][1]')
+    // 2.28's "Pay from" sheet is matched by its title text, which has no children: look up the EUR row on screen.
+    const euro = $('(//*[@resource-id="walletSelection_screen" or contains(@resource-id,"walletSelection_screen")]//*[@content-desc="EUR" or @text="EUR"]/ancestor-or-self::*[@clickable="true" or @selected="true"][1] | //*[@text="EUR"]/ancestor-or-self::*[@clickable="true"][1])[1]')
     await euro.waitForDisplayed({ timeout: 10000 })
     if (await euro.isEnabled()) await euro.click()
     // 2.27.0 closes the picker when the selected wallet is tapped again; TC2920 then holds if EUR stays selected.
@@ -313,7 +316,8 @@ class CrossBorderPaymentPage extends BasePage {
 
   private async selectDraftWallet(currency: 'EUR' | 'USD') {
     if (browser.isAndroid) {
-      const selected = this.walletSelectorAndroid.$(`.//*[@text="${currency}" or @content-desc="${currency}"]`)
+      // 2.28 labels the wallet button "Pay from <code>" in one text.
+      const selected = this.walletSelectorAndroid.$(`./descendant-or-self::*[@text="${currency}" or @content-desc="${currency}" or @text="Pay from ${currency}"]`)
       if (!await selected.isDisplayed()) {
         await this.openWalletPickerAndroid()
         await this.selectWalletAndroid(currency)
