@@ -1,6 +1,7 @@
 import BasePage from './BasePage'
 import { $, $$, browser } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
+import { waitForControlEnabled } from '../helpers/controlState.helper'
 
 class PersonalDetailsPage extends BasePage {
   // ── Navigation entry points ───────────────────────────────────────────────
@@ -466,6 +467,47 @@ class PersonalDetailsPage extends BasePage {
       const discard = $('//*[@resource-id="android:id/button2" or @text="Discard" or @text="DISCARD" or @text="Cancel" or @text="CANCEL" or @text="Leave" or @text="LEAVE"]')
       if (await discard.isDisplayed().catch(() => false)) await this.tap(discard)
     }
+  }
+  /**
+   * TC3166 (Android 2.28): Mobile number → Confirm → current passcode opens "Enter your new mobile number".
+   * Continue must stay disabled while the field is empty, also after typing a digit and deleting it.
+   * Nothing is submitted; the screen is left with Back.
+   */
+  async verifyChangeMobileContinueDisabledWhenEmptyAndroid(pin: string) {
+    const mobile = $('//*[contains(@resource-id,"personalDetails_button_mobileNumber")]')
+    await this.tap(mobile, 10000)
+    const confirm = $('//*[@text="Confirm" or @content-desc="Confirm"]')
+    await confirm.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC3166: no "validate your new number" confirmation after tapping the mobile number' })
+    await this.tap(confirm)
+    await $('//*[contains(@resource-id,"pin_screen")]').waitForExist({ timeout: 15000, timeoutMsg: 'TC3166: Confirm did not open the current passcode screen' })
+    for (const digit of pin.split('')) {
+      await this.tap($(`//*[contains(@resource-id,"keypad_text_${digit}")]`))
+      await browser.pause(250)
+    }
+    const screen = $('//*[contains(@resource-id,"changeMobileNumber_screen")]')
+    await screen.waitForExist({ timeout: 20000, timeoutMsg: 'TC3166: the passcode did not open the Change Mobile number screen' })
+    const input = $('//*[contains(@resource-id,"requestPhoneNumber_input_mobileNumber")]')
+    await input.waitForExist({ timeout: 10000 })
+    // The number field and Continue sit inside changeMobileNumber_screen (the header compose view only holds Back and the title).
+    const field = $('//*[contains(@resource-id,"changeMobileNumber_screen")]//android.widget.EditText')
+    const continueBtn = $('(//*[contains(@resource-id,"changeMobileNumber_screen")]//*[@text="Continue" or @content-desc="Continue"] | //*[@text="Continue" or @content-desc="Continue"])[1]')
+    await field.waitForExist({ timeout: 10000, timeoutMsg: 'TC3166: the new mobile number field was not found' })
+    if (((await field.getText().catch(() => '')) || '').replace(/Mobile Number/i, '').trim()) {
+      throw new Error('TC3166: the new mobile number field should start empty')
+    }
+    await waitForControlEnabled(continueBtn, false, 'TC3166: Change Mobile Continue with an empty number')
+    await field.click()
+    await field.addValue('9')
+    await browser.waitUntil(async () => (await field.getText().catch(() => '')).includes('9'), { timeout: 5000, timeoutMsg: 'TC3166: the typed digit did not appear in the field' })
+    await field.clearValue()
+    await browser.waitUntil(async () => !(await field.getText().catch(() => '')).includes('9'), { timeout: 5000, timeoutMsg: 'TC3166: the digit could not be deleted' })
+    await waitForControlEnabled(continueBtn, false, 'TC3166: Change Mobile Continue after the number was deleted')
+    await browser.hideKeyboard().catch(() => undefined)
+    for (let i = 0; i < 3 && (await screen.isExisting().catch(() => false)); i += 1) {
+      await browser.back()
+      await browser.pause(1200)
+    }
+    if (await screen.isExisting().catch(() => false)) throw new Error('TC3166: Back did not leave the Change Mobile screen')
   }
 }
 
