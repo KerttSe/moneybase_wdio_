@@ -601,6 +601,33 @@ async continue() {
   await this.tap(this.continueBtn, 20000)
 }
 
+/**
+ * TC3176 (Android 2.28): a number of full length but impossible format (Malta "1111 1111") does not navigate. Android
+ * checks the format on the device: Continue stays disabled (a tap leaves the screen as it is, no OTP or passcode
+ * step), and correcting the number to a valid Malta mobile format enables Continue again. Continue is never tapped
+ * with the valid number.
+ */
+async verifyInvalidMobileFormatStaysAndroid(invalid = '11111111', corrected = '99123456') {
+  await this.clearMobile()
+  await this.enterMobile(invalid)
+  await browser.hideKeyboard().catch(() => {})
+  await browser.pause(1000)
+  if (await this.continueBtn.isEnabled().catch(() => false)) throw new Error(`TC3176: Continue is enabled for the impossible number "${invalid}"`)
+  await this.continueBtn.click().catch(() => {})
+  await browser.pause(3000)
+  const next = $('//*[contains(@resource-id,"otp") or contains(@resource-id,"mobileVerification") or contains(@resource-id,"pin_screen") or contains(@resource-id,"loginKeyPad") or contains(@resource-id,"passcode")]')
+  if (await next.isExisting().catch(() => false)) throw new Error(`TC3176: the impossible number "${invalid}" moved on to the OTP/passcode step`)
+  await this.mobileInput.waitForDisplayed({ timeout: 10000, timeoutMsg: `TC3176: the mobile number screen closed after tapping Continue with "${invalid}"` })
+  await this.clearMobile()
+  await this.enterMobile(corrected)
+  await browser.hideKeyboard().catch(() => {})
+  await browser.waitUntil(async () => this.continueBtn.isEnabled().catch(() => false), {
+    timeout: 10000, timeoutMsg: `TC3176: Continue did not become available after correcting the number to "${corrected}"`,
+  })
+  await this.clearMobile()
+}
+
+
 
  /* ---------- PIN ---------- */
 

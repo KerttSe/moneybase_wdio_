@@ -2720,6 +2720,53 @@ export default class AddBeneficiaryPage extends BasePage {
     console.log('[TC5810] Malta beneficiary (Android): IBAN field, Bank Name optional and empty, reached Review Beneficiary')
   }
 
+  /**
+   * TC3303 (Android 2.28): the three beneficiary types each open their own flow. "Another Person" and "A Business" go
+   * to the country step and then to a details form with first/last name or Company Name; "In my name" goes to its own
+   * screen. Back returns to the type selection each time; nothing is typed or saved.
+   */
+  async verifyBeneficiaryTypeRoutesAndroid() {
+    await this.startAddBeneficiaryAndroid()
+    const typeScreen = this.byAndroidResId('beneficiaryTypeSelection_card_anotherPerson')
+    const countryContinue = this.byAndroidResId('addBeneficiaryCountrySelection_button_continue')
+    const ids = async () => [...new Set([...String(await browser.getPageSource()).matchAll(/resource-id="(?:com\.moneybase\.qa:id\/)?([A-Za-z]+_[A-Za-z_]+)"/g)].map((m) => m[1]))]
+    const backToTypes = async (label: string) => {
+      for (let i = 0; i < 4 && !(await typeScreen.isDisplayed().catch(() => false)); i += 1) {
+        await browser.back()
+        await browser.pause(1500)
+      }
+      await typeScreen.waitForDisplayed({ timeout: 10000, timeoutMsg: `TC3303: Back from the ${label} flow did not return to the beneficiary types` })
+    }
+    const openDetails = async (card: string, label: string) => {
+      await typeScreen.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC3303: the beneficiary type selection did not open' })
+      const el = this.byAndroidResId(card)
+      await el.waitForExist({ timeout: 10000, timeoutMsg: `TC3303: no "${label}" beneficiary type` })
+      await this.tap(el)
+      await countryContinue.waitForExist({ timeout: 15000, timeoutMsg: `TC3303: "${label}" did not open the country step` })
+      await this.tap(countryContinue)
+      await this.byAndroidResId('addBeneficiaryDetails_input_iban').waitForExist({ timeout: 15000, timeoutMsg: `TC3303: "${label}" did not reach the details form` })
+    }
+    await openDetails('beneficiaryTypeSelection_card_anotherPerson', 'Another Person')
+    const personName = $('//*[contains(@resource-id,"addBeneficiaryDetails_input_name") or contains(@resource-id,"addBeneficiaryDetails_input_surname")]')
+    if (!(await personName.isExisting().catch(() => false))) throw new Error('TC3303: "Another Person" details have no first/last name')
+    if (await this.byAndroidResId('addBeneficiaryDetails_input_companyName').isExisting().catch(() => false)) throw new Error('TC3303: "Another Person" details ask for a Company Name')
+    await backToTypes('Another Person')
+    await openDetails('beneficiaryTypeSelection_card_business', 'A Business')
+    await this.byAndroidResId('addBeneficiaryDetails_input_companyName').waitForExist({ timeout: 5000, timeoutMsg: 'TC3303: "A Business" details have no Company Name' })
+    if (await personName.isExisting().catch(() => false)) throw new Error('TC3303: "A Business" details ask for a first/last name')
+    await backToTypes('A Business')
+    const mine = this.byAndroidResId('beneficiaryTypeSelection_card_inMyName')
+    await mine.waitForExist({ timeout: 10000, timeoutMsg: 'TC3303: no "In my name" beneficiary type' })
+    await this.tap(mine)
+    await browser.waitUntil(async () => !(await typeScreen.isDisplayed().catch(() => false)), { timeout: 15000, timeoutMsg: 'TC3303: "In my name" did not open a flow' })
+    await browser.pause(1500)
+    const mineIds = await ids()
+    console.log(`[TC3303] In my name screen: ${mineIds.slice(0, 25).join(', ')}`)
+    if (await personName.isExisting().catch(() => false)) throw new Error('TC3303: "In my name" asks for a first/last name like "Another Person"')
+    if (await this.byAndroidResId('addBeneficiaryDetails_input_companyName').isExisting().catch(() => false)) throw new Error('TC3303: "In my name" asks for a Company Name like "A Business"')
+    await backToTypes('In my name')
+  }
+
   /** Lead TC5806 (iOS): "A Business" → Company Name, IBAN and BIC; no first/last name. Form only. */
   async verifyBusinessBeneficiaryFieldsIOS() {
     await this.startAddBeneficiaryIOS()

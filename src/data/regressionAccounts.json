@@ -88,6 +88,7 @@
       "transactionDetails.card",
       "beneficiary.businessFields",
       "beneficiary.ibanFields",
+      "beneficiary.typeRoutes",
       "spendAnalytics.periods"
     ],
     "laz": [
@@ -121,6 +122,7 @@
     "mum": [
       "bankTransfer.swift.individual",
       "invest.accountContext",
+      "invest.stateAcrossTabs",
       "orders",
       "beneficiary.deleteConfirmation",
       "fxExchange",
@@ -196,6 +198,7 @@
     ],
     "signedOut": [
       "authentication.phoneValidation",
+      "authentication.invalidMobileFormat",
       "welcome.trustBadges",
       "authentication.countryCodeSearch",
       "authentication.countryCodeNoMatch",

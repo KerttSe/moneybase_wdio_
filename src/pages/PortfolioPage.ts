@@ -536,20 +536,6 @@ export default class PortfolioPage extends BasePage {
       throw new Error(`TC2895: the Invest offline overlay offers a retry action ("${await retry.getText().catch(() => '')}")`)
     }
   }
-  /** TC2904 on iOS 2.26: Invest shows "<name>", "<type> •" and the account code as separate labels. */
-  async verifyInvestAccountContextIOS(type: 'Individual' | 'Business', code: string) {
-    await $(`-ios predicate string:label BEGINSWITH "${type} •"`).waitForExist({ timeout: 30000, timeoutMsg: `TC2904: Invest does not show "${type} •" (iOS)` })
-    const labels = [...String(await browser.getPageSource()).matchAll(/label="([^"]{1,80})"/g)].map((m) => m[1])
-    const i = labels.findIndex((t) => t.startsWith(`${type} •`))
-    const window = labels.slice(i, i + 3).join(' ')
-    if (!window.includes(code.replace(/-\d+$/, ''))) throw new Error(`TC2904: Invest shows "${window}" without the account code ${code} (iOS)`)
-    const other = type === 'Business' ? 'Individual' : 'Business'
-    if (labels.some((t) => t.startsWith(`${other} •`))) throw new Error(`TC2904: Invest opened for a ${type} account also shows "${other} •" (iOS)`)
-    const name = labels[i - 1] || ''
-    console.log(`[Invest] ${type} context (iOS): "${name}" / "${window}"`)
-    if (!name.trim()) throw new Error(`TC2904: Invest shows no name above "${type} •" (iOS)`)
-    return name
-  }
   /**
    * TC2904 (Android 2.28): the Invest web app shows the account it was opened for — "Individual • <code>" for a
    * personal account, "Business • <code>" with the business name for a business account.
@@ -564,6 +550,46 @@ export default class PortfolioPage extends BasePage {
     console.log(`[Invest] ${type} context: "${name}" / "${texts[i] || ''}"`)
     if (texts.some((t) => t.includes(`${other} •`))) throw new Error(`TC2904: Invest opened for a ${type} account also shows "${other} •"`)
     if (!name.trim()) throw new Error(`TC2904: Invest shows no account holder/business name above "${type} • ${code}"`)
+    return name
+  }
+  /**
+   * TC2894 (Android 2.28): Invest keeps its in-page state across tabs. The tab bar is hidden on Invest sub-pages, so the
+   * state checked is the overview's scroll position: scroll down until the portfolio card is gone, go Home, come back,
+   * and the overview is still scrolled (a reload would show the portfolio card at the top again).
+   */
+  async verifyInvestStateKeptAcrossTabsAndroid() {
+    const portfolio = $('//*[contains(@resource-id,"investments-overview-portfolio-card")]')
+    await portfolio.waitForDisplayed({ timeout: 30000, timeoutMsg: 'TEST_PRECONDITION: the Invest overview shows no portfolio card' })
+    const { width, height } = await browser.getWindowSize()
+    for (let i = 0; i < 6 && (await portfolio.isDisplayed().catch(() => false)); i += 1) {
+      await browser.action('pointer', { parameters: { pointerType: 'touch' } })
+        .move({ x: Math.round(width / 2), y: Math.round(height * 0.7) }).down().pause(100)
+        .move({ duration: 500, x: Math.round(width / 2), y: Math.round(height * 0.3) }).up().perform()
+      await browser.pause(1200)
+    }
+    if (await portfolio.isDisplayed().catch(() => false)) throw new Error('TEST_PRECONDITION: the Invest overview did not scroll past the portfolio card')
+    const home = $('//*[contains(@resource-id,"navigation_button_home")]')
+    await home.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: the tab bar is hidden on the scrolled Invest overview' })
+    await home.click()
+    await $('//*[contains(@resource-id,"home_screen")]').waitForExist({ timeout: 20000, timeoutMsg: 'Home did not open from Invest' })
+    await $('//*[contains(@resource-id,"navigation_button_invest")]').click()
+    await $('//*[contains(@resource-id,"investments-overview-menu") or contains(@resource-id,"investments-overview-mobile")]').waitForExist({ timeout: 30000, timeoutMsg: 'TC2894: Invest did not come back' })
+    await browser.pause(2500)
+    if (await portfolio.isDisplayed().catch(() => false)) throw new Error('TC2894: coming back to Invest showed the overview from the top (state/scroll was not kept)')
+  }
+
+  /** TC2904 on iOS 2.26: Invest shows "<name>", "<type> •" and the account code as separate labels. */
+  async verifyInvestAccountContextIOS(type: 'Individual' | 'Business', code: string) {
+    await $(`-ios predicate string:label BEGINSWITH "${type} •"`).waitForExist({ timeout: 30000, timeoutMsg: `TC2904: Invest does not show "${type} •" (iOS)` })
+    const labels = [...String(await browser.getPageSource()).matchAll(/label="([^"]{1,80})"/g)].map((m) => m[1])
+    const i = labels.findIndex((t) => t.startsWith(`${type} •`))
+    const window = labels.slice(i, i + 3).join(' ')
+    if (!window.includes(code.replace(/-\d+$/, ''))) throw new Error(`TC2904: Invest shows "${window}" without the account code ${code} (iOS)`)
+    const other = type === 'Business' ? 'Individual' : 'Business'
+    if (labels.some((t) => t.startsWith(`${other} •`))) throw new Error(`TC2904: Invest opened for a ${type} account also shows "${other} •" (iOS)`)
+    const name = labels[i - 1] || ''
+    console.log(`[Invest] ${type} context (iOS): "${name}" / "${window}"`)
+    if (!name.trim()) throw new Error(`TC2904: Invest shows no name above "${type} •" (iOS)`)
     return name
   }
 }

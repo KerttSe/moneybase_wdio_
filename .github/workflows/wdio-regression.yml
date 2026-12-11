@@ -180,6 +180,7 @@ jobs:
                 'beneficiary.nonIbanFields.spec.ts',
                 'beneficiary.businessFields.spec.ts',
                 'beneficiary.ibanFields.spec.ts',
+                'beneficiary.typeRoutes.spec.ts',
               ],
             },
             payments: {
@@ -246,6 +247,7 @@ jobs:
                 'portfolio.spec.ts',
                 'invest.offlineOverlay.spec.ts',
                 'invest.accountContext.spec.ts',
+                'invest.stateAcrossTabs.spec.ts',
                 'orders.spec.ts',
                 'orders.regression.spec.ts',
                 'orders.cancelActive.spec.ts',
@@ -262,6 +264,7 @@ jobs:
                 'authentication.passcodeLockout.spec.ts',
                 'authentication.otpCountdown.spec.ts',
                 'authentication.phoneValidation.spec.ts',
+                'authentication.invalidMobileFormat.spec.ts',
                 'welcome.trustBadges.spec.ts',
                 'authentication.countryCodeSearch.spec.ts',
                 'authentication.countryCodeNoMatch.spec.ts',
