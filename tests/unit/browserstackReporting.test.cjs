@@ -86,7 +86,7 @@ test('a new session clears the previous worker failure state', async () => {
 test('beforeSession retains the explicitly selected kat profile', () => {
   const { config, env } = loadConfig()
   env.MB_AUTH_SLOT = 'kat'
-  config.beforeSession({}, {}, ['src/tests/homeSearch.spec.ts'])
+  config.beforeSession({}, {}, ['src/tests/TC5723_TC5724_TC5727.homeSearch.spec.ts'])
   assert.equal(env.MB_AUTH_SLOT, 'kat')
 })
 
@@ -126,17 +126,17 @@ test('regression lanes include every spec exactly once', () => {
 test('regression specs take their account slot, own-credential specs take none', () => {
   const { config, env } = loadConfig()
   const slots = {
-    'autoTopUp.validation.spec.ts': 'primary',
-    'cardManagement.joint.spec.ts': 'primary',
-    'addfunds.validation.spec.ts': 'secondary',
-    'beneficiary.nameValidation.spec.ts': 'rog',
-    'beneficiary.ibanChecksum.spec.ts': 'laz',
+    'TC5771.autoTopUp.validation.spec.ts': 'primary',
+    'TC5892_TC5893_+6.cardManagement.joint.spec.ts': 'primary',
+    'TC5758.addfunds.validation.spec.ts': 'secondary',
+    'TC5378.beneficiary.nameValidation.spec.ts': 'rog',
+    'TC5814.beneficiary.ibanChecksum.spec.ts': 'laz',
     'orders.regression.spec.ts': 'mum',
-    'support.close.spec.ts': 'pop',
-    'homeScreen.spec.ts': 'rog',
-    'businessCard.terminate.spec.ts': undefined,
-    'authentication.incorrectPasscode.spec.ts': undefined,
-    'onboarding.shortName.spec.ts': undefined,
+    'TC5474.support.close.spec.ts': 'pop',
+    'TC5691_TC5692_+3.homeScreen.spec.ts': 'rog',
+    'TC5970_TC5974.businessCard.terminate.spec.ts': undefined,
+    'TC5642_TC5643.authentication.incorrectPasscode.spec.ts': undefined,
+    'TC5337.onboarding.shortName.spec.ts': undefined,
   }
   for (const [spec, slot] of Object.entries(slots)) {
     delete env.MB_AUTH_SLOT
@@ -162,9 +162,9 @@ test('regression lanes never log one account in twice in a row', () => {
 test('account-locking authentication specs run after the rest of that account', () => {
   const { config } = loadConfig()
   const lane = config.suites.regressionLane2.map(file => path.basename(file, '.spec.ts'))
-  const locking = ['authentication.incorrectOtp', 'authentication.otpLockout', 'authentication.incorrectPasscode', 'authentication.passcodeLockout']
+  const locking = ['authentication.incorrectOtp', 'authentication.otpLockout', 'TC5642_TC5643.authentication.incorrectPasscode', 'TC5312.authentication.passcodeLockout']
   const firstLock = Math.min(...locking.map(name => lane.indexOf(name)))
-  for (const name of ['authentication.securityAccount', 'authentication.changePasscodeCancel', 'authentication.partialPasscode', 'authentication.otpCountdown']) {
+  for (const name of ['authentication.securityAccount', 'TC5653.authentication.changePasscodeCancel', 'TC5636.authentication.partialPasscode', 'TC5636.authentication.otpCountdown']) {
     assert.ok(lane.indexOf(name) < firstLock, name)
   }
 })

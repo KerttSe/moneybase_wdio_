@@ -363,35 +363,35 @@ const specPath = (name: string) => {
 }
 
 const smokeSpecs = [
-  specPath('launch'),
-  specPath('addbeneficiary.individual'),
-  specPath('addfunds'),
-  specPath('autoTopUp'),
-  specPath('bankTransfer.p2p.individual'),
-  specPath('bankTransfer.sepa.individual'),
-  specPath('bankTransfer.swift.individual'),
-  specPath('cardFreezeUnfreeze.joint'),
+  specPath('TC5641.launch'),
+  specPath('TC5796_TC5803_+2.addbeneficiary.individual'),
+  specPath('TC5706.addfunds'),
+  specPath('TC5771_TC5773.autoTopUp'),
+  specPath('TC5797_TC5857_+2.bankTransfer.p2p.individual'),
+  specPath('TC5835_TC5836_+2.bankTransfer.sepa.individual'),
+  specPath('TC5849.bankTransfer.swift.individual'),
+  specPath('TC5901_TC5902.cardFreezeUnfreeze.joint'),
   specPath('cashFunds'),
-  specPath('fxExchange'),
-  specPath('homeAccountSwitch'),
-  specPath('homeScreen'),
-  specPath('homeSearch'),
+  specPath('TC5781.fxExchange'),
+  specPath('TC5457_TC5783.homeAccountSwitch'),
+  specPath('TC5691_TC5692_+3.homeScreen'),
+  specPath('TC5723_TC5724_TC5727.homeSearch'),
   specPath('homeSearch.business'),
-  specPath('onboarding'),
+  specPath('TC5309_TC5310_+7.onboarding'),
   specPath('orders'),
-  specPath('physicalcardcreation'),
+  specPath('TC5407_TC5410_TC5938.physicalcardcreation'),
   specPath('portfolio'),
   specPath('priceAlerts'),
   specPath('watchlist'),
 ]
 
-// One owner per smoke spec. onboarding.spec.ts creates its own applicant and only shares KER's CI queue.
+// One owner per smoke spec. TC5309_TC5310_+7.onboarding.spec.ts creates its own applicant and only shares KER's CI queue.
 const smokeSpecsByAccount: Record<string, string[]> = {
-  primary: ['cardFreezeUnfreeze.joint', 'portfolio', 'autoTopUp', 'bankTransfer.sepa.individual'],
-  secondary: ['addfunds', 'addbeneficiary.individual', 'homeAccountSwitch', 'onboarding'],
-  rog: ['physicalcardcreation', 'homeScreen', 'launch'],
-  laz: ['homeSearch', 'homeSearch.business', 'bankTransfer.p2p.individual'],
-  mum: ['bankTransfer.swift.individual', 'orders', 'fxExchange'],
+  primary: ['TC5901_TC5902.cardFreezeUnfreeze.joint', 'portfolio', 'TC5771_TC5773.autoTopUp', 'TC5835_TC5836_+2.bankTransfer.sepa.individual'],
+  secondary: ['TC5706.addfunds', 'TC5796_TC5803_+2.addbeneficiary.individual', 'TC5457_TC5783.homeAccountSwitch', 'TC5309_TC5310_+7.onboarding'],
+  rog: ['TC5407_TC5410_TC5938.physicalcardcreation', 'TC5691_TC5692_+3.homeScreen', 'TC5641.launch'],
+  laz: ['TC5723_TC5724_TC5727.homeSearch', 'homeSearch.business', 'TC5797_TC5857_+2.bankTransfer.p2p.individual'],
+  mum: ['TC5849.bankTransfer.swift.individual', 'orders', 'TC5781.fxExchange'],
   pop: ['cashFunds', 'priceAlerts', 'watchlist'],
 }
 const smokeAccountSpecs = (slot: string) => smokeSpecsByAccount[slot].map(name => specPath(name))
@@ -411,13 +411,13 @@ const smokeSlotBySpecName = new Map<string, string>(
 // each lane so one account never logs in twice in a row. The CI workflow uses the same module.
 const regressionLaneSpecs = (lane: string) => regressionLanes.laneOrder(lane).map(spec => specPath(spec))
 const nativeAlertAssertionSpecs = new Set([
-  'authentication.changePasscodeCancel.spec.ts',
-  'profile.businessSettings.spec.ts',
-  'personalDetails.nameEditConfirmation.spec.ts',
+  'TC5653.authentication.changePasscodeCancel.spec.ts',
+  'TC5468_TC5469.profile.businessSettings.spec.ts',
+  'TC5331_TC5470.personalDetails.nameEditConfirmation.spec.ts',
   // The "User card limit reached" alert is accepted by BS before the spec can read it.
-  'businessCard.cardLimits.spec.ts',
+  'TC5941_TC5977.businessCard.cardLimits.spec.ts',
   // The plan-limit "Add Wallet" alert was auto-accepted, which tapped "reach out" and opened support chat.
-  'businessCard.walletReachOut.spec.ts',
+  'TC5978.businessCard.walletReachOut.spec.ts',
 ])
 
 const authSlotForSpec = (specName?: string) => {
@@ -439,12 +439,12 @@ export const config: WebdriverIO.Config = {
   suites: {
     smoke: smokeSpecs,
     regression: ['./src/tests/**/*.spec.ts'],
-    launchOnly: [specPath('launch')],
-    onboarding: [specPath('onboarding')],
-    pricePlan: [specPath('pricePlan')],
+    launchOnly: [specPath('TC5641.launch')],
+    onboarding: [specPath('TC5309_TC5310_+7.onboarding')],
+    pricePlan: [specPath('TC5426_TC5961_TC5963.pricePlan')],
     smokeLane1: smokeLaneSpecs(['primary', 'rog', 'mum']),
     smokeLane2: smokeLaneSpecs(['secondary', 'laz', 'pop']),
-    smokeWithoutOnboarding: smokeSpecs.filter((spec) => spec !== specPath('onboarding')),
+    smokeWithoutOnboarding: smokeSpecs.filter((spec) => spec !== specPath('TC5309_TC5310_+7.onboarding')),
     regressionLane1: regressionLaneSpecs('lane1'),
     regressionLane2: regressionLaneSpecs('lane2'),
   },
@@ -498,7 +498,7 @@ export const config: WebdriverIO.Config = {
     const specName = specs.length > 0 ? basename(specs[0]) : 'unknown-spec'
     const requested = capabilities as Record<string, unknown>
     const sessionCaps = (requested.alwaysMatch as Record<string, unknown> | undefined) ?? requested
-    if (useBrowserStack && specName === 'authentication.welcomeSignIn.spec.ts') {
+    if (useBrowserStack && specName === 'TC5631.authentication.welcomeSignIn.spec.ts') {
       Object.assign(sessionCaps, { 'appium:fullReset': true, 'appium:noReset': false })
     }
     if (String(sessionCaps.platformName ?? platformFilter).toLowerCase() === 'ios' && nativeAlertAssertionSpecs.has(specName)) {

@@ -119,7 +119,7 @@ npx allure open "allure-report/regression-$MB_RUN_ID/ios"
 ```
 
 For a focused fix, keep the same environment variables and replace
-`--suite regression` with `--spec src/tests/Payments/add-funds/autoTopUp.amountBelowRange.spec.ts`.
+`--suite regression` with `--spec src/tests/Payments/add-funds/TC5775.autoTopUp.amountBelowRange.spec.ts`.
 See [the 12-week delivery plan](docs/regression-12-week-plan.md) for priorities,
 source-matrix counts and criteria for verified coverage.
 
@@ -144,20 +144,20 @@ BROWSERSTACK=true PLATFORM=android npm run wdio -- --suite smoke
 Run a single spec on one platform only:
 
 ```bash
-PLATFORM=android npm run wdio -- --spec src/tests/Core/auth/launch.spec.ts
-PLATFORM=ios npm run wdio -- --spec src/tests/Core/home-page/homeScreen.spec.ts
+PLATFORM=android npm run wdio -- --spec src/tests/Core/auth/TC5641.launch.spec.ts
+PLATFORM=ios npm run wdio -- --spec src/tests/Core/home-page/TC5691_TC5692_+3.homeScreen.spec.ts
 ```
 
 Run a single spec on a connected real iPhone:
 
 ```bash
-BROWSERSTACK=false PLATFORM=ios IOS_UDID=<device-udid> IOS_DEVICE_NAME=iPhone npm run wdio -- --spec src/tests/Core/auth/launch.spec.ts
+BROWSERSTACK=false PLATFORM=ios IOS_UDID=<device-udid> IOS_DEVICE_NAME=iPhone npm run wdio -- --spec src/tests/Core/auth/TC5641.launch.spec.ts
 ```
 
 Run on BrowserStack:
 
 ```bash
-BROWSERSTACK=true PLATFORM=android npm run wdio -- --spec src/tests/Payments/add-funds/addfunds.spec.ts
+BROWSERSTACK=true PLATFORM=android npm run wdio -- --spec src/tests/Payments/add-funds/TC5706.addfunds.spec.ts
 ```
 
 Onboarding is included in the main smoke suite. For a faster run without the identity verification path:
@@ -191,17 +191,17 @@ npx allure open allure-report
 
 The repo currently contains these runnable flows:
 
-- `launch.spec.ts` - login smoke through to Home
-- `homeScreen.spec.ts` - Home screen verification
-- `homeSearch.spec.ts` - Home search result validation
-- `addfunds.spec.ts` - card top-up flow
-- `autoTopUp.spec.ts` - create, verify, and delete Auto Top-Up
-- `addbeneficiary.individual.spec.ts` - add beneficiary for another person
-- `bankTransfer.p2p.individual.spec.ts` - individual P2P transfer
-- `bankTransfer.sepa.individual.spec.ts` - individual SEPA transfer
-- `fxExchange.spec.ts` - EUR to USD exchange
+- `TC5641.launch.spec.ts` - login smoke through to Home
+- `TC5691_TC5692_+3.homeScreen.spec.ts` - Home screen verification
+- `TC5723_TC5724_TC5727.homeSearch.spec.ts` - Home search result validation
+- `TC5706.addfunds.spec.ts` - card top-up flow
+- `TC5771_TC5773.autoTopUp.spec.ts` - create, verify, and delete Auto Top-Up
+- `TC5796_TC5803_+2.addbeneficiary.individual.spec.ts` - add beneficiary for another person
+- `TC5797_TC5857_+2.bankTransfer.p2p.individual.spec.ts` - individual P2P transfer
+- `TC5835_TC5836_+2.bankTransfer.sepa.individual.spec.ts` - individual SEPA transfer
+- `TC5781.fxExchange.spec.ts` - EUR to USD exchange
 - `priceAlerts.spec.ts` - create and delete price alerts
-- `physicalcardcreation.spec.ts` - physical card creation
+- `TC5407_TC5410_TC5938.physicalcardcreation.spec.ts` - physical card creation
 
 Work in progress:
 

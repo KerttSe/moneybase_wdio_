@@ -277,11 +277,11 @@ test('KYC phone generation excludes every configured account, including secondar
 test('every new matrix case is implemented in its own independent spec', () => {
   const leadCases = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/data/leadMatrixMap.json'), 'utf8')).cases
   const cases = {
-    'beneficiary.nameValidation.spec.ts': 'TC3304', 'beneficiary.ibanLength.spec.ts': 'TC3305',
-    'beneficiary.ibanChecksum.spec.ts': 'TC3306', 'beneficiary.ibanCountry.spec.ts': 'TC3307',
-    'autoTopUp.editUnchanged.spec.ts': 'TC3343', 'autoTopUp.currencyReset.spec.ts': 'TC3344',
-    'autoTopUp.amountAboveRange.spec.ts': 'TC3347', 'autoTopUp.amountBelowRange.spec.ts': 'TC3348',
-    'onboarding.invalidNames.spec.ts': 'TC3085', 'onboarding.shortName.spec.ts': 'TC3086',
+    'TC5378.beneficiary.nameValidation.spec.ts': 'TC3304', 'TC5814.beneficiary.ibanLength.spec.ts': 'TC3305',
+    'TC5814.beneficiary.ibanChecksum.spec.ts': 'TC3306', 'TC5373.beneficiary.ibanCountry.spec.ts': 'TC3307',
+    'TC5772.autoTopUp.editUnchanged.spec.ts': 'TC3343', 'TC5775.autoTopUp.currencyReset.spec.ts': 'TC3344',
+    'TC5775.autoTopUp.amountAboveRange.spec.ts': 'TC3347', 'TC5775.autoTopUp.amountBelowRange.spec.ts': 'TC3348',
+    'TC5337.onboarding.invalidNames.spec.ts': 'TC3085', 'TC5337.onboarding.shortName.spec.ts': 'TC3086',
   }
   for (const [file, id] of Object.entries(cases)) {
     const source = fs.readFileSync(specPath(file), 'utf8')

@@ -9,7 +9,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "onboarding.spec.ts"
+    "TC5309_TC5310_+7.onboarding.spec.ts"
    ]
   },
   {
@@ -20,7 +20,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "onboarding.spec.ts"
+    "TC5309_TC5310_+7.onboarding.spec.ts"
    ]
   },
   {
@@ -31,7 +31,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "authentication.passcodeLockout.spec.ts"
+    "TC5312.authentication.passcodeLockout.spec.ts"
    ]
   },
   {
@@ -42,7 +42,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "authentication.phoneValidation.spec.ts"
+    "TC5633.authentication.phoneValidation.spec.ts"
    ]
   },
   {
@@ -53,7 +53,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "authentication.countryCodeChange.spec.ts"
+    "TC5634.authentication.countryCodeChange.spec.ts"
    ]
   },
   {
@@ -64,7 +64,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "onboarding.spec.ts"
+    "TC5309_TC5310_+7.onboarding.spec.ts"
    ]
   },
   {
@@ -75,9 +75,9 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "authentication.otpCountdown.spec.ts",
-    "authentication.partialPasscode.spec.ts",
-    "onboarding.otpResend.spec.ts"
+    "TC5636.authentication.otpCountdown.spec.ts",
+    "TC5636.authentication.partialPasscode.spec.ts",
+    "TC5636.onboarding.otpResend.spec.ts"
    ]
   },
   {
@@ -88,7 +88,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "launch.spec.ts"
+    "TC5641.launch.spec.ts"
    ]
   },
   {
@@ -99,7 +99,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "authentication.incorrectPasscode.spec.ts"
+    "TC5642_TC5643.authentication.incorrectPasscode.spec.ts"
    ]
   },
   {
@@ -110,7 +110,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "authentication.incorrectPasscode.spec.ts"
+    "TC5642_TC5643.authentication.incorrectPasscode.spec.ts"
    ]
   },
   {
@@ -121,7 +121,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "authentication.recoveryQuestions.spec.ts"
+    "TC5325.authentication.recoveryQuestions.spec.ts"
    ]
   },
   {
@@ -132,7 +132,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "authentication.changePasscodeCancel.spec.ts"
+    "TC5653.authentication.changePasscodeCancel.spec.ts"
    ]
   },
   {
@@ -143,7 +143,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "personalDetails.nameEditConfirmation.spec.ts"
+    "TC5331_TC5470.personalDetails.nameEditConfirmation.spec.ts"
    ]
   },
   {
@@ -154,8 +154,8 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "onboarding.invalidNames.spec.ts",
-    "onboarding.shortName.spec.ts"
+    "TC5337.onboarding.invalidNames.spec.ts",
+    "TC5337.onboarding.shortName.spec.ts"
    ]
   },
   {
@@ -166,7 +166,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "onboarding.addressRequired.spec.ts"
+    "TC5338.onboarding.addressRequired.spec.ts"
    ]
   },
   {
@@ -177,8 +177,8 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "onboarding.employmentFields.spec.ts",
-    "onboarding.previousEmployment.spec.ts"
+    "TC5339.onboarding.employmentFields.spec.ts",
+    "TC5339.onboarding.previousEmployment.spec.ts"
    ]
   },
   {
@@ -189,7 +189,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "onboarding.spec.ts"
+    "TC5309_TC5310_+7.onboarding.spec.ts"
    ]
   },
   {
@@ -200,7 +200,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "onboarding.emailTerms.spec.ts"
+    "TC5342.onboarding.emailTerms.spec.ts"
    ]
   },
   {
@@ -211,9 +211,9 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "onboarding.spec.ts",
-    "onboarding.keyboardRaise.spec.ts",
-    "onboarding.keyboardRestore.spec.ts"
+    "TC5309_TC5310_+7.onboarding.spec.ts",
+    "TC5657.onboarding.keyboardRaise.spec.ts",
+    "TC5657.onboarding.keyboardRestore.spec.ts"
    ]
   },
   {
@@ -224,7 +224,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "onboarding.spec.ts"
+    "TC5309_TC5310_+7.onboarding.spec.ts"
    ]
   },
   {
@@ -235,7 +235,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "onboarding.addressOptional.spec.ts"
+    "TC5659.onboarding.addressOptional.spec.ts"
    ]
   },
   {
@@ -246,7 +246,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "onboarding.spec.ts"
+    "TC5309_TC5310_+7.onboarding.spec.ts"
    ]
   },
   {
@@ -257,7 +257,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "onboarding.spec.ts"
+    "TC5309_TC5310_+7.onboarding.spec.ts"
    ]
   },
   {
@@ -268,7 +268,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "onboarding.spec.ts"
+    "TC5309_TC5310_+7.onboarding.spec.ts"
    ]
   },
   {
@@ -279,7 +279,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "walletManager.openDetails.spec.ts"
+    "TC5362_TC5766.walletManager.openDetails.spec.ts"
    ]
   },
   {
@@ -290,7 +290,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "walletDetails.statementGenerate.spec.ts"
+    "TC5365.walletDetails.statementGenerate.spec.ts"
    ]
   },
   {
@@ -301,7 +301,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "walletDetails.statementIndividual.spec.ts"
+    "TC5366_TC5367_TC5368.walletDetails.statementIndividual.spec.ts"
    ]
   },
   {
@@ -312,7 +312,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "walletDetails.statementIndividual.spec.ts"
+    "TC5366_TC5367_TC5368.walletDetails.statementIndividual.spec.ts"
    ]
   },
   {
@@ -323,7 +323,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "walletDetails.statementIndividual.spec.ts"
+    "TC5366_TC5367_TC5368.walletDetails.statementIndividual.spec.ts"
    ]
   },
   {
@@ -334,7 +334,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "walletDetails.statementOffline.spec.ts"
+    "TC5369.walletDetails.statementOffline.spec.ts"
    ]
   },
   {
@@ -345,8 +345,8 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "businessWallet.requiredName.spec.ts",
-    "businessWallet.cancelCreation.spec.ts"
+    "TC5370.businessWallet.requiredName.spec.ts",
+    "TC5370.businessWallet.cancelCreation.spec.ts"
    ]
   },
   {
@@ -357,7 +357,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "walletManager.openDetails.spec.ts"
+    "TC5362_TC5766.walletManager.openDetails.spec.ts"
    ]
   },
   {
@@ -368,7 +368,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "walletManager.ibanBankNameEUR.spec.ts"
+    "TC5767.walletManager.ibanBankNameEUR.spec.ts"
    ]
   },
   {
@@ -379,7 +379,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "walletManager.ibanBankNameUSD.spec.ts"
+    "TC5768.walletManager.ibanBankNameUSD.spec.ts"
    ]
   },
   {
@@ -390,7 +390,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "walletDetails.statementBusiness.spec.ts"
+    "TC5769.walletDetails.statementBusiness.spec.ts"
    ]
   },
   {
@@ -401,7 +401,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.ownIban.spec.ts"
+    "TC5372.beneficiary.ownIban.spec.ts"
    ]
   },
   {
@@ -412,7 +412,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.ibanCountry.spec.ts"
+    "TC5373.beneficiary.ibanCountry.spec.ts"
    ]
   },
   {
@@ -423,7 +423,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "addbeneficiary.individual.usBicSwiftInvalid.spec.ts"
+    "TC5376.addbeneficiary.individual.usBicSwiftInvalid.spec.ts"
    ]
   },
   {
@@ -434,7 +434,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.nameValidation.spec.ts"
+    "TC5378.beneficiary.nameValidation.spec.ts"
    ]
   },
   {
@@ -445,7 +445,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "addbeneficiary.individual.usd.steps.spec.ts"
+    "TC5379.addbeneficiary.individual.usd.steps.spec.ts"
    ]
   },
   {
@@ -456,7 +456,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.deleteConfirmation.spec.ts"
+    "TC5382_TC5801_TC5868.beneficiary.deleteConfirmation.spec.ts"
    ]
   },
   {
@@ -467,7 +467,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.sepaAmountLength.spec.ts"
+    "TC5387_TC5841_TC5842.bankTransfer.sepaAmountLength.spec.ts"
    ]
   },
   {
@@ -478,7 +478,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "addbeneficiary.individual.spec.ts"
+    "TC5796_TC5803_+2.addbeneficiary.individual.spec.ts"
    ]
   },
   {
@@ -489,7 +489,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "addbeneficiary.individual.spec.ts"
+    "TC5796_TC5803_+2.addbeneficiary.individual.spec.ts"
    ]
   },
   {
@@ -500,7 +500,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "beneficiary.typeRoutes.spec.ts"
+    "TC5805.beneficiary.typeRoutes.spec.ts"
    ]
   },
   {
@@ -511,7 +511,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.businessFields.spec.ts"
+    "TC5806.beneficiary.businessFields.spec.ts"
    ]
   },
   {
@@ -522,7 +522,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.countrySearch.spec.ts"
+    "TC5808.beneficiary.countrySearch.spec.ts"
    ]
   },
   {
@@ -533,7 +533,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.ibanFields.spec.ts"
+    "TC5810.beneficiary.ibanFields.spec.ts"
    ]
   },
   {
@@ -544,7 +544,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.nonIbanFields.spec.ts"
+    "TC5811.beneficiary.nonIbanFields.spec.ts"
    ]
   },
   {
@@ -555,8 +555,8 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.ibanChecksum.spec.ts",
-    "beneficiary.ibanLength.spec.ts"
+    "TC5814.beneficiary.ibanChecksum.spec.ts",
+    "TC5814.beneficiary.ibanLength.spec.ts"
    ]
   },
   {
@@ -567,7 +567,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "addbeneficiary.individual.spec.ts"
+    "TC5796_TC5803_+2.addbeneficiary.individual.spec.ts"
    ]
   },
   {
@@ -578,7 +578,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.detailsPay.spec.ts"
+    "TC5829_TC5831.beneficiary.detailsPay.spec.ts"
    ]
   },
   {
@@ -589,7 +589,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.sepaReviewClose.spec.ts"
+    "TC5830_TC5843_TC6052.bankTransfer.sepaReviewClose.spec.ts"
    ]
   },
   {
@@ -600,7 +600,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.detailsPay.spec.ts"
+    "TC5829_TC5831.beneficiary.detailsPay.spec.ts"
    ]
   },
   {
@@ -611,7 +611,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "payees.contactDetails.spec.ts"
+    "TC5834.payees.contactDetails.spec.ts"
    ]
   },
   {
@@ -622,7 +622,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.backKeepsCountry.spec.ts"
+    "TC5874.beneficiary.backKeepsCountry.spec.ts"
    ]
   },
   {
@@ -633,7 +633,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "payees.search.spec.ts"
+    "TC5383_TC5385_+2.payees.search.spec.ts"
    ]
   },
   {
@@ -644,7 +644,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "payees.search.spec.ts"
+    "TC5383_TC5385_+2.payees.search.spec.ts"
    ]
   },
   {
@@ -655,7 +655,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.p2p.individual.spec.ts"
+    "TC5797_TC5857_+2.bankTransfer.p2p.individual.spec.ts"
    ]
   },
   {
@@ -666,7 +666,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.p2pAboveBalance.spec.ts"
+    "TC5859.bankTransfer.p2pAboveBalance.spec.ts"
    ]
   },
   {
@@ -677,7 +677,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.p2pNoFee.spec.ts"
+    "TC5886.bankTransfer.p2pNoFee.spec.ts"
    ]
   },
   {
@@ -688,7 +688,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.p2p.individual.spec.ts"
+    "TC5797_TC5857_+2.bankTransfer.p2p.individual.spec.ts"
    ]
   },
   {
@@ -699,7 +699,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.p2pZeroAmount.spec.ts"
+    "TC5888.bankTransfer.p2pZeroAmount.spec.ts"
    ]
   },
   {
@@ -710,7 +710,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "physicalCard.orderFormRules.spec.ts"
+    "TC5388_TC5389_+3.physicalCard.orderFormRules.spec.ts"
    ]
   },
   {
@@ -721,7 +721,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "physicalCard.orderFormRules.spec.ts"
+    "TC5388_TC5389_+3.physicalCard.orderFormRules.spec.ts"
    ]
   },
   {
@@ -732,7 +732,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "physicalCard.orderFormRules.spec.ts"
+    "TC5388_TC5389_+3.physicalCard.orderFormRules.spec.ts"
    ]
   },
   {
@@ -743,7 +743,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "physicalCard.orderFormRules.spec.ts"
+    "TC5388_TC5389_+3.physicalCard.orderFormRules.spec.ts"
    ]
   },
   {
@@ -754,7 +754,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "businessCard.reportSheet.spec.ts"
+    "TC5397_TC5398.businessCard.reportSheet.spec.ts"
    ]
   },
   {
@@ -765,7 +765,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "businessCard.reportSheet.spec.ts"
+    "TC5397_TC5398.businessCard.reportSheet.spec.ts"
    ]
   },
   {
@@ -776,7 +776,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "physicalcardcreation.spec.ts"
+    "TC5407_TC5410_TC5938.physicalcardcreation.spec.ts"
    ]
   },
   {
@@ -787,7 +787,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "physicalCard.orderFormRules.spec.ts"
+    "TC5388_TC5389_+3.physicalCard.orderFormRules.spec.ts"
    ]
   },
   {
@@ -798,7 +798,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "physicalcardcreation.spec.ts"
+    "TC5407_TC5410_TC5938.physicalcardcreation.spec.ts"
    ]
   },
   {
@@ -809,7 +809,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "cards.selectCardOptions.spec.ts"
+    "TC5937.cards.selectCardOptions.spec.ts"
    ]
   },
   {
@@ -820,7 +820,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "physicalcardcreation.spec.ts"
+    "TC5407_TC5410_TC5938.physicalcardcreation.spec.ts"
    ]
   },
   {
@@ -831,7 +831,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "businessCard.cardLimits.spec.ts"
+    "TC5941_TC5977.businessCard.cardLimits.spec.ts"
    ]
   },
   {
@@ -842,7 +842,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "cardManagement.joint.spec.ts"
+    "TC5892_TC5893_+6.cardManagement.joint.spec.ts"
    ]
   },
   {
@@ -853,7 +853,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "cardManagement.joint.spec.ts"
+    "TC5892_TC5893_+6.cardManagement.joint.spec.ts"
    ]
   },
   {
@@ -864,7 +864,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "cardFreezeUnfreeze.joint.spec.ts"
+    "TC5901_TC5902.cardFreezeUnfreeze.joint.spec.ts"
    ]
   },
   {
@@ -875,7 +875,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "cardFreezeUnfreeze.joint.spec.ts"
+    "TC5901_TC5902.cardFreezeUnfreeze.joint.spec.ts"
    ]
   },
   {
@@ -886,7 +886,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "cardManagement.pinTimeout.spec.ts"
+    "TC5905.cardManagement.pinTimeout.spec.ts"
    ]
   },
   {
@@ -897,7 +897,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "cardManagement.viewPin.spec.ts"
+    "TC5906.cardManagement.viewPin.spec.ts"
    ]
   },
   {
@@ -908,7 +908,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "cardManagement.joint.spec.ts"
+    "TC5892_TC5893_+6.cardManagement.joint.spec.ts"
    ]
   },
   {
@@ -919,7 +919,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "cardManagement.joint.spec.ts"
+    "TC5892_TC5893_+6.cardManagement.joint.spec.ts"
    ]
   },
   {
@@ -930,7 +930,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "cardManagement.joint.spec.ts"
+    "TC5892_TC5893_+6.cardManagement.joint.spec.ts"
    ]
   },
   {
@@ -941,7 +941,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "cardManagement.joint.spec.ts"
+    "TC5892_TC5893_+6.cardManagement.joint.spec.ts"
    ]
   },
   {
@@ -952,7 +952,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "cards.noTransactions.spec.ts"
+    "TC5926.cards.noTransactions.spec.ts"
    ]
   },
   {
@@ -963,7 +963,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "businessCard.noRights.spec.ts"
+    "TC5930.businessCard.noRights.spec.ts"
    ]
   },
   {
@@ -974,7 +974,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "businessCard.adminSelfAssign.spec.ts"
+    "TC5931.businessCard.adminSelfAssign.spec.ts"
    ]
   },
   {
@@ -985,7 +985,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "assignBusinessCard.spec.ts"
+    "TC5932_TC5975.assignBusinessCard.spec.ts"
    ]
   },
   {
@@ -996,7 +996,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.spec.ts"
+    "TC5415_TC5417_+6.moreMenu.spec.ts"
    ]
   },
   {
@@ -1007,7 +1007,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.spec.ts"
+    "TC5415_TC5417_+6.moreMenu.spec.ts"
    ]
   },
   {
@@ -1018,7 +1018,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.spec.ts"
+    "TC5415_TC5417_+6.moreMenu.spec.ts"
    ]
   },
   {
@@ -1029,7 +1029,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "pricePlan.clubOffline.spec.ts"
+    "TC5420.pricePlan.clubOffline.spec.ts"
    ]
   },
   {
@@ -1040,7 +1040,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.businessRows.spec.ts"
+    "TC5425_TC5437_TC5450.moreMenu.businessRows.spec.ts"
    ]
   },
   {
@@ -1051,7 +1051,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "pricePlan.spec.ts"
+    "TC5426_TC5961_TC5963.pricePlan.spec.ts"
    ]
   },
   {
@@ -1062,7 +1062,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "pricePlan.spec.ts"
+    "TC5426_TC5961_TC5963.pricePlan.spec.ts"
    ]
   },
   {
@@ -1073,7 +1073,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "pricePlan.spec.ts"
+    "TC5426_TC5961_TC5963.pricePlan.spec.ts"
    ]
   },
   {
@@ -1084,7 +1084,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.spec.ts"
+    "TC5415_TC5417_+6.moreMenu.spec.ts"
    ]
   },
   {
@@ -1095,7 +1095,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.spec.ts"
+    "TC5415_TC5417_+6.moreMenu.spec.ts"
    ]
   },
   {
@@ -1106,7 +1106,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.spec.ts"
+    "TC5415_TC5417_+6.moreMenu.spec.ts"
    ]
   },
   {
@@ -1117,7 +1117,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "referAFriend.progress.spec.ts"
+    "TC5433_TC5434.referAFriend.progress.spec.ts"
    ]
   },
   {
@@ -1128,7 +1128,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "referAFriend.progress.spec.ts"
+    "TC5433_TC5434.referAFriend.progress.spec.ts"
    ]
   },
   {
@@ -1139,7 +1139,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.businessRows.spec.ts"
+    "TC5425_TC5437_TC5450.moreMenu.businessRows.spec.ts"
    ]
   },
   {
@@ -1150,7 +1150,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "transactions.personalNote.spec.ts"
+    "TC5445_TC5738.transactions.personalNote.spec.ts"
    ]
   },
   {
@@ -1161,7 +1161,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "transactionDetails.card.spec.ts"
+    "TC5734_TC5739_TC5748.transactionDetails.card.spec.ts"
    ]
   },
   {
@@ -1172,7 +1172,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "transactionDetails.p2p.spec.ts"
+    "TC5744_TC5745.transactionDetails.p2p.spec.ts"
    ]
   },
   {
@@ -1183,7 +1183,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "transactionDetails.p2p.spec.ts"
+    "TC5744_TC5745.transactionDetails.p2p.spec.ts"
    ]
   },
   {
@@ -1194,7 +1194,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "transactionDetails.card.spec.ts"
+    "TC5734_TC5739_TC5748.transactionDetails.card.spec.ts"
    ]
   },
   {
@@ -1205,8 +1205,8 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.businessRows.spec.ts",
-    "moreMenu.jointHolders.spec.ts"
+    "TC5425_TC5437_TC5450.moreMenu.businessRows.spec.ts",
+    "TC5450.moreMenu.jointHolders.spec.ts"
    ]
   },
   {
@@ -1217,7 +1217,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "more.aboutUs.spec.ts"
+    "TC5455.more.aboutUs.spec.ts"
    ]
   },
   {
@@ -1228,7 +1228,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "profile.logout.spec.ts"
+    "TC5456.profile.logout.spec.ts"
    ]
   },
   {
@@ -1239,8 +1239,8 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "homeAccountSwitch.spec.ts",
-    "accountPicker.search.spec.ts"
+    "TC5457_TC5783.homeAccountSwitch.spec.ts",
+    "TC5457.accountPicker.search.spec.ts"
    ]
   },
   {
@@ -1251,7 +1251,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.spec.ts"
+    "TC5415_TC5417_+6.moreMenu.spec.ts"
    ]
   },
   {
@@ -1262,7 +1262,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "profile.appearance.spec.ts"
+    "TC5458_TC5462_+4.profile.appearance.spec.ts"
    ]
   },
   {
@@ -1273,7 +1273,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "profile.appearance.spec.ts"
+    "TC5458_TC5462_+4.profile.appearance.spec.ts"
    ]
   },
   {
@@ -1284,7 +1284,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "profile.appearance.spec.ts"
+    "TC5458_TC5462_+4.profile.appearance.spec.ts"
    ]
   },
   {
@@ -1295,7 +1295,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "profile.appearance.spec.ts"
+    "TC5458_TC5462_+4.profile.appearance.spec.ts"
    ]
   },
   {
@@ -1306,7 +1306,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "settings.links.spec.ts"
+    "TC5464.settings.links.spec.ts"
    ]
   },
   {
@@ -1317,7 +1317,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "profile.appearance.spec.ts"
+    "TC5458_TC5462_+4.profile.appearance.spec.ts"
    ]
   },
   {
@@ -1328,8 +1328,8 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "profile.businessSettings.spec.ts",
-    "settings.closeAccountIneligible.spec.ts"
+    "TC5468_TC5469.profile.businessSettings.spec.ts",
+    "TC5468.settings.closeAccountIneligible.spec.ts"
    ]
   },
   {
@@ -1340,7 +1340,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "profile.businessSettings.spec.ts"
+    "TC5468_TC5469.profile.businessSettings.spec.ts"
    ]
   },
   {
@@ -1351,7 +1351,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "personalDetails.nameEditConfirmation.spec.ts"
+    "TC5331_TC5470.personalDetails.nameEditConfirmation.spec.ts"
    ]
   },
   {
@@ -1362,7 +1362,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "personalDetails.nameValidation.spec.ts"
+    "TC5471.personalDetails.nameValidation.spec.ts"
    ]
   },
   {
@@ -1373,7 +1373,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "personalDetails.changeMobileEmpty.spec.ts"
+    "TC5472.personalDetails.changeMobileEmpty.spec.ts"
    ]
   },
   {
@@ -1384,7 +1384,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "personalDetails.spec.ts"
+    "TC5984.personalDetails.spec.ts"
    ]
   },
   {
@@ -1395,8 +1395,8 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "support.loggedInOptions.spec.ts",
-    "support.close.spec.ts"
+    "TC5474_TC5476_TC5713.support.loggedInOptions.spec.ts",
+    "TC5474.support.close.spec.ts"
    ]
   },
   {
@@ -1407,7 +1407,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "support.openChat.spec.ts"
+    "TC5475.support.openChat.spec.ts"
    ]
   },
   {
@@ -1418,7 +1418,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "support.loggedInOptions.spec.ts"
+    "TC5474_TC5476_TC5713.support.loggedInOptions.spec.ts"
    ]
   },
   {
@@ -1429,7 +1429,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "moreMenu.spec.ts"
+    "TC5415_TC5417_+6.moreMenu.spec.ts"
    ]
   },
   {
@@ -1440,7 +1440,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "support.chatOffline.spec.ts"
+    "TC5479.support.chatOffline.spec.ts"
    ]
   },
   {
@@ -1451,7 +1451,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1462,7 +1462,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1473,7 +1473,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1484,7 +1484,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1495,7 +1495,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1506,7 +1506,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1517,7 +1517,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1528,7 +1528,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1539,7 +1539,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1550,7 +1550,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1561,7 +1561,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1572,7 +1572,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1583,7 +1583,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1594,7 +1594,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1605,7 +1605,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1616,7 +1616,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1627,7 +1627,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1638,7 +1638,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1649,7 +1649,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1660,7 +1660,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1671,7 +1671,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "crypto.spec.ts"
+    "TC5480_TC5483_+19.crypto.spec.ts"
    ]
   },
   {
@@ -1682,7 +1682,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "lifecycle.regression.spec.ts"
+    "TC5670_TC5671_TC5672.lifecycle.regression.spec.ts"
    ]
   },
   {
@@ -1693,7 +1693,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "lifecycle.regression.spec.ts"
+    "TC5670_TC5671_TC5672.lifecycle.regression.spec.ts"
    ]
   },
   {
@@ -1704,7 +1704,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "lifecycle.regression.spec.ts"
+    "TC5670_TC5671_TC5672.lifecycle.regression.spec.ts"
    ]
   },
   {
@@ -1715,7 +1715,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "invest.offlineOverlay.spec.ts"
+    "TC5673.invest.offlineOverlay.spec.ts"
    ]
   },
   {
@@ -1726,7 +1726,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "transactions.backGesture.spec.ts"
+    "TC6059.transactions.backGesture.spec.ts"
    ]
   },
   {
@@ -1737,7 +1737,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "lifecycle.forceStop.spec.ts"
+    "TC6077.lifecycle.forceStop.spec.ts"
    ]
   },
   {
@@ -1748,7 +1748,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "homeStoryly.spec.ts"
+    "TC5603_TC5720.homeStoryly.spec.ts"
    ]
   },
   {
@@ -1759,7 +1759,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeStoryly.spec.ts"
+    "TC5603_TC5720.homeStoryly.spec.ts"
    ]
   },
   {
@@ -1770,7 +1770,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.p2pDepositLink.spec.ts"
+    "TC5612.bankTransfer.p2pDepositLink.spec.ts"
    ]
   },
   {
@@ -1781,7 +1781,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.sepa.individual.spec.ts"
+    "TC5835_TC5836_+2.bankTransfer.sepa.individual.spec.ts"
    ]
   },
   {
@@ -1792,7 +1792,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.sepa.individual.spec.ts"
+    "TC5835_TC5836_+2.bankTransfer.sepa.individual.spec.ts"
    ]
   },
   {
@@ -1803,7 +1803,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.zeroAmount.spec.ts"
+    "TC5837.bankTransfer.zeroAmount.spec.ts"
    ]
   },
   {
@@ -1814,7 +1814,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.sepaReferenceLimit.spec.ts"
+    "TC5840.bankTransfer.sepaReferenceLimit.spec.ts"
    ]
   },
   {
@@ -1825,7 +1825,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.sepaAmountLength.spec.ts"
+    "TC5387_TC5841_TC5842.bankTransfer.sepaAmountLength.spec.ts"
    ]
   },
   {
@@ -1836,7 +1836,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.sepaAmountLength.spec.ts"
+    "TC5387_TC5841_TC5842.bankTransfer.sepaAmountLength.spec.ts"
    ]
   },
   {
@@ -1847,7 +1847,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.sepaReviewClose.spec.ts"
+    "TC5830_TC5843_TC6052.bankTransfer.sepaReviewClose.spec.ts"
    ]
   },
   {
@@ -1858,7 +1858,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.sepa.individual.spec.ts"
+    "TC5835_TC5836_+2.bankTransfer.sepa.individual.spec.ts"
    ]
   },
   {
@@ -1869,7 +1869,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.sepaNoFee.spec.ts"
+    "TC5879.bankTransfer.sepaNoFee.spec.ts"
    ]
   },
   {
@@ -1880,7 +1880,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.amountDecimals.spec.ts"
+    "TC5880.bankTransfer.amountDecimals.spec.ts"
    ]
   },
   {
@@ -1891,7 +1891,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.fxEstimate.spec.ts"
+    "TC5881.bankTransfer.fxEstimate.spec.ts"
    ]
   },
   {
@@ -1902,7 +1902,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.p2pReview.spec.ts"
+    "TC5882_TC5890.bankTransfer.p2pReview.spec.ts"
    ]
   },
   {
@@ -1913,7 +1913,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.sepa.individual.spec.ts"
+    "TC5835_TC5836_+2.bankTransfer.sepa.individual.spec.ts"
    ]
   },
   {
@@ -1924,7 +1924,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.makePaymentOpen.spec.ts"
+    "TC5884_TC5885.bankTransfer.makePaymentOpen.spec.ts"
    ]
   },
   {
@@ -1935,7 +1935,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.makePaymentOpen.spec.ts"
+    "TC5884_TC5885.bankTransfer.makePaymentOpen.spec.ts"
    ]
   },
   {
@@ -1946,7 +1946,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.sepaReviewClose.spec.ts"
+    "TC5830_TC5843_TC6052.bankTransfer.sepaReviewClose.spec.ts"
    ]
   },
   {
@@ -1957,7 +1957,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "addFundsBankTransferWalletManager.spec.ts"
+    "TC5754_TC5763.addFundsBankTransferWalletManager.spec.ts"
    ]
   },
   {
@@ -1968,7 +1968,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "addFunds.businessMethods.spec.ts"
+    "TC5756.addFunds.businessMethods.spec.ts"
    ]
   },
   {
@@ -1979,7 +1979,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "addfunds.validation.spec.ts"
+    "TC5758.addfunds.validation.spec.ts"
    ]
   },
   {
@@ -1990,7 +1990,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "cardManagement.joint.spec.ts"
+    "TC5892_TC5893_+6.cardManagement.joint.spec.ts"
    ]
   },
   {
@@ -2001,7 +2001,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "cardManagement.joint.spec.ts"
+    "TC5892_TC5893_+6.cardManagement.joint.spec.ts"
    ]
   },
   {
@@ -2012,7 +2012,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "lifecycle.freshInstallWelcome.spec.ts"
+    "TC5624.lifecycle.freshInstallWelcome.spec.ts"
    ]
   },
   {
@@ -2023,7 +2023,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "welcome.carousel.spec.ts"
+    "TC5626_TC5630.welcome.carousel.spec.ts"
    ]
   },
   {
@@ -2034,7 +2034,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "welcome.trustBadges.spec.ts"
+    "TC5628.welcome.trustBadges.spec.ts"
    ]
   },
   {
@@ -2045,7 +2045,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "welcome.carousel.spec.ts"
+    "TC5626_TC5630.welcome.carousel.spec.ts"
    ]
   },
   {
@@ -2056,7 +2056,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "authentication.welcomeSignIn.spec.ts"
+    "TC5631.authentication.welcomeSignIn.spec.ts"
    ]
   },
   {
@@ -2067,7 +2067,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "authentication.countryCodeSearch.spec.ts"
+    "TC5678.authentication.countryCodeSearch.spec.ts"
    ]
   },
   {
@@ -2078,7 +2078,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "settings.themeRadio.spec.ts"
+    "TC5684.settings.themeRadio.spec.ts"
    ]
   },
   {
@@ -2089,7 +2089,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.swiftWalletCancel.spec.ts"
+    "TC5685_TC6060.bankTransfer.swiftWalletCancel.spec.ts"
    ]
   },
   {
@@ -2100,7 +2100,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "authentication.countryCodeNoMatch.spec.ts"
+    "TC5690.authentication.countryCodeNoMatch.spec.ts"
    ]
   },
   {
@@ -2111,7 +2111,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.swiftWalletCancel.spec.ts"
+    "TC5685_TC6060.bankTransfer.swiftWalletCancel.spec.ts"
    ]
   },
   {
@@ -2122,7 +2122,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeScreen.spec.ts"
+    "TC5691_TC5692_+3.homeScreen.spec.ts"
    ]
   },
   {
@@ -2133,7 +2133,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeScreen.spec.ts"
+    "TC5691_TC5692_+3.homeScreen.spec.ts"
    ]
   },
   {
@@ -2144,7 +2144,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "home.cardsTabReselect.spec.ts"
+    "TC5693.home.cardsTabReselect.spec.ts"
    ]
   },
   {
@@ -2155,7 +2155,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "home.walletSwitch.spec.ts"
+    "TC5694.home.walletSwitch.spec.ts"
    ]
   },
   {
@@ -2166,7 +2166,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "home.walletFilterRecent.spec.ts"
+    "TC5695.home.walletFilterRecent.spec.ts"
    ]
   },
   {
@@ -2177,7 +2177,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "home.showUpTo.spec.ts"
+    "TC5696.home.showUpTo.spec.ts"
    ]
   },
   {
@@ -2188,7 +2188,7 @@
    "os": "iOS",
    "status": "Partially automated",
    "specs": [
-    "home.recentActivityMenu.spec.ts"
+    "TC5697_TC5698.home.recentActivityMenu.spec.ts"
    ]
   },
   {
@@ -2199,7 +2199,7 @@
    "os": "iOS",
    "status": "Partially automated",
    "specs": [
-    "home.recentActivityMenu.spec.ts"
+    "TC5697_TC5698.home.recentActivityMenu.spec.ts"
    ]
   },
   {
@@ -2210,7 +2210,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "transactions.spec.ts"
+    "TC5699_TC5733.transactions.spec.ts"
    ]
   },
   {
@@ -2221,7 +2221,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "homeScreen.spec.ts"
+    "TC5691_TC5692_+3.homeScreen.spec.ts"
    ]
   },
   {
@@ -2232,7 +2232,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "homeScreen.spec.ts"
+    "TC5691_TC5692_+3.homeScreen.spec.ts"
    ]
   },
   {
@@ -2243,7 +2243,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeScreen.spec.ts"
+    "TC5691_TC5692_+3.homeScreen.spec.ts"
    ]
   },
   {
@@ -2254,7 +2254,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "home.ibanCopy.spec.ts"
+    "TC5704.home.ibanCopy.spec.ts"
    ]
   },
   {
@@ -2265,7 +2265,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "addfunds.spec.ts"
+    "TC5706.addfunds.spec.ts"
    ]
   },
   {
@@ -2276,7 +2276,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "home.totalWealthNavigation.spec.ts"
+    "TC5707.home.totalWealthNavigation.spec.ts"
    ]
   },
   {
@@ -2287,7 +2287,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "home.recentPayees.spec.ts"
+    "TC5708_TC5709_+2.home.recentPayees.spec.ts"
    ]
   },
   {
@@ -2298,7 +2298,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "home.recentPayees.spec.ts"
+    "TC5708_TC5709_+2.home.recentPayees.spec.ts"
    ]
   },
   {
@@ -2309,7 +2309,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "home.recentPayees.spec.ts"
+    "TC5708_TC5709_+2.home.recentPayees.spec.ts"
    ]
   },
   {
@@ -2320,7 +2320,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeSpendAnalytics.spec.ts"
+    "TC5711_TC5712_+2.homeSpendAnalytics.spec.ts"
    ]
   },
   {
@@ -2331,7 +2331,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeSpendAnalytics.spec.ts"
+    "TC5711_TC5712_+2.homeSpendAnalytics.spec.ts"
    ]
   },
   {
@@ -2342,7 +2342,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "support.loggedInOptions.spec.ts"
+    "TC5474_TC5476_TC5713.support.loggedInOptions.spec.ts"
    ]
   },
   {
@@ -2353,7 +2353,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.businessUnavailable.spec.ts"
+    "TC5719.bankTransfer.businessUnavailable.spec.ts"
    ]
   },
   {
@@ -2364,7 +2364,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "fxExchange.spec.ts"
+    "TC5781.fxExchange.spec.ts"
    ]
   },
   {
@@ -2375,7 +2375,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "homeAccountSwitch.spec.ts"
+    "TC5457_TC5783.homeAccountSwitch.spec.ts"
    ]
   },
   {
@@ -2386,7 +2386,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "home.backClosePrompt.spec.ts"
+    "TC6058.home.backClosePrompt.spec.ts"
    ]
   },
   {
@@ -2397,7 +2397,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeSearch.scope.spec.ts"
+    "TC5722.homeSearch.scope.spec.ts"
    ]
   },
   {
@@ -2408,7 +2408,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeSearch.spec.ts"
+    "TC5723_TC5724_TC5727.homeSearch.spec.ts"
    ]
   },
   {
@@ -2419,7 +2419,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "homeSearch.spec.ts"
+    "TC5723_TC5724_TC5727.homeSearch.spec.ts"
    ]
   },
   {
@@ -2430,7 +2430,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeSearch.noMatch.spec.ts"
+    "TC5726.homeSearch.noMatch.spec.ts"
    ]
   },
   {
@@ -2441,7 +2441,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "homeSearch.spec.ts"
+    "TC5723_TC5724_TC5727.homeSearch.spec.ts"
    ]
   },
   {
@@ -2452,7 +2452,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeSpendAnalytics.spec.ts"
+    "TC5711_TC5712_+2.homeSpendAnalytics.spec.ts"
    ]
   },
   {
@@ -2463,7 +2463,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "homeSpendAnalytics.spec.ts"
+    "TC5711_TC5712_+2.homeSpendAnalytics.spec.ts"
    ]
   },
   {
@@ -2474,7 +2474,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "spendAnalytics.periods.spec.ts"
+    "TC5730_TC5732.spendAnalytics.periods.spec.ts"
    ]
   },
   {
@@ -2485,7 +2485,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "spendAnalytics.periods.spec.ts"
+    "TC5730_TC5732.spendAnalytics.periods.spec.ts"
    ]
   },
   {
@@ -2496,7 +2496,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "transactions.spec.ts"
+    "TC5699_TC5733.transactions.spec.ts"
    ]
   },
   {
@@ -2507,7 +2507,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "transactionDetails.card.spec.ts"
+    "TC5734_TC5739_TC5748.transactionDetails.card.spec.ts"
    ]
   },
   {
@@ -2518,7 +2518,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "transactions.walletFilter.spec.ts"
+    "TC5735.transactions.walletFilter.spec.ts"
    ]
   },
   {
@@ -2529,7 +2529,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "transactions.monthStrip.spec.ts"
+    "TC5736.transactions.monthStrip.spec.ts"
    ]
   },
   {
@@ -2540,7 +2540,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "transactions.personalNote.spec.ts"
+    "TC5445_TC5738.transactions.personalNote.spec.ts"
    ]
   },
   {
@@ -2551,7 +2551,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "addFundsBankTransferWalletManager.spec.ts"
+    "TC5754_TC5763.addFundsBankTransferWalletManager.spec.ts"
    ]
   },
   {
@@ -2562,7 +2562,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "salaryStipendPension.spec.ts"
+    "TC5764.salaryStipendPension.spec.ts"
    ]
   },
   {
@@ -2573,7 +2573,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "salary.partialValidation.spec.ts"
+    "TC5765.salary.partialValidation.spec.ts"
    ]
   },
   {
@@ -2584,8 +2584,8 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "autoTopUp.spec.ts",
-    "autoTopUp.validation.spec.ts"
+    "TC5771_TC5773.autoTopUp.spec.ts",
+    "TC5771.autoTopUp.validation.spec.ts"
    ]
   },
   {
@@ -2596,7 +2596,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "autoTopUp.editUnchanged.spec.ts"
+    "TC5772.autoTopUp.editUnchanged.spec.ts"
    ]
   },
   {
@@ -2607,7 +2607,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "autoTopUp.spec.ts"
+    "TC5771_TC5773.autoTopUp.spec.ts"
    ]
   },
   {
@@ -2618,7 +2618,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "autoTopUp.duplicateCurrency.spec.ts"
+    "TC5774.autoTopUp.duplicateCurrency.spec.ts"
    ]
   },
   {
@@ -2629,9 +2629,9 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "autoTopUp.amountAboveRange.spec.ts",
-    "autoTopUp.currencyReset.spec.ts",
-    "autoTopUp.amountBelowRange.spec.ts"
+    "TC5775.autoTopUp.amountAboveRange.spec.ts",
+    "TC5775.autoTopUp.currencyReset.spec.ts",
+    "TC5775.autoTopUp.amountBelowRange.spec.ts"
    ]
   },
   {
@@ -2642,7 +2642,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "autoTopUp.recentCard.spec.ts"
+    "TC5776.autoTopUp.recentCard.spec.ts"
    ]
   },
   {
@@ -2653,7 +2653,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "autoTopUp.addNewCard.spec.ts"
+    "TC5777.autoTopUp.addNewCard.spec.ts"
    ]
   },
   {
@@ -2664,8 +2664,8 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "autoTopUp.currencySearch.spec.ts",
-    "fxExchange.regression.spec.ts"
+    "TC5779.autoTopUp.currencySearch.spec.ts",
+    "TC5779.fxExchange.regression.spec.ts"
    ]
   },
   {
@@ -2676,7 +2676,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "pay.tabLoads.spec.ts"
+    "TC5791_TC5800.pay.tabLoads.spec.ts"
    ]
   },
   {
@@ -2687,7 +2687,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "addbeneficiary.individual.spec.ts"
+    "TC5796_TC5803_+2.addbeneficiary.individual.spec.ts"
    ]
   },
   {
@@ -2698,7 +2698,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.p2p.individual.spec.ts"
+    "TC5797_TC5857_+2.bankTransfer.p2p.individual.spec.ts"
    ]
   },
   {
@@ -2709,7 +2709,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "payees.search.spec.ts"
+    "TC5383_TC5385_+2.payees.search.spec.ts"
    ]
   },
   {
@@ -2720,7 +2720,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "pay.tabLoads.spec.ts"
+    "TC5791_TC5800.pay.tabLoads.spec.ts"
    ]
   },
   {
@@ -2731,7 +2731,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.deleteConfirmation.spec.ts"
+    "TC5382_TC5801_TC5868.beneficiary.deleteConfirmation.spec.ts"
    ]
   },
   {
@@ -2742,7 +2742,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "home.recentPayees.spec.ts"
+    "TC5708_TC5709_+2.home.recentPayees.spec.ts"
    ]
   },
   {
@@ -2753,7 +2753,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "beneficiary.deleteConfirmation.spec.ts"
+    "TC5382_TC5801_TC5868.beneficiary.deleteConfirmation.spec.ts"
    ]
   },
   {
@@ -2764,7 +2764,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "payees.search.spec.ts"
+    "TC5383_TC5385_+2.payees.search.spec.ts"
    ]
   },
   {
@@ -2775,7 +2775,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "vop.beneficiary.spec.ts"
+    "TC5819.vop.beneficiary.spec.ts"
    ]
   },
   {
@@ -2786,7 +2786,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "vop.sepa.spec.ts"
+    "TC5824_TC5826.vop.sepa.spec.ts"
    ]
   },
   {
@@ -2797,7 +2797,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "vop.sepa.spec.ts"
+    "TC5824_TC5826.vop.sepa.spec.ts"
    ]
   },
   {
@@ -2808,7 +2808,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.swift.individual.spec.ts"
+    "TC5849.bankTransfer.swift.individual.spec.ts"
    ]
   },
   {
@@ -2819,7 +2819,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.swiftFeeCancel.spec.ts"
+    "TC5850.bankTransfer.swiftFeeCancel.spec.ts"
    ]
   },
   {
@@ -2830,7 +2830,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "crossBorder.feeOffline.spec.ts"
+    "TC5852.crossBorder.feeOffline.spec.ts"
    ]
   },
   {
@@ -2841,7 +2841,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.swiftFeeDisclaimer.spec.ts"
+    "TC5853.bankTransfer.swiftFeeDisclaimer.spec.ts"
    ]
   },
   {
@@ -2852,7 +2852,7 @@
    "os": "iOS",
    "status": "Automated",
    "specs": [
-    "bankTransfer.swiftFeeReview.spec.ts"
+    "TC5876_TC5878.bankTransfer.swiftFeeReview.spec.ts"
    ]
   },
   {
@@ -2863,7 +2863,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.swiftFeeReview.spec.ts"
+    "TC5876_TC5878.bankTransfer.swiftFeeReview.spec.ts"
    ]
   },
   {
@@ -2874,7 +2874,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "crossBorder.swift.retail.spec.ts"
+    "TC5855.crossBorder.swift.retail.spec.ts"
    ]
   },
   {
@@ -2885,7 +2885,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "crossBorder.insufficientFunds.spec.ts"
+    "TC5891.crossBorder.insufficientFunds.spec.ts"
    ]
   },
   {
@@ -2896,7 +2896,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "bankTransfer.p2p.individual.spec.ts"
+    "TC5797_TC5857_+2.bankTransfer.p2p.individual.spec.ts"
    ]
   },
   {
@@ -2907,7 +2907,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.p2pLimit.spec.ts"
+    "TC5866.bankTransfer.p2pLimit.spec.ts"
    ]
   },
   {
@@ -2918,7 +2918,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "bankTransfer.p2pReview.spec.ts"
+    "TC5882_TC5890.bankTransfer.p2pReview.spec.ts"
    ]
   },
   {
@@ -2929,7 +2929,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "businessCard.activeFilterDefault.spec.ts"
+    "TC5964_TC5965.businessCard.activeFilterDefault.spec.ts"
    ]
   },
   {
@@ -2940,7 +2940,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "businessCard.activeFilterDefault.spec.ts"
+    "TC5964_TC5965.businessCard.activeFilterDefault.spec.ts"
    ]
   },
   {
@@ -2951,7 +2951,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "businessCard.relink.spec.ts"
+    "TC5968_TC5973_TC5979.businessCard.relink.spec.ts"
    ]
   },
   {
@@ -2962,7 +2962,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "businessCard.freezeUnfreeze.otherPerson.spec.ts"
+    "TC5969.businessCard.freezeUnfreeze.otherPerson.spec.ts"
    ]
   },
   {
@@ -2973,7 +2973,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "businessCard.terminate.spec.ts"
+    "TC5970_TC5974.businessCard.terminate.spec.ts"
    ]
   },
   {
@@ -2984,7 +2984,7 @@
    "os": "Android",
    "status": "Automated",
    "specs": [
-    "businessCard.relink.spec.ts"
+    "TC5968_TC5973_TC5979.businessCard.relink.spec.ts"
    ]
   },
   {
@@ -2995,7 +2995,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "businessCard.terminate.spec.ts"
+    "TC5970_TC5974.businessCard.terminate.spec.ts"
    ]
   },
   {
@@ -3006,8 +3006,8 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "assignBusinessCard.spec.ts",
-    "businessCard.assigneeAddressRules.spec.ts"
+    "TC5932_TC5975.assignBusinessCard.spec.ts",
+    "TC5975.businessCard.assigneeAddressRules.spec.ts"
    ]
   },
   {
@@ -3018,8 +3018,8 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "businessCard.changeTypeClearsAssignee.spec.ts",
-    "businessCard.cancelCardType.spec.ts"
+    "TC5976.businessCard.changeTypeClearsAssignee.spec.ts",
+    "TC5976.businessCard.cancelCardType.spec.ts"
    ]
   },
   {
@@ -3030,7 +3030,7 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "businessCard.cardLimits.spec.ts"
+    "TC5941_TC5977.businessCard.cardLimits.spec.ts"
    ]
   },
   {
@@ -3041,8 +3041,8 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "businessCard.walletReachOut.spec.ts",
-    "businessCard.walletPickerSearch.spec.ts"
+    "TC5978.businessCard.walletReachOut.spec.ts",
+    "TC5978.businessCard.walletPickerSearch.spec.ts"
    ]
   },
   {
@@ -3053,7 +3053,7 @@
    "os": "iOS & Android",
    "status": "Automated",
    "specs": [
-    "businessCard.relink.spec.ts"
+    "TC5968_TC5973_TC5979.businessCard.relink.spec.ts"
    ]
   },
   {
@@ -3064,7 +3064,7 @@
    "os": "Android",
    "status": "Partially automated",
    "specs": [
-    "profile.appearance.spec.ts"
+    "TC5458_TC5462_+4.profile.appearance.spec.ts"
    ]
   }
  ]

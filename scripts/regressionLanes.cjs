@@ -17,9 +17,9 @@ const specFile = name => `${name}.spec.ts`
 // (about 40 minutes at ~5 minutes per spec) after any of them.
 const LOCKING_SPECS = new Set([
   'authentication.incorrectOtp',
-  'authentication.incorrectPasscode',
+  'TC5642_TC5643.authentication.incorrectPasscode',
   'authentication.otpLockout',
-  'authentication.passcodeLockout',
+  'TC5312.authentication.passcodeLockout',
 ].map(specFile))
 const LOCK_GAP = 8
 

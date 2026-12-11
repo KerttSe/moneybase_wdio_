@@ -58,14 +58,14 @@ test('specs run in the lane of their account owner', () => {
   const { lanes } = run({}, 'android')
   const lane1 = new Set(specsOf(lanes.lane1))
   const mapping = {
-    'beneficiary.nameValidation.spec.ts': true,
-    'autoTopUp.amountBelowRange.spec.ts': true,
-    'onboarding.shortName.spec.ts': true,
+    'TC5378.beneficiary.nameValidation.spec.ts': true,
+    'TC5775.autoTopUp.amountBelowRange.spec.ts': true,
+    'TC5337.onboarding.shortName.spec.ts': true,
     'orders.regression.spec.ts': true,
-    'beneficiary.ibanChecksum.spec.ts': false,
-    'support.close.spec.ts': false,
-    'authentication.passcodeLockout.spec.ts': false,
-    'businessCard.terminate.spec.ts': false,
+    'TC5814.beneficiary.ibanChecksum.spec.ts': false,
+    'TC5474.support.close.spec.ts': false,
+    'TC5312.authentication.passcodeLockout.spec.ts': false,
+    'TC5970_TC5974.businessCard.terminate.spec.ts': false,
   }
   for (const [spec, inLane1] of Object.entries(mapping)) {
     assert.equal(lane1.has(specPath(spec)), inLane1, spec)
