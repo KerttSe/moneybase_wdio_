@@ -71,6 +71,30 @@ class CrossBorderPaymentPage extends BasePage {
     await markBrowserStackStep('Opened cross-border SWIFT payment screen')
   }
 
+  /**
+   * TC3280 (Android 2.28): on the SWIFT payment screen with the network off, a new amount shows "Fee: -" and the
+   * footer "Fee cannot be calculated offline". The caller switches the network; Review is never opened.
+   */
+  public async verifyFeeOfflineStateAndroid(newAmount: string) {
+    // The fee line can sit in text or content-desc, alone or after "Balance: …"; read it from the page source.
+    const feeLabel = async () => (String(await browser.getPageSource()).match(/Fee:\s*([^"|<]{0,20})/) || [])[1]?.trim() ?? ''
+    await browser.waitUntil(async () => /\d/.test(await feeLabel()), {
+      timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: the online fee was not calculated before going offline',
+    })
+    return async () => {
+      const input = $('//*[contains(@resource-id,"bankTransfer_input_amount")]//android.widget.EditText | //android.widget.EditText[contains(@resource-id,"bankTransfer_input_amount")]')
+      const field = (await input.isExisting().catch(() => false)) ? input : $('//android.widget.EditText')
+      await field.click()
+      await field.clearValue()
+      await field.addValue(newAmount)
+      await browser.hideKeyboard().catch(() => {})
+      const note = $('//*[contains(@text,"cannot be calculated offline")]')
+      await note.waitForExist({ timeout: 15000, timeoutMsg: 'TC3280: no "Fee cannot be calculated offline" note after changing the amount offline' })
+      const label = await feeLabel()
+      if (!/^[-–—]$/.test(label)) throw new Error(`TC3280: offline the fee label should be a dash, it reads "Fee: ${label}"`)
+    }
+  }
+
   public async verifyBankTransferScreenLoaded() {
     await this.bankTransferScreenAndroid.waitForExist({ timeout: 15000 })
   }

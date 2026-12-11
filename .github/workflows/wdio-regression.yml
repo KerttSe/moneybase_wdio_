@@ -158,6 +158,7 @@ jobs:
                 'bankTransfer.sepaReviewClose.spec.ts',
                 'bankTransfer.swift.individual.spec.ts',
                 'crossBorder.swift.retail.spec.ts',
+                'crossBorder.feeOffline.spec.ts',
                 'bankTransfer.swiftFeeCancel.spec.ts',
                 'bankTransfer.swiftFeeDisclaimer.spec.ts',
                 'bankTransfer.swiftWalletCancel.spec.ts',
