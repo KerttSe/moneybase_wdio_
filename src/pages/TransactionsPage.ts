@@ -72,6 +72,37 @@ export default class TransactionsPage extends BasePage {
     await this.recentActivitySectionAndroid.waitForExist({ timeout: 20000 })
   }
 
+  /** Opens the first dated Recent Activity row from Home (Android 2.28) and waits for its personal note field. */
+  async openFirstRecentTransactionAndroid() {
+    await HomeScreenPage.ensureHomeBeforeSectionLookup()
+    const row = $('(//*[@text="Recent Activity"]/following::android.widget.TextView[contains(@text,", ") and contains(@text,":")]/ancestor-or-self::*[@clickable="true"][1])[1]')
+    await row.waitForDisplayed({ timeout: 20000, timeoutMsg: 'No transaction on Home Recent Activity' })
+    await this.tap(row)
+    await $('//android.widget.EditText[.//*[@text="Add personal note"]]').waitForDisplayed({ timeout: 15000, timeoutMsg: 'Transaction details did not open' })
+  }
+  /**
+   * Lead TC5749 / TC5747 (Android 2.28): an outgoing payment's details offer no "Save beneficiary" button, and the
+   * Support action opens the Support sheet (greeting with Chat, FAQ and Call Us). Leaves the sheet with Back.
+   */
+  async verifyDetailsHelpAndNoSaveBeneficiaryAndroid() {
+    const details = $('//android.widget.EditText[.//*[@text="Add personal note"]]')
+    await details.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: transaction details are not open' })
+    const save = $('//*[contains(@text,"Save beneficiary") or contains(@text,"Save Beneficiary") or contains(@text,"Save as beneficiary") or contains(@text,"Add to beneficiaries") or contains(@content-desc,"Save beneficiary")]')
+    if (await save.isExisting().catch(() => false)) throw new Error(`TC5749: transaction details show "${await save.getText().catch(() => 'Save beneficiary')}"`)
+    const help = $('(//*[@text="Support" or @content-desc="Support" or @text="Help" or @content-desc="Help"])[1]')
+    await help.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5747: transaction details have no Support/Help action' })
+    await this.tap(help)
+    const greeting = $('//*[contains(@text,"how can we help you")]')
+    await greeting.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5747: the Support action did not open Support' })
+    for (const option of ['Chat', 'FAQ', 'Call Us']) {
+      await $(`//*[@text="${option}" or @content-desc="${option}"]`).waitForDisplayed({ timeout: 10000, timeoutMsg: `TC5747: Support from transaction details has no ${option}` })
+    }
+    console.log(`[TC5747] ${await greeting.getText()}`)
+    await browser.back()
+    await browser.pause(1500)
+    if (await greeting.isDisplayed().catch(() => false)) throw new Error('TC5747: Back did not close Support')
+  }
+
   async tapShowAll() {
     await HomeScreenPage.ensureHomeBeforeSectionLookup()
 

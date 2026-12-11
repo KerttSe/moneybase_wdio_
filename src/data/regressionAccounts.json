@@ -93,6 +93,8 @@
     ],
     "laz": [
       "homeSearch",
+      "offline.home",
+      "transactionDetails.helpNoSave",
       "homeSearch.business",
       "bankTransfer.p2p.individual",
       "invest.offlineOverlay",
@@ -121,6 +123,10 @@
     ],
     "mum": [
       "bankTransfer.swift.individual",
+      "offline.transactions",
+      "offline.viewPin",
+      "offline.addFunds",
+      "offline.freeze",
       "invest.accountContext",
       "invest.stateAcrossTabs",
       "settings.closeAccountIneligible",
@@ -194,6 +200,7 @@
     ],
     "personalDetails": [
       "personalDetails",
+      "home.emptyRecentActivity",
       "personalDetails.nameEditConfirmation",
       "personalDetails.changeMobileEmpty",
       "home.spendAnalyticsNoHistory"

@@ -2775,6 +2775,15 @@ class HomeScreenPage extends BasePage {
     if (await analytics.isExisting().catch(() => false)) throw new Error('TC3069: Home shows a Spend Analytics section for an account without transactions')
   }
 
+  /** Lead TC5700 (Android 2.28): an account without transactions shows the "No recent activity" placeholder and no View All. */
+  public async verifyEmptyRecentActivityPlaceholderAndroid() {
+    await this.waitForHomeLoaded()
+    await this.ensureVisibleByScrolling([$('//*[@text="Recent Activity"]')], 'Recent Activity section', 4)
+    await $('//*[@text="No recent activity"]').waitForDisplayed({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: TC5700 needs an account without transactions ("No recent activity")' })
+    const all = $('//*[@text="View All" or @text="Show All" or @content-desc="View All" or @content-desc="Show All"]')
+    if (await all.isExisting().catch(() => false)) throw new Error('TC5700: Recent Activity is empty but still shows View All')
+  }
+
   /** TC3069 on iOS 2.26: no home_section_spendAnalytics and no "Spend Analytics" label, down to the end of Home. */
   private async verifySpendAnalyticsHiddenWithoutHistoryIOS() {
     const noActivity = $('-ios predicate string:label ==[c] "No recent activity" OR label CONTAINS[c] "no recent activity" OR label CONTAINS[c] "no transactions"')
