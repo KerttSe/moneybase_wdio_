@@ -2768,6 +2768,65 @@ export default class AddBeneficiaryPage extends BasePage {
   }
 
   /**
+   * Lead TC5374 (Android 2.28): the add-beneficiary country search does not offer an unsupported (sanctioned) country,
+   * while a supported one is found by the same search. Nothing is selected or saved.
+   */
+  async verifyUnsupportedCountryNotOfferedAndroid(unsupported = ['Iran', 'North Korea', 'Syria'], supported = 'Germany') {
+    await this.startAddBeneficiaryAndroid()
+    const person = this.byAndroidResId('beneficiaryTypeSelection_card_anotherPerson')
+    await person.waitForExist({ timeout: 15000, timeoutMsg: 'TC5374: the beneficiary type selection did not open' })
+    await this.tap(person)
+    await this.countryPickerAndroid.waitForExist({ timeout: 15000, timeoutMsg: 'TC5374: the country step has no country picker' })
+    await this.tap(this.countryPickerAndroid)
+    await this.countrySearchInputAndroid.waitForExist({ timeout: 15000, timeoutMsg: 'TC5374: the country search did not open' })
+    const search = async (name: string) => {
+      await this.countrySearchInputAndroid.clearValue().catch(() => {})
+      await this.countrySearchInputAndroid.setValue(name)
+      await browser.pause(1500)
+      return $(`//android.widget.TextView[@text="${name}" or starts-with(@text,"${name} ")]`).isExisting().catch(() => false)
+    }
+    if (!(await search(supported))) throw new Error(`TEST_PRECONDITION: the country search does not find ${supported}`)
+    for (const name of unsupported) {
+      if (await search(name)) throw new Error(`TC5374: the beneficiary country list offers the unsupported country ${name}`)
+    }
+    console.log(`[TC5374] ${supported} found; ${unsupported.join(', ')} not offered`)
+    await browser.hideKeyboard().catch(() => {})
+    for (let i = 0; i < 4 && !(await person.isDisplayed().catch(() => false)); i += 1) {
+      await browser.back()
+      await browser.pause(1200)
+    }
+  }
+
+  /**
+   * Lead TC5377 (Android 2.28): a Malta IBAN with a German BIC is not accepted — Continue is disabled, or tapping it
+   * keeps the bank details screen with an error. Starts on the filled validation details form; no OTP is reached.
+   */
+  async verifyIbanBicCountryMismatchRejectedAndroid(foreignBic = 'DEUTDEFFXXX') {
+    const bic = $('//*[contains(@resource-id,"addBeneficiaryDetails_input_swift")]//android.widget.EditText | //android.widget.EditText[contains(@resource-id,"addBeneficiaryDetails_input_swift")]')
+    await bic.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: the details form has no BIC field' })
+    await bic.clearValue()
+    await bic.setValue(foreignBic)
+    await browser.hideKeyboard().catch(() => {})
+    await browser.pause(1000)
+    const control = this.validationContinue
+    const enabled = await control.isEnabled().catch(() => false)
+    if (enabled) {
+      await control.click()
+      await browser.pause(5000)
+    }
+    const otp = this.otpContainerAndroid
+    const review = $('//*[@text="Review Beneficiary" or contains(@resource-id,"reviewBeneficiary")]')
+    const texts = [...String(await browser.getPageSource()).matchAll(/ text="([^"]{3,140})"/g)].map((x) => x[1])
+    console.log(`[TC5377] Continue ${enabled ? 'tapped' : 'disabled'}; screen: ${texts.slice(0, 20).join(' | ')}`)
+    if (await otp.isExisting().catch(() => false)) throw new Error('TC5377: a Malta IBAN with a German BIC reached OTP verification')
+    if (await review.isExisting().catch(() => false)) throw new Error('TC5377: a Malta IBAN with a German BIC reached Review Beneficiary')
+    if (enabled && !texts.some((t) => /BIC|SWIFT|bank code|does not match|invalid|not valid/i.test(t) && !/^(BIC|BIC\/SWIFT|SWIFT)( \(optional\))?$/i.test(t))) {
+      throw new Error('TC5377: Continue with a mismatching BIC showed no error')
+    }
+    await this.validationField('iban').waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5377: the bank details screen closed' })
+  }
+
+  /**
    * TC3339 (Android 2.28): on the beneficiary country/currency step, one tap on a currency row closes the currency
    * picker and applies the currency — there is no Done/Confirm button in the picker. Nothing is saved.
    */

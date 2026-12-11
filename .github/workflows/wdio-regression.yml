@@ -187,6 +187,8 @@ jobs:
                 'TC5810.beneficiary.ibanFields.spec.ts',
                 'TC5805.beneficiary.typeRoutes.spec.ts',
                 'TC5682.beneficiary.currencyPickerSingleTap.spec.ts',
+                'TC5374.beneficiary.unsupportedCountry.spec.ts',
+                'TC5377.beneficiary.ibanBicMismatch.spec.ts',
               ],
             },
             payments: {
@@ -272,6 +274,7 @@ jobs:
                 'TC5636.authentication.otpCountdown.spec.ts',
                 'TC5633.authentication.phoneValidation.spec.ts',
                 'TC5633.authentication.invalidMobileFormat.spec.ts',
+                'TC5632.authentication.welcomeSkippedAfterLogin.spec.ts',
                 'TC5628.welcome.trustBadges.spec.ts',
                 'TC5678.authentication.countryCodeSearch.spec.ts',
                 'TC5690.authentication.countryCodeNoMatch.spec.ts',

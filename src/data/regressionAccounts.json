@@ -93,6 +93,7 @@
     ],
     "laz": [
       "TC5723_TC5724_TC5727.homeSearch",
+      "TC5374.beneficiary.unsupportedCountry",
       "TC5598_TC5717.offline.home",
       "TC5747_TC5749.transactionDetails.helpNoSave",
       "TC5722.homeSearch.business",
@@ -156,6 +157,8 @@
     ],
     "pop": [
       "TC5726.homeSearch.noMatch",
+      "TC5377.beneficiary.ibanBicMismatch",
+      "TC5632.authentication.welcomeSkippedAfterLogin",
       "cashFunds",
       "priceAlerts",
       "watchlist",

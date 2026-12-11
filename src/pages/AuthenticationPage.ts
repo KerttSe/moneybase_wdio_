@@ -309,6 +309,23 @@ export default class AuthenticationPage extends BasePage {
     )
   }
 
+  /**
+   * Lead TC5632 (Android 2.28): once a mobile number has been used on the device (logged in), closing and reopening
+   * the app goes straight to the passcode login — the Welcome carousel is not shown again.
+   */
+  async verifyWelcomeSkippedAfterLoginAndroid() {
+    await driver.terminateApp(this.androidAppPackage)
+    await browser.pause(1500)
+    await driver.activateApp(this.androidAppPackage)
+    const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen") or contains(@resource-id,"welcomeToMoneybase_button")]')
+    const passcode = $('//*[contains(@resource-id,"pin_screen") or contains(@resource-id,"keypad_text_1") or contains(@resource-id,"loginKeyPad") or @text="Please enter your passcode" or @text="Welcome Back"]')
+    await browser.waitUntil(async () => (await welcome.isExisting().catch(() => false)) || (await passcode.isExisting().catch(() => false)), {
+      timeout: 40000, interval: 1000, timeoutMsg: 'TC5632: after reopening the app neither Welcome nor the passcode login appeared',
+    })
+    if (await welcome.isExisting().catch(() => false)) throw new Error('TC5632: the Welcome carousel came back after a mobile number had been used on the device')
+    console.log('[TC5632] reopened app went straight to the passcode login')
+  }
+
   async restartToLoginScreen() {
     await browser.switchContext('NATIVE_APP').catch(() => {})
 
