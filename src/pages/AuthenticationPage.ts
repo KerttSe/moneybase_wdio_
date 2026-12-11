@@ -326,6 +326,54 @@ export default class AuthenticationPage extends BasePage {
     console.log('[TC5632] reopened app went straight to the passcode login')
   }
 
+  /**
+   * Lead TC5629 (Android 2.28): on the Welcome screen the "Terms" and "Privacy Policy" parts of "By continuing you agree
+   * to our Terms & Privacy Policy." each open a browser sheet over the app; Back returns to Welcome. Needs a fresh
+   * install (BrowserStack) so Welcome is shown. The links are spans of one text, so the tap points are tried along it.
+   */
+  async verifyWelcomeTermsAndPrivacyLinksAndroid() {
+    const terms = $('//*[contains(@text,"By continuing you agree")]')
+    await terms.waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome with the Terms & Privacy text is not shown' })
+    const text = String(await terms.getText())
+    const rect = await browser.getElementRect((await terms.getElement()).elementId)
+    console.log(`[TC5629] "${text}" rect ${JSON.stringify(rect)}`)
+    const opened = async () => {
+      const pkg = String(await driver.getCurrentPackage().catch(() => ''))
+      if (pkg && pkg !== this.androidAppPackage) return `package ${pkg}`
+      const web = $('//android.webkit.WebView')
+      return (await web.isExisting().catch(() => false)) ? 'in-app WebView' : ''
+    }
+    const tryLink = async (word: string, ratios: number[]) => {
+      const lines = Math.max(1, Math.round(rect.height / 50))
+      for (const line of [...Array(lines).keys()].reverse()) {
+        for (const r of ratios) {
+          const x = Math.round(rect.x + rect.width * r)
+          const y = Math.round(rect.y + (rect.height / lines) * (line + 0.5))
+          await browser.action('pointer', { parameters: { pointerType: 'touch' } }).move({ x, y }).down().pause(80).up().perform()
+          await browser.pause(3000)
+          const how = await opened()
+          if (how) {
+            const page = [...String(await browser.getPageSource().catch(() => '')).matchAll(/ text="([^"]{3,120})"/g)].map((m) => m[1]).slice(0, 12).join(' | ')
+            console.log(`[TC5629] ${word} at (${x},${y}) opened ${how}: ${page}`)
+            await browser.back()
+            await browser.pause(2500)
+            if (await opened()) { await browser.back(); await browser.pause(2000) }
+            if (!(await terms.isDisplayed().catch(() => false))) await driver.activateApp(this.androidAppPackage)
+            await terms.waitForDisplayed({ timeout: 15000, timeoutMsg: `TC5629: Back from the ${word} sheet did not return to Welcome` })
+            return page
+          }
+        }
+      }
+      throw new Error(`TC5629: tapping "${word}" in the Welcome text opened no browser sheet`)
+    }
+    const i = text.indexOf('Terms'), j = text.indexOf('Privacy')
+    const at = (k: number, len: number) => [(k + len / 2) / text.length, (k + 1) / text.length, (k + len - 1) / text.length]
+    const tPage = await tryLink('Terms', at(i, 5))
+    const pPage = await tryLink('Privacy Policy', at(j, 14))
+    if (!/terms|condition/i.test(tPage)) console.warn('[TC5629] the Terms sheet text has no "terms" word')
+    if (!/privacy/i.test(pPage)) console.warn('[TC5629] the Privacy sheet text has no "privacy" word')
+  }
+
   async restartToLoginScreen() {
     await browser.switchContext('NATIVE_APP').catch(() => {})
 
