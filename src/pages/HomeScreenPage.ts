@@ -2123,6 +2123,25 @@ class HomeScreenPage extends BasePage {
     return browser.isIOS ? $(`~${title}`) : $(`//*[@text="${title}" or @content-desc="${title}"]`)
   }
 
+  /**
+   * TC2862 (Android 2.28): with Support open and the network off, Chat shows an error alert instead of opening a
+   * conversation, and the Support sheet is gone. The caller switches the network. Leaves with the alert's OK.
+   */
+  public async verifySupportChatOfflineErrorAndroid() {
+    const greeting = $('//*[contains(@text,"how can we help you")]')
+    await greeting.waitForExist({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: Support is not open' })
+    await this.tap($('//*[@text="Chat"]'))
+    const alert = $('//*[contains(@text,"Error") or contains(@text,"error") or contains(@text,"went wrong")]')
+    await alert.waitForExist({ timeout: 20000, timeoutMsg: 'TC2862: Chat offline showed no error alert' })
+    const texts = [...String(await browser.getPageSource()).matchAll(/text="([^"]{2,80})"/g)].map((m) => m[1])
+    console.log(`[Support] Chat offline alert: ${texts.slice(0, 8).join(' | ')}`)
+    // A Freshchat conversation has a message composer; it must not open.
+    const composer = $('//android.widget.EditText[contains(@resource-id,"freshchat") or contains(@text,"message") or contains(@text,"Message")]')
+    if (await composer.isExisting().catch(() => false)) throw new Error('TC2862: a chat conversation opened offline')
+    if (await greeting.isExisting().catch(() => false)) throw new Error('TC2862: the Support sheet stayed open behind the offline error')
+    await $('//*[@text="OK" or @resource-id="android:id/button1"]').click().catch(() => {})
+  }
+
   public async openSupport() {
     await this.waitForHomeLoaded()
     if (browser.isAndroid) await this.dismissKnownAndroidBlockingPopups()
