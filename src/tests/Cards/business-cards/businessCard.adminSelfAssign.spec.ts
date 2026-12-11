@@ -1,7 +1,7 @@
 import { LoginPage } from '../../../pages/LoginPage'
 import BusinessCardAdminSelfAssignPage from '../../../pages/BusinessCardAdminSelfAssignPage'
 
-describe('Business Cards - Admin Self-Assign Card Blocked', function () {
+describe('[TC5931] Business Cards - Admin Self-Assign Card Blocked', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

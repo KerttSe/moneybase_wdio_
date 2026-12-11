@@ -4,7 +4,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import HomeScreenPage from '../../../pages/HomeScreenPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('Matrix - Smoke', function () {
+describe('[TC5641] Matrix - Smoke', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

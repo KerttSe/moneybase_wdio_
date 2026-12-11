@@ -33,7 +33,7 @@ function randomBeneficiaryDetails() {
  * address screen reached only after that screen's Continue. So "address" and the
  * second "Continue" come AFTER BIC entry here, not before account/BIC.
  */
-describe('Add Beneficiary - Another person (USD) - step by step', function () {
+describe('[TC5379] Add Beneficiary - Another person (USD) - step by step', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const loginPage = new LoginPage()
   const addBeneficiaryPage = new AddBeneficiaryPage()

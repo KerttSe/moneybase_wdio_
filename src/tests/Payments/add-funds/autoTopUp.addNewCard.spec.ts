@@ -6,7 +6,7 @@ import AutoTopUpPage from '../../../pages/AutoTopUpPage'
 import { AUTH } from '../../../data/credentials'
 
 // Opens Add New Card in the Auto Top-Up card picker and closes the deposit sheet; nothing is saved or deposited.
-describe('Auto Top-Up Add New Card', function () {
+describe('[TC5777] Auto Top-Up Add New Card', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
   const page = new AutoTopUpPage()

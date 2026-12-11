@@ -6,7 +6,7 @@ import card from '../../../pages/PhysicalCardCreationPage'
 import { AUTH } from '../../../data/credentials'
 
 // Walks the physical card order up to Create PIN and leaves before the OTP, so no card is ordered.
-describe('Physical card order form rules', function () {
+describe('[TC5388] [TC5389] [TC5390] [TC5392] [TC5408] Physical card order form rules', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 

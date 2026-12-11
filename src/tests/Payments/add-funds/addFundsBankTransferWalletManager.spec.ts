@@ -2,7 +2,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import { AUTH } from '../../../data/credentials'
 import AddFundsBankTransferWalletManagerPage from '../../../pages/AddFundsBankTransferWalletManagerPage'
 
-describe('Add Funds - Bank Transfer - Wallet Manager', function () {
+describe('[TC5754] [TC5763] Add Funds - Bank Transfer - Wallet Manager', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

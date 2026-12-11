@@ -6,7 +6,7 @@ import SpendAnalyticsPage from '../../../pages/SpendAnalyticsPage'
 
 const isIOSRun = process.env.PLATFORM?.toLowerCase() === 'ios'
 
-describe('Home Screen - Spend Analytics', function () {
+describe('[TC5711] [TC5712] [TC5728] [TC5729] Home Screen - Spend Analytics', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const loginPage = new LoginPage()
 

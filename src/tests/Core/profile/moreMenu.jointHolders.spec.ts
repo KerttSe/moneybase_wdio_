@@ -6,7 +6,7 @@ import more from '../../../pages/MoreMenuPage'
 import { AUTH } from '../../../data/credentials'
 
 // Read-only: compares the More header of the individual and the joint account (VEG40003) of the same login.
-describe('More menu joint account holders', function () {
+describe('[TC5450] More menu joint account holders', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 

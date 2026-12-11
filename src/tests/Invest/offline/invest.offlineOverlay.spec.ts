@@ -5,7 +5,7 @@ import home from '../../../pages/HomeScreenPage'
 import PortfolioPage from '../../../pages/PortfolioPage'
 import { setBrowserStackNetwork } from '../../../helpers/browserstack.helper'
 
-describe('WEB-009 [TC2895] Invest offline overlay', function () {
+describe('[TC5673] WEB-009 [TC2895] Invest offline overlay', function () {
   after(async function () {
     await setBrowserStackNetwork('reset').catch(() => {})
   })

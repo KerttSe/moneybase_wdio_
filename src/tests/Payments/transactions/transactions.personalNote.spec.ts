@@ -6,7 +6,7 @@ import TransactionsPage from '../../../pages/TransactionsPage'
 import { AUTH } from '../../../data/credentials'
 
 // Types a long personal note and leaves without saving it.
-describe('Transaction personal note', function () {
+describe('[TC5445] [TC5738] Transaction personal note', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
   const page = new TransactionsPage()

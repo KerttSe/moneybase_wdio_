@@ -2,7 +2,7 @@ import { AUTH } from '../../../data/credentials'
 import { loginPage } from '../../../pages/LoginPage'
 import page from '../../../pages/CardManagementPage'
 
-describe('CARD-041 [TC3237] Card PIN timeout', function () {
+describe('[TC5905] CARD-041 [TC3237] Card PIN timeout', function () {
   it('Closes the PIN screen without tapping Done', async function () {
     await loginPage.loginFlow(AUTH)
     await page.ensureIndividualAccount()

@@ -2,7 +2,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import page from '../../../pages/BusinessCardWalletPage'
 import { BH_AUTH } from '../../../data/credentials'
 
-describe('WALLET-013 [TC2922] Business wallet name', function () {
+describe('[TC5370] WALLET-013 [TC2922] Business wallet name', function () {
   it('Disables Add until a name is entered', async function () {
     const phone = BH_AUTH.phone
 

@@ -1,5 +1,5 @@
 {
- "source": "Test Automation Matrix - filled 2026-12-08.xlsx",
+ "source": "Test Automation Matrix - filled 2026-12-11.xlsx",
  "cases": [
   {
    "id": "TC5309",
@@ -327,6 +327,17 @@
    ]
   },
   {
+   "id": "TC5369",
+   "title": "[MEDIUM]{Native App}{Statement}- Verify statement cannot be generated offline",
+   "section": "Wallets",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "walletDetails.statementOffline.spec.ts"
+   ]
+  },
+  {
    "id": "TC5370",
    "title": "[MEDIUM]{Native App}{Wallet Creation}- Verify Create is disabled until a wallet name is entered",
    "section": "Wallets",
@@ -479,6 +490,17 @@
    "status": "Automated",
    "specs": [
     "addbeneficiary.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5805",
+   "title": "[HIGH]{Native App}{Add Beneficiary}- Verify In My Name pre-fills and locks the account holder name",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "beneficiary.typeRoutes.spec.ts"
    ]
   },
   {
@@ -1000,6 +1022,17 @@
    ]
   },
   {
+   "id": "TC5420",
+   "title": "[MEDIUM]{Native App}{Moneybase Club}- Verify error state when tier data cannot load",
+   "section": "Moneybase Club",
+   "module": null,
+   "os": "Android",
+   "status": "Partially automated",
+   "specs": [
+    "pricePlan.clubOffline.spec.ts"
+   ]
+  },
+  {
    "id": "TC5425",
    "title": "[LOW]{Native App}{Plans}- Verify My Price Plan is hidden for business accounts",
    "section": "More -> My Price Plan",
@@ -1295,7 +1328,8 @@
    "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
-    "profile.businessSettings.spec.ts"
+    "profile.businessSettings.spec.ts",
+    "settings.closeAccountIneligible.spec.ts"
    ]
   },
   {
@@ -1337,9 +1371,9 @@
    "section": "Personal Details",
    "module": null,
    "os": "Android",
-   "status": "Partially automated",
+   "status": "Automated",
    "specs": [
-    "personalDetails.nameEditConfirmation.spec.ts"
+    "personalDetails.changeMobileEmpty.spec.ts"
    ]
   },
   {
@@ -1396,6 +1430,17 @@
    "status": "Automated",
    "specs": [
     "moreMenu.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5479",
+   "title": "[LOW]{Native App}{Support}- Verify chat error alert when chat cannot be opened",
+   "section": "Support",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "support.chatOffline.spec.ts"
    ]
   },
   {
@@ -1660,6 +1705,17 @@
    "status": "Automated",
    "specs": [
     "lifecycle.regression.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5673",
+   "title": "[MEDIUM]{Native App}{Offline}- Verify action that needs the internet while offline",
+   "section": "App-wide",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Partially automated",
+   "specs": [
+    "invest.offlineOverlay.spec.ts"
    ]
   },
   {
@@ -2764,6 +2820,17 @@
    "status": "Partially automated",
    "specs": [
     "bankTransfer.swiftFeeCancel.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5852",
+   "title": "[MEDIUM]{Native App}{SWIFT Fee}- Verify fee cannot be calculated offline",
+   "section": "SWIFT",
+   "module": null,
+   "os": "Android",
+   "status": "Automated",
+   "specs": [
+    "crossBorder.feeOffline.spec.ts"
    ]
   },
   {

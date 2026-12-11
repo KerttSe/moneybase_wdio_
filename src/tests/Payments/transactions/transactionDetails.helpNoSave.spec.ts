@@ -4,7 +4,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import home from '../../../pages/HomeScreenPage'
 import TransactionsPage from '../../../pages/TransactionsPage'
 
-describe('Lead [TC5747] [TC5749] Transaction details Help and no Save beneficiary', function () {
+describe('[TC5747] [TC5749] Transaction details Help and no Save beneficiary', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   it('[TC5747/TC5749] A payment\'s details have no Save beneficiary button and Support opens the Support sheet', async function () {

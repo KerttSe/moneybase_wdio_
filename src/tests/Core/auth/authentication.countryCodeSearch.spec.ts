@@ -3,7 +3,7 @@ import { authenticationPage } from '../../../pages/AuthenticationPage'
 import { loginPage } from '../../../pages/LoginPage'
 
 // Signed out; read-only (no number entered, no login).
-describe('Lead [TC5678] Country code picker search', function () {
+describe('[TC5678] Country code picker search', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   it('[TC5678] Searching the country code picker by name and by dial code finds the country', async function () {

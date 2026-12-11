@@ -12,7 +12,7 @@ import BusinessCardPage from '../../../pages/BusinessCardPage'
  * Physical cards return to Manage Cards as Pending; freeze/report cleanup is
  * covered by virtual-card termination flows once a card can become Active.
  */
-describe('Business Cards - Assign Physical card', function () {
+describe('[TC5932] [TC5975] Business Cards - Assign Physical card', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const loginPage = new LoginPage()
 

@@ -3,7 +3,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import home from '../../../pages/HomeScreenPage'
 import { stopAfterFailedStep } from '../../../helpers/sequentialSmoke.helper'
 
-describe('Signed-in Support', function () {
+describe('[TC5474] [TC5476] [TC5713] Signed-in Support', function () {
   const step = stopAfterFailedStep()
   let greeting: string
 

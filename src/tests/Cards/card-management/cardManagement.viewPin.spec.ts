@@ -3,7 +3,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import CardManagementPage from '../../../pages/CardManagementPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('Card Management - View PIN', function () {
+describe('[TC5906] Card Management - View PIN', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const loginPage = new LoginPage()
   const cardManagementPage = CardManagementPage

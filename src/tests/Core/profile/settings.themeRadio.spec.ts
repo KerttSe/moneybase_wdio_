@@ -4,7 +4,7 @@ import { authenticationPage as settings } from '../../../pages/AuthenticationPag
 import { AUTH } from '../../../data/credentials'
 
 // Changes the theme and restores the original one.
-describe('Lead [TC5684] Radio list single selection', function () {
+describe('[TC5684] Radio list single selection', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 400000))
 
   it('[TC5684] The Theme radio list keeps a single option selected', async function () {

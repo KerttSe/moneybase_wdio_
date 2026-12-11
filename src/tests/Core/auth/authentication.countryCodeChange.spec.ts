@@ -4,7 +4,7 @@ import { loginPage } from '../../../pages/LoginPage'
 
 // Android only: the iOS 2.26 country code button exposes no text, so the shown code cannot be read.
 // Signed out; read-only (no number entered, no login). loginFlow selects its own country, so nothing leaks.
-describe('Lead [TC5634] Country code change on the mobile number screen', function () {
+describe('[TC5634] Country code change on the mobile number screen', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   before(function () {

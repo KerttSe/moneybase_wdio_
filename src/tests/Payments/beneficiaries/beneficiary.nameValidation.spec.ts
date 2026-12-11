@@ -3,7 +3,7 @@ import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import { AUTH } from '../../../data/credentials'
 import { beneficiaryValidationData } from '../../../data/beneficiaryValidation'
 
-describe('PAY-033 [TC3304] Beneficiary name validation', function () {
+describe('[TC5378] PAY-033 [TC3304] Beneficiary name validation', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
   const page = new AddBeneficiaryPage()
   const data = beneficiaryValidationData()

@@ -4,7 +4,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import CrossBorderPaymentPage from '../../../pages/CrossBorderPaymentPage'
 import { setBrowserStackNetwork } from '../../../helpers/browserstack.helper'
 
-describe('PAY-009 [TC3280] SWIFT fee offline', function () {
+describe('[TC5852] PAY-009 [TC3280] SWIFT fee offline', function () {
   after(async function () {
     await setBrowserStackNetwork('reset').catch(() => {})
   })

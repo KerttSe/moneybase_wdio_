@@ -3,7 +3,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import AddFundsPage from '../../../pages/AddFunds'
 import { AUTH } from '../../../data/credentials'
 
-describe('Card top-up - Amount validation', function () {
+describe('[TC5758] Card top-up - Amount validation', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
   const page = new AddFundsPage()
 

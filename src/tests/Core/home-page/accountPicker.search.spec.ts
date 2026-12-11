@@ -3,7 +3,7 @@ import { AUTH } from '../../../data/credentials'
 import { loginPage } from '../../../pages/LoginPage'
 import page from '../../../pages/HomeScreenPage'
 
-describe('Account picker search', function () {
+describe('[TC5457] Account picker search', function () {
   it('[TC2944/TC2945/TC2946] Searches identities', async function () {
     await loginPage.loginFlow(AUTH)
     await page.ensureIndividualAccount()

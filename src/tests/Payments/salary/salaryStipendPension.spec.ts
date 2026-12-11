@@ -3,7 +3,7 @@ import { AUTH } from '../../../data/credentials'
 import HomeScreenPage from '../../../pages/HomeScreenPage'
 import SalaryStipendPensionPage from '../../../pages/SalaryStipendPensionPage'
 
-describe('Add Funds – Salary, Stipend or Pension', function () {
+describe('[TC5764] Add Funds – Salary, Stipend or Pension', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const loginPage = new LoginPage()
   const sspPage = new SalaryStipendPensionPage()

@@ -3,7 +3,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import page from '../../../pages/PersonalDetailsPage'
 import home from '../../../pages/HomeScreenPage'
 
-describe('Personal Details edit confirmations', function () {
+describe('[TC5331] [TC5470] Personal Details edit confirmations', function () {
   it('[TC2977/TC2976] Cancels mobile editing and confirms the name edit gate', async function () {
     // The PD account asks to re-verify after its name was edited; close that screen and continue.
     loginPage.closeVerificationRequired = true

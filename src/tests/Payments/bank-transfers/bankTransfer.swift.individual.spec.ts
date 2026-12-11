@@ -4,7 +4,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import BankTransferP2PIndividualPage from '../../../pages/BankTransferP2PIndividualPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('Bank Transfer - SWIFT Individual', function () {
+describe('[TC5849] Bank Transfer - SWIFT Individual', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

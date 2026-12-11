@@ -4,7 +4,7 @@ import { AUTH } from '../../../data/credentials'
 import HomeScreenPage from '../../../pages/HomeScreenPage'
 import CardManagementPage from '../../../pages/CardManagementPage'
 
-describe('Card Management - Joint account', function () {
+describe('[TC5892] [TC5893] [TC5908] [TC5909] [TC5911] [TC5915] [TC5933] [TC5934] Card Management - Joint account', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const loginPage = new LoginPage()
 

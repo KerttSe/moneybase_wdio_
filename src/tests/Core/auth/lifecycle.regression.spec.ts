@@ -4,7 +4,7 @@ import HomeScreenPage from '../../../pages/HomeScreenPage'
 import AppLifecyclePage from '../../../pages/AppLifecyclePage'
 import { AUTH } from '../../../data/credentials'
 
-describe('App lifecycle - iOS authentication gates', function () {
+describe('[TC5670] [TC5671] [TC5672] App lifecycle - iOS authentication gates', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   beforeEach(async function () {

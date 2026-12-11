@@ -5,7 +5,7 @@ import wallet from '../../../pages/BusinessCardWalletPage'
 import { BH_AUTH } from '../../../data/credentials'
 
 // Opens Assign Card > Spend From on SeDeKE and searches the wallet list; nothing is assigned.
-describe('Business card wallet picker search (Android)', function () {
+describe('[TC5978] Business card wallet picker search (Android)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 

@@ -10,7 +10,7 @@ import PricePlanPage from '../../../pages/PricePlanPage'
  * open More once, open Price Plan once, then verify fee/billing/benefits on
  * that same already-loaded screen.
  */
-describe('My Price Plan', function () {
+describe('[TC5426] [TC5961] [TC5963] My Price Plan', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const loginPage = new LoginPage()
 

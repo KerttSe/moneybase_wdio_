@@ -4,7 +4,7 @@ import { BH_AUTH } from '../../../data/credentials'
 
 const OTHER_USER = process.env.BH_OTHER_USER_NAME || 'Dmytri Kerteusz'
 
-describe('Business Cards - Relink Card to Existing Wallet', function () {
+describe('[TC5968] [TC5973] [TC5979] Business Cards - Relink Card to Existing Wallet', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

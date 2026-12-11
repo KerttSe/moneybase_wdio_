@@ -6,7 +6,7 @@ import pd from '../../../pages/PersonalDetailsPage'
 import { AUTH } from '../../../data/credentials'
 
 // Types invalid first names and leaves without saving.
-describe('Personal Details name validation', function () {
+describe('[TC5471] Personal Details name validation', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 

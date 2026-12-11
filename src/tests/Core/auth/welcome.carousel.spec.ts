@@ -3,7 +3,7 @@ import page from '../../../pages/AppLifecyclePage'
 
 // Signed out, fresh install (BrowserStack sessions start clean); no login.
 // TC5625 is not here: holding the screen does not pause the carousel on Android 2.28 (reported).
-describe('Lead [TC5626/TC5630] Welcome carousel', function () {
+describe('[TC5626] [TC5630] [TC5626/TC5630] Welcome carousel', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   before(function () {

@@ -20,7 +20,7 @@ const beneficiaryParams = (() => {
   return { name, surname, friendName, iban: process.env.TEST_IBAN || getMalteseIbanForTest(), bic: 'CCUHMTMTXXX' }
 })()
 
-describe('Add Beneficiary - Another person', function () {
+describe('[TC5796] [TC5803] [TC5804] [TC5815] Add Beneficiary - Another person', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

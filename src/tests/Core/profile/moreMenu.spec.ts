@@ -6,7 +6,7 @@ import more from '../../../pages/MoreMenuPage'
 import { AUTH } from '../../../data/credentials'
 
 // Read-only checks on the More menu of an individual account. Call Us leaves the app, so it runs last.
-describe('More menu', function () {
+describe('[TC5415] [TC5417] [TC5419] [TC5429] [TC5430] [TC5431] [TC5473] [TC5477] More menu', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 

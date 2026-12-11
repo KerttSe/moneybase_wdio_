@@ -3,7 +3,7 @@ import { authenticationPage } from '../../../pages/AuthenticationPage'
 import { loginPage } from '../../../pages/LoginPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('Authentication - Mobile number validation', function () {
+describe('[TC5633] Authentication - Mobile number validation', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
   const step = stopAfterFailedStep()
 

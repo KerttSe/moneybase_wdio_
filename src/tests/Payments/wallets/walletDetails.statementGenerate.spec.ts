@@ -5,7 +5,7 @@ import home from '../../../pages/HomeScreenPage'
 import { AUTH } from '../../../data/credentials'
 
 // Generates a statement for the current month on the individual EUR wallet (a read-only report).
-describe('Wallet statement generation', function () {
+describe('[TC5365] Wallet statement generation', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 

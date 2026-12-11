@@ -5,7 +5,7 @@ import home from '../../../pages/HomeScreenPage'
 import offline from '../../../pages/OfflinePage'
 import { setBrowserStackNetwork } from '../../../helpers/browserstack.helper'
 
-describe('Lead [TC5784] Transactions list offline', function () {
+describe('[TC5784] Transactions list offline', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   after(async () => { await setBrowserStackNetwork('reset').catch(() => {}) })
 

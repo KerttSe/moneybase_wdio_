@@ -4,7 +4,7 @@ import { BH_AUTH } from '../../../data/credentials'
 
 const OTHER_USER = process.env.BH_OTHER_USER_NAME || 'Dmytri Kerteusz'
 
-describe('Business Cards - Freeze/UnFreeze Other User Virtual Card', function () {
+describe('[TC5969] Business Cards - Freeze/UnFreeze Other User Virtual Card', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

@@ -5,7 +5,7 @@ import HomeScreenPage from '../../../pages/HomeScreenPage'
 import SalaryStipendPensionPage from '../../../pages/SalaryStipendPensionPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('Partial salary - iOS amount validation', function () {
+describe('[TC5765] Partial salary - iOS amount validation', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
   const page = new SalaryStipendPensionPage()
   const step = stopAfterFailedStep()

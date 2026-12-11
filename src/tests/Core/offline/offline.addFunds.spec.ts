@@ -5,7 +5,7 @@ import home from '../../../pages/HomeScreenPage'
 import offline from '../../../pages/OfflinePage'
 import { setBrowserStackNetwork } from '../../../helpers/browserstack.helper'
 
-describe('Lead [TC5762] Add Funds offline shows the offline alert, so no card deposit can start', function () {
+describe('[TC5762] Add Funds offline shows the offline alert, so no card deposit can start', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   after(async () => { await setBrowserStackNetwork('reset').catch(() => {}) })
 

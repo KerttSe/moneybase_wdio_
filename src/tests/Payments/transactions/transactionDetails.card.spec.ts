@@ -8,7 +8,7 @@ import { AUTH } from '../../../data/credentials'
 const PROCESSED_MERCHANT = process.env.TX_DETAILS_CARD_MERCHANT || 'Google'
 const DECLINED_MERCHANT = process.env.TX_DETAILS_DECLINED_MERCHANT || 'Revolut**0011*'
 
-describe('Transaction Details — card payments [TC5739/TC5748/TC5734]', function () {
+describe('[TC5734] [TC5739] [TC5748] Transaction Details — card payments [TC5739/TC5748/TC5734]', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const tx = new TransactionsPage()
 

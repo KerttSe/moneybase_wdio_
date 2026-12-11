@@ -3,7 +3,7 @@ import { authenticationPage } from '../../../pages/AuthenticationPage'
 import { loginPage } from '../../../pages/LoginPage'
 
 // Signed out; read-only (no number entered, no login).
-describe('Lead [TC5690] Country code picker with no match', function () {
+describe('[TC5690] Country code picker with no match', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   it('[TC5690] A search with no match lists no countries, and closing without a selection keeps the country code', async function () {

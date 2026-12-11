@@ -4,7 +4,7 @@ import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import { AUTH } from '../../../data/credentials'
 
 // Form only: stops on the address screen, nothing is submitted.
-describe('Lead [TC5811] Non-IBAN country beneficiary fields', function () {
+describe('[TC5811] Non-IBAN country beneficiary fields', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const page = new AddBeneficiaryPage()
 

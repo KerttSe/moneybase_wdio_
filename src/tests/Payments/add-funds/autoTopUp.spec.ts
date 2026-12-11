@@ -4,7 +4,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import AutoTopUpPage from '../../../pages/AutoTopUpPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('Auto Top-Up', function () {
+describe('[TC5771] [TC5773] Auto Top-Up', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

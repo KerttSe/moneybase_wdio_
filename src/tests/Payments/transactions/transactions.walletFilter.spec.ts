@@ -6,7 +6,7 @@ import TransactionsPage from '../../../pages/TransactionsPage'
 import { AUTH } from '../../../data/credentials'
 
 // Filters Transactions to the USD wallet and resets the filter to All Accounts at the end.
-describe('Transactions wallet filter', function () {
+describe('[TC5735] Transactions wallet filter', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
   const page = new TransactionsPage()

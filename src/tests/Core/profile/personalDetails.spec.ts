@@ -5,7 +5,7 @@ import homeScreenPage from '../../../pages/HomeScreenPage'
 import personalDetailsPage from '../../../pages/PersonalDetailsPage'
 import { PD_AUTH } from '../../../data/credentials'
 
-describe('Personal Details — read-only verification (TC1535-1546)', function () {
+describe('[TC5984] Personal Details — read-only verification (TC1535-1546)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

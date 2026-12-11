@@ -4,7 +4,7 @@ import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import { AUTH } from '../../../data/credentials'
 
 // Form only: opens each beneficiary type and goes back; nothing is typed or submitted.
-describe('PAY-032 [TC3303] Beneficiary type routes', function () {
+describe('[TC5805] PAY-032 [TC3303] Beneficiary type routes', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   it('[TC3303] Another Person, A Business and In my name each open their own add-beneficiary flow', async function () {

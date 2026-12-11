@@ -5,7 +5,7 @@ import { AUTH } from '../../../data/credentials'
 import BankTransferP2PIndividualPage from '../../../pages/BankTransferP2PIndividualPage'
 import PhysicalCardCreationPage from '../../../pages/PhysicalCardCreationPage'
 
-describe('Physical card creation, freezing and deletion - Individual', function () {
+describe('[TC5407] [TC5410] [TC5938] Physical card creation, freezing and deletion - Individual', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 800000))
 
   const loginPage = new LoginPage()

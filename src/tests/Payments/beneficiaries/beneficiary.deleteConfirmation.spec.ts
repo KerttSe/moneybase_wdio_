@@ -9,7 +9,7 @@ import { AUTH } from '../../../data/credentials'
 // MUM owns this spec; its known beneficiary is AUTH.swiftBeneficiaryName.
 const BENEFICIARY = process.env.DELETE_CONFIRM_BENEFICIARY || AUTH.swiftBeneficiaryName || 'James Rodriquez'
 
-describe('Beneficiary delete confirmation (Android)', function () {
+describe('[TC5382] [TC5801] [TC5868] Beneficiary delete confirmation (Android)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 

@@ -7,7 +7,7 @@ import { AUTH } from '../../../data/credentials'
 // Once the card is older than 30 days, point AUTO_TOP_UP_RECENT_CARD at a newer card.
 const CARD = process.env.AUTO_TOP_UP_RECENT_CARD || '0036'
 
-describe('Lead [TC5776] PAY-070 [TC3341] Auto Top-Up with a recently added card', function () {
+describe('[TC5776] PAY-070 [TC3341] Auto Top-Up with a recently added card', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 400000))
   const page = new AutoTopUpPage()
 

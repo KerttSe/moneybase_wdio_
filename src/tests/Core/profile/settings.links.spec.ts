@@ -5,7 +5,7 @@ import { authenticationPage as settings } from '../../../pages/AuthenticationPag
 import { AUTH } from '../../../data/credentials'
 
 // iOS 2.26. Read-only: opens the links and comes back to Moneybase.
-describe('Lead [TC5464] Settings links', function () {
+describe('[TC5464] Settings links', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 400000))
 
   before(async function () {

@@ -3,7 +3,7 @@ import { authenticationPage } from '../../../pages/AuthenticationPage'
 import { AUTH_POOL } from '../../../data/credentials'
 import { lockoutAuth } from '../../../data/lockoutAuth'
 
-describe('Authentication - Security', function () {
+describe('[TC5642] [TC5643] Authentication - Security', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   const [primaryAccount, secondaryAccount] = AUTH_POOL

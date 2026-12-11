@@ -5,7 +5,7 @@ import { AUTH } from '../../../data/credentials'
 import HomeScreenPage from '../../../pages/HomeScreenPage'
 import CardManagementPage from '../../../pages/CardManagementPage'
 
-describe('Card freeze/unfreeze - Joint account', function () {
+describe('[TC5901] [TC5902] Card freeze/unfreeze - Joint account', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

@@ -4,7 +4,7 @@ import page from '../../../pages/BankTransferSepaIndividualPage'
 import vop from '../../../pages/VopPage'
 import { browser } from '@wdio/globals'
 
-describe('SEPA beneficiary and review', function () {
+describe('[TC5830] [TC5843] [TC6052] SEPA beneficiary and review', function () {
   it('[TC3321/TC3291] Copies beneficiary details and returns from review with the amount preserved', async function () {
     await loginPage.loginFlow(AUTH)
     await page.verifyBeneficiaryCopyAndOpenReview(11)

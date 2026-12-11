@@ -1,7 +1,7 @@
 import { LoginPage } from '../../../pages/LoginPage'
 import BusinessCardNoRightsPage from '../../../pages/BusinessCardNoRightsPage'
 
-describe('Business Cards - No-Rights User Add Card Blocked', function () {
+describe('[TC5930] Business Cards - No-Rights User Add Card Blocked', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

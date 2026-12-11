@@ -5,7 +5,7 @@ import home from '../../../pages/HomeScreenPage'
 import { AUTH } from '../../../data/credentials'
 
 // iOS only: Android opens the transaction details on long-press instead of a context menu (noted 2026-11-19).
-describe('Home Recent Activity context menu (iOS)', function () {
+describe('[TC5697] [TC5698] Home Recent Activity context menu (iOS)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 

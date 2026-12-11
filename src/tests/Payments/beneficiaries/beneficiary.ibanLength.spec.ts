@@ -3,7 +3,7 @@ import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import { AUTH } from '../../../data/credentials'
 import { beneficiaryValidationData } from '../../../data/beneficiaryValidation'
 
-describe('PAY-034 [TC3305] Malta beneficiary IBAN length', function () {
+describe('[TC5814] PAY-034 [TC3305] Malta beneficiary IBAN length', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
   const page = new AddBeneficiaryPage()
   const data = beneficiaryValidationData()

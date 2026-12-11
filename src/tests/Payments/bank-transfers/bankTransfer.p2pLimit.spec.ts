@@ -7,7 +7,7 @@ import sepaPage from '../../../pages/BankTransferSepaIndividualPage'
 // Android caps the amount at €100,000; iOS keeps the typed amount but disables Review above €100,000. MUM's payee by default.
 const PAYEE = process.env.MAKE_PAYMENT_PAYEE || 'Xero Business One'
 
-describe('Lead [TC5866] P2P bank transfer limit', function () {
+describe('[TC5866] P2P bank transfer limit', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 400000))
 
   it('[TC5866] A P2P bank transfer amount is limited to €100,000', async function () {

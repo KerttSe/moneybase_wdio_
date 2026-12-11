@@ -1,6 +1,6 @@
 import OnboardingPage from '../../../pages/OnboardingPage'
 
-describe('KYC-003 [TC3086] Onboarding short first name', function () {
+describe('[TC5337] KYC-003 [TC3086] Onboarding short first name', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const page = new OnboardingPage()
 

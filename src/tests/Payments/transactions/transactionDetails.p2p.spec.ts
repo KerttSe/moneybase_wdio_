@@ -9,7 +9,7 @@ const P2P_PAYEE = process.env.TX_DETAILS_P2P_PAYEE || 'Sengali Manta'
 // LAZ40012 (and POP40015) card top-up fixture.
 const CARD_TOP_UP = process.env.TX_DETAILS_CARD_TOP_UP || 'Deposit by Card *0036'
 
-describe('Transaction Details — outgoing P2P and card top-up [TC5744/TC5745]', function () {
+describe('[TC5744] [TC5745] Transaction Details — outgoing P2P and card top-up [TC5744/TC5745]', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const tx = new TransactionsPage()
 

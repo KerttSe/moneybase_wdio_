@@ -3,7 +3,7 @@ import AutoTopUpPage from '../../../pages/AutoTopUpPage'
 import { AUTH } from '../../../data/credentials'
 import { autoTopUpRangeFixture } from '../../../data/autoTopUpValidation'
 
-describe('PAY-076 [TC3347] Auto Top-Up amount above maximum', function () {
+describe('[TC5775] PAY-076 [TC3347] Auto Top-Up amount above maximum', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
   const page = new AutoTopUpPage()
   let range: ReturnType<typeof autoTopUpRangeFixture>

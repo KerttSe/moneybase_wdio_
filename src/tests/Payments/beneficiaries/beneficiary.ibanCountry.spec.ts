@@ -4,7 +4,7 @@ import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import { AUTH } from '../../../data/credentials'
 import { beneficiaryValidationData } from '../../../data/beneficiaryValidation'
 
-describe('PAY-036 [TC3307] Beneficiary IBAN country mismatch', function () {
+describe('[TC5373] PAY-036 [TC3307] Beneficiary IBAN country mismatch', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
   const page = new AddBeneficiaryPage()
   const data = beneficiaryValidationData()

@@ -7,7 +7,7 @@ import sepaPage from '../../../pages/BankTransferSepaIndividualPage'
 // estimate inline; Android 2.28 shows it in the Payment Breakdown sheet (closed again). MUM's payee by default.
 const PAYEE = process.env.MAKE_PAYMENT_PAYEE || 'Xero Business One'
 
-describe('Lead [TC5881] FX estimate follows the amount', function () {
+describe('[TC5881] FX estimate follows the amount', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 400000))
 
   it('[TC5881] Changing the amount updates the FX estimate', async function () {

@@ -4,7 +4,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import home from '../../../pages/HomeScreenPage'
 
-describe('Lead [TC5791/TC5800] Pay tab and New Transfer', function () {
+describe('[TC5791] [TC5800] [TC5791/TC5800] Pay tab and New Transfer', function () {
   const page = new AddBeneficiaryPage()
 
   before(async function () {

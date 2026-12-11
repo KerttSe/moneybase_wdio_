@@ -4,7 +4,7 @@ import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import EditBeneficiaryDraftPage from '../../../pages/EditBeneficiaryDraftPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('Add Beneficiary - Another person (US) - Invalid BIC/SWIFT [DRAFT]', function () {
+describe('[TC5376] Add Beneficiary - Another person (US) - Invalid BIC/SWIFT [DRAFT]', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const loginPage = new LoginPage()
   const addBeneficiaryPage = new AddBeneficiaryPage()

@@ -1,6 +1,7 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const path = require('node:path')
 const { specPath } = require('./fixtures/specFiles.cjs')
 const vm = require('node:vm')
 const ts = require('typescript')
@@ -274,6 +275,7 @@ test('KYC phone generation excludes every configured account, including secondar
 })
 
 test('every new matrix case is implemented in its own independent spec', () => {
+  const leadCases = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/data/leadMatrixMap.json'), 'utf8')).cases
   const cases = {
     'beneficiary.nameValidation.spec.ts': 'TC3304', 'beneficiary.ibanLength.spec.ts': 'TC3305',
     'beneficiary.ibanChecksum.spec.ts': 'TC3306', 'beneficiary.ibanCountry.spec.ts': 'TC3307',
@@ -283,7 +285,9 @@ test('every new matrix case is implemented in its own independent spec', () => {
   }
   for (const [file, id] of Object.entries(cases)) {
     const source = fs.readFileSync(specPath(file), 'utf8')
-    assert.deepEqual([...new Set(source.match(/TC\d+/g))], [id], file)
+    // The title also starts with the lead matrix numbers for this spec; besides those it holds exactly one TC.
+    const lead = new Set(leadCases.filter((c) => c.specs.includes(file)).map((c) => c.id))
+    assert.deepEqual([...new Set(source.match(/TC\d+/g))].filter((tc) => !lead.has(tc)), [id], file)
     assert.doesNotMatch(source, /\.saveAutoTopUp\(|\.submitSmokeBeneficiary|\.confirmSmokeBeneficiary|\.finishSmokeOnboarding\(/, file)
   }
 })

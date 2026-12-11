@@ -1,6 +1,6 @@
 import OnboardingPage from '../../../pages/OnboardingPage'
 
-describe('KYC-002 [TC3085] Onboarding invalid names', function () {
+describe('[TC5337] KYC-002 [TC3085] Onboarding invalid names', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const page = new OnboardingPage()
 

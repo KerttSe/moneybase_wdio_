@@ -5,7 +5,7 @@ import spend from '../../../pages/SpendAnalyticsPage'
 import { AUTH } from '../../../data/credentials'
 
 // Android 2.28 (Analytics ids). Read-only: only Analytics periods are browsed.
-describe('Lead [TC5730/TC5732] Spend Analytics periods', function () {
+describe('[TC5730] [TC5732] [TC5730/TC5732] Spend Analytics periods', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 400000))
 
   before(async function () {

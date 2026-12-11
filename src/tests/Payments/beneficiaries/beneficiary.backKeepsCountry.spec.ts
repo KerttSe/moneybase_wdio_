@@ -3,7 +3,7 @@ import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import { AUTH } from '../../../data/credentials'
 
 // Form only: goes to the bank details screen and back; nothing is filled or submitted.
-describe('Lead [TC5874] Back from beneficiary bank details', function () {
+describe('[TC5874] Back from beneficiary bank details', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const page = new AddBeneficiaryPage()
 

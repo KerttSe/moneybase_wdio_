@@ -5,7 +5,7 @@ import CardManagementPage from '../../../pages/CardManagementPage'
 import { AUTH } from '../../../data/credentials'
 
 // Read-only: opens the Cards tab only (ROG's virtual card ·· 8616 has no transactions). Never taps card actions.
-describe('Lead [TC5926] Active card with no transactions', function () {
+describe('[TC5926] Active card with no transactions', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   it("[TC5926] An active card with no transactions shows 'No transactions yet'", async function () {

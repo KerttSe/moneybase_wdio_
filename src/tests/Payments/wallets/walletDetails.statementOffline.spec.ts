@@ -4,7 +4,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import home from '../../../pages/HomeScreenPage'
 import { setBrowserStackNetwork } from '../../../helpers/browserstack.helper'
 
-describe('WALLET-029 [TC2938] Statement offline', function () {
+describe('[TC5369] WALLET-029 [TC2938] Statement offline', function () {
   after(async function () {
     await setBrowserStackNetwork('reset').catch(() => {})
   })

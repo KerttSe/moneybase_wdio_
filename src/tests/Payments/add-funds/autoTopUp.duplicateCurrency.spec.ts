@@ -5,7 +5,7 @@ import AutoTopUpPage from '../../../pages/AutoTopUpPage'
 import { AUTH } from '../../../data/credentials'
 
 // Creates a Euro auto top-up rule, checks that a second Euro rule is blocked, and deletes the rule after.
-describe('Auto Top-Up one rule per currency', function () {
+describe('[TC5774] Auto Top-Up one rule per currency', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
   const page = new AutoTopUpPage()

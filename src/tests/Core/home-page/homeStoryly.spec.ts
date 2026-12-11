@@ -4,7 +4,7 @@ import { AUTH } from '../../../data/credentials'
 import HomeScreenPage from '../../../pages/HomeScreenPage'
 import HomeStorylyPage from '../../../pages/HomeStorylyPage'
 
-describe('Home Screen - Storyly widget', function () {
+describe('[TC5603] [TC5720] Home Screen - Storyly widget', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const loginPage = new LoginPage()
 

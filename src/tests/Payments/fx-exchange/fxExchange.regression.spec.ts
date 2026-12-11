@@ -3,7 +3,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import { AUTH } from '../../../data/credentials'
 import FXExchangePage from '../../../pages/FXExchangePage'
 
-describe('FX Exchange', function () {
+describe('[TC5779] FX Exchange', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

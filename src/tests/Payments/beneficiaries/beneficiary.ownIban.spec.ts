@@ -5,7 +5,7 @@ import home from '../../../pages/HomeScreenPage'
 import { AUTH } from '../../../data/credentials'
 import { beneficiaryValidationData } from '../../../data/beneficiaryValidation'
 
-describe('Lead [TC5372] Own Moneybase IBAN as beneficiary', function () {
+describe('[TC5372] Own Moneybase IBAN as beneficiary', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const page = new AddBeneficiaryPage()
   const data = beneficiaryValidationData()

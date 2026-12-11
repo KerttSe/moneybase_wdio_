@@ -11,7 +11,7 @@ const BENEFICIARY = {
   country: 'Spain',
 }
 
-describe('VOP - Beneficiary Creation', function () {
+describe('[TC5819] VOP - Beneficiary Creation', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

@@ -2,7 +2,7 @@ import { AUTH } from '../../../data/credentials'
 import { loginPage } from '../../../pages/LoginPage'
 import home from '../../../pages/HomeScreenPage'
 
-describe('WALLET-008 [TC2917] Individual wallet statements', function () {
+describe('[TC5366] [TC5367] [TC5368] WALLET-008 [TC2917] Individual wallet statements', function () {
   before(async function () {
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()

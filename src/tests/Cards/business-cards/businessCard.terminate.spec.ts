@@ -4,7 +4,7 @@ import { BH_AUTH } from '../../../data/credentials'
 
 const BH_SELF = process.env.BH_SELF_NAME || 'Dmytro Kertys'
 
-describe('Business Cards - Create and Terminate Own Virtual Card', function () {
+describe('[TC5970] [TC5974] Business Cards - Create and Terminate Own Virtual Card', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

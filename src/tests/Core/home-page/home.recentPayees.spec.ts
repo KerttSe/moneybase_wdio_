@@ -3,7 +3,7 @@ import { AUTH } from '../../../data/credentials'
 import HomeScreenPage from '../../../pages/HomeScreenPage'
 import { loginPage } from '../../../pages/LoginPage'
 
-describe('Home - Recent Payees', function () {
+describe('[TC5708] [TC5709] [TC5710] [TC5802] Home - Recent Payees', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   before(async function () {

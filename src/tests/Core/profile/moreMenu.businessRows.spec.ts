@@ -6,7 +6,7 @@ import more from '../../../pages/MoreMenuPage'
 import { AUTH } from '../../../data/credentials'
 
 // Read-only: compares the More menu of the individual and the business account of the same login.
-describe('More menu business-only rows', function () {
+describe('[TC5425] [TC5437] [TC5450] More menu business-only rows', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 

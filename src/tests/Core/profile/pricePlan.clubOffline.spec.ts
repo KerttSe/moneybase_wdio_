@@ -5,7 +5,7 @@ import home from '../../../pages/HomeScreenPage'
 import pricePlan from '../../../pages/PricePlanPage'
 import { setBrowserStackNetwork } from '../../../helpers/browserstack.helper'
 
-describe('PROFILE-037 [TC2991] Moneybase Club offline', function () {
+describe('[TC5420] PROFILE-037 [TC2991] Moneybase Club offline', function () {
   after(async function () {
     await setBrowserStackNetwork('reset').catch(() => {})
   })

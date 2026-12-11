@@ -6,7 +6,7 @@ import BusinessCardPage from '../../../pages/BusinessCardPage'
 import { AUTH } from '../../../data/credentials'
 
 // Walks the business physical card assignment to the address form and leaves without submitting.
-describe('Business card assignee address rules', function () {
+describe('[TC5975] Business card assignee address rules', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
 

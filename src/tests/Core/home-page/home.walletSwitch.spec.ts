@@ -9,7 +9,7 @@ const OTHER_WALLET = process.env.HOME_SWITCH_WALLET || 'USD'
 const currency = () => (browser.isIOS ? home.headerWalletCurrencyIOS() : home.headerWalletCurrencyAndroid())
 const switchTo = (c: string) => (browser.isIOS ? home.switchHeaderWalletIOS(c) : home.switchHeaderWalletAndroid(c))
 
-describe('Home header wallet switch [TC5694]', function () {
+describe('[TC5694] Home header wallet switch', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   before(async function () {

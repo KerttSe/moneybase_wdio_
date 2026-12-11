@@ -4,7 +4,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import AddFundsPage from '../../../pages/AddFunds'
 import { AUTH } from '../../../data/credentials'
 
-describe('Add Funds', function () {
+describe('[TC5706] Add Funds', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

@@ -1,7 +1,7 @@
 import { LoginPage } from '../../../pages/LoginPage'
 import BusinessCardCardLimitsPage from '../../../pages/BusinessCardCardLimitsPage'
 
-describe('Business Cards - Card Limit Reached (TC1745/TC1747)', function () {
+describe('[TC5941] [TC5977] Business Cards - Card Limit Reached (TC1745/TC1747)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

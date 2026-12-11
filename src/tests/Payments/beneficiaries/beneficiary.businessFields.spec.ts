@@ -4,7 +4,7 @@ import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import { AUTH } from '../../../data/credentials'
 
 // Form only: opens the business beneficiary details and checks its fields; nothing is typed or submitted.
-describe('Lead [TC5806] Business beneficiary uses company fields', function () {
+describe('[TC5806] Business beneficiary uses company fields', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const page = new AddBeneficiaryPage()
 

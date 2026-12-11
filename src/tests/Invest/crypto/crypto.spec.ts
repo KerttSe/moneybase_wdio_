@@ -6,7 +6,7 @@ import crypto from '../../../pages/CryptoPage'
 import { AUTH } from '../../../data/credentials'
 
 // One login runs the whole tab in order: each block leaves the app where the next one starts.
-describe('Crypto (Android)', function () {
+describe('[TC5480] [TC5483] [TC5484] [TC5491] [TC5496] [TC5508] [TC5513] [TC5514] [TC5515] [TC5516] [TC5525] [TC5526] [TC5527] [TC5534] [TC5536] [TC5537] [TC5544] [TC5549] [TC5556] [TC5562] [TC5564] Crypto (Android)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 900000))
   const step = stopAfterFailedStep()
 

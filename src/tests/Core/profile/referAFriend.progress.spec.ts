@@ -4,7 +4,7 @@ import more from '../../../pages/MoreMenuPage'
 import { AUTH } from '../../../data/credentials'
 
 // Read-only. LAZ40012 has invited friends (Stella Cisk, Sengali Manta, … with In progress / Expired statuses).
-describe('Lead [TC5433/TC5434] Refer a Friend campaign and friends', function () {
+describe('[TC5433] [TC5434] [TC5433/TC5434] Refer a Friend campaign and friends', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   before(async function () {

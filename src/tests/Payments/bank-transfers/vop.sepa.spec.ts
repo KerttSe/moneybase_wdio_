@@ -4,7 +4,7 @@ import BankTransferSepaIndividualPage from '../../../pages/BankTransferSepaIndiv
 import VopPage from '../../../pages/VopPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('VOP - SEPA', function () {
+describe('[TC5824] [TC5826] VOP - SEPA', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

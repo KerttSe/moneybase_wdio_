@@ -4,7 +4,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import home from '../../../pages/HomeScreenPage'
 import { setBrowserStackNetwork } from '../../../helpers/browserstack.helper'
 
-describe('SUPPORT-007 [TC2862] Support chat offline', function () {
+describe('[TC5479] SUPPORT-007 [TC2862] Support chat offline', function () {
   after(async function () {
     await setBrowserStackNetwork('reset').catch(() => {})
   })

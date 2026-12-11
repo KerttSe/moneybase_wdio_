@@ -2,7 +2,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import AutoTopUpPage from '../../../pages/AutoTopUpPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('PAY-073 [TC3344] Auto Top-Up currency reset', function () {
+describe('[TC5775] PAY-073 [TC3344] Auto Top-Up currency reset', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const page = new AutoTopUpPage()
   const secondCurrency = process.env.AUTO_TOP_UP_TEST_SECOND_CURRENCY?.trim()

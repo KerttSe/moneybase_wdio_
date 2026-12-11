@@ -4,7 +4,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import { AUTH } from '../../../data/credentials'
 import HomeScreenPage from '../../../pages/HomeScreenPage'
 
-describe('Home Screen - Individual', function () {
+describe('[TC5691] [TC5692] [TC5701] [TC5702] [TC5703] Home Screen - Individual', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

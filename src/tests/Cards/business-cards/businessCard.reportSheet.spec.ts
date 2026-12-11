@@ -9,7 +9,7 @@ import { BH_AUTH } from '../../../data/credentials'
 // a card that was active before the spec is unfrozen again at the end.
 const REPORT_ACCOUNT = process.env.BH_REPORT_ACCOUNT_CODE || 'SED00004'
 
-describe('Business card report sheet (Android)', function () {
+describe('[TC5397] [TC5398] Business card report sheet (Android)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
   const step = stopAfterFailedStep()
   let frozeHere = false

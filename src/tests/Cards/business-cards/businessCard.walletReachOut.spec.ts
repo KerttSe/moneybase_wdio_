@@ -5,7 +5,7 @@ import { BH_AUTH } from '../../../data/credentials'
 const WALLET_NAME = `AutoWallet_${Date.now().toString().slice(-6)}`
 const BH_SELF = process.env.BH_SELF_NAME || 'Dmytro Kertys'
 
-describe('Business Cards - Create New Wallet (TC1717/TC1718/TC1719)', function () {
+describe('[TC5978] Business Cards - Create New Wallet (TC1717/TC1718/TC1719)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()
