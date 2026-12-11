@@ -179,6 +179,28 @@ class OfflinePage extends BasePage {
     if (offlineAfter.join() !== before.join()) throw new Error('TC5910: a security switch changed while offline')
     if (online.join() !== before.join()) throw new Error('TC5910: a security switch flipped offline was changed on the card')
   }
+
+  /**
+   * Lead TC5899 (Android 2.28): tapping the card asks "Enter your passcode to view card details"; leaving that prompt
+   * with Back keeps the card masked (·· last four, no full number). No passcode, PIN or OTP is typed.
+   */
+  async verifyCardDetailsStayHiddenWhenPasscodeCancelledAndroid() {
+    await this.openCardsTabAndroid()
+    const masked = $('//*[contains(@resource-id,"cards_pager_cards")]//*[starts-with(@text,"·· ")]')
+    await masked.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: the card shows no masked "·· last four" number' })
+    const last4 = String(await masked.getText())
+    const pager = await $('//*[contains(@resource-id,"cards_pager_cards")]').getElement()
+    const r = await browser.getElementRect(pager.elementId)
+    await browser.action('pointer', { parameters: { pointerType: 'touch' } }).move({ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 3) }).down().pause(80).up().perform()
+    const prompt = $('//*[@text="Enter your passcode to view card details"]')
+    await prompt.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5899: tapping the card did not ask for the passcode' })
+    await browser.back()
+    await prompt.waitForDisplayed({ timeout: 10000, reverse: true, timeoutMsg: 'TC5899: Back did not close the passcode prompt' })
+    await masked.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5899: the card is not shown masked after cancelling the passcode' })
+    const full = $('//*[contains(@resource-id,"cards_pager_cards")]//*[string-length(translate(@text," ","")) >= 16 and translate(translate(@text," ",""),"0123456789","") = ""]')
+    if (await full.isExisting().catch(() => false)) throw new Error('TC5899: the full card number is shown after cancelling the passcode')
+    console.log(`[TC5899] card stays masked (${last4}) after cancelling the passcode`)
+  }
 }
 
 export default new OfflinePage()
