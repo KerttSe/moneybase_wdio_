@@ -181,6 +181,7 @@ jobs:
                 'beneficiary.businessFields.spec.ts',
                 'beneficiary.ibanFields.spec.ts',
                 'beneficiary.typeRoutes.spec.ts',
+                'beneficiary.currencyPickerSingleTap.spec.ts',
               ],
             },
             payments: {

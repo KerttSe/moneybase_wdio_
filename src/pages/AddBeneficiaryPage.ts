@@ -2767,6 +2767,38 @@ export default class AddBeneficiaryPage extends BasePage {
     await backToTypes('In my name')
   }
 
+  /**
+   * TC3339 (Android 2.28): on the beneficiary country/currency step, one tap on a currency row closes the currency
+   * picker and applies the currency — there is no Done/Confirm button in the picker. Nothing is saved.
+   */
+  async verifyCurrencyPickerSingleTapAndroid() {
+    await this.startAddBeneficiaryAndroid()
+    const person = this.byAndroidResId('beneficiaryTypeSelection_card_anotherPerson')
+    await person.waitForExist({ timeout: 15000, timeoutMsg: 'TC3339: the beneficiary type selection did not open' })
+    await this.tap(person)
+    await this.currencyPickerAndroid.waitForExist({ timeout: 15000, timeoutMsg: 'TC3339: the country/currency step has no currency picker' })
+    await this.tap(this.currencyPickerAndroid)
+    await this.usdOptionAndroid.waitForExist({ timeout: 10000, timeoutMsg: 'TC3339: the currency picker did not list US Dollar' })
+    const confirm = $('//*[@text="Done" or @text="Confirm" or @text="Apply" or @text="Select" or @text="OK" or @content-desc="Done" or @content-desc="Confirm"]')
+    if (await confirm.isExisting().catch(() => false)) throw new Error('TC3339: the currency picker has a separate confirm button')
+    const others = $('//*[@text="Euro" or @content-desc="Euro" or @text="British Pound" or @text="Pound Sterling"]')
+    await this.tap(this.usdOptionAndroid)
+    await browser.waitUntil(async () => !(await others.isDisplayed().catch(() => false)) || !(await this.usdOptionAndroid.isDisplayed().catch(() => false)) || (await this.countryContinueBtnAndroid.isDisplayed().catch(() => false)), {
+      timeout: 5000, timeoutMsg: 'TC3339: one tap on US Dollar did not close the currency picker',
+    })
+    await browser.pause(800)
+    if (await confirm.isExisting().catch(() => false)) throw new Error('TC3339: a confirm button appeared after tapping a currency')
+    await this.countryContinueBtnAndroid.waitForDisplayed({ timeout: 5000, timeoutMsg: 'TC3339: the country/currency step did not come back after picking a currency' })
+    const shown = await this.currencyPickerAndroid.$('.//*[@text="US Dollar" or contains(@text,"USD")]').isExisting().catch(() => false)
+      || String(await this.currencyPickerAndroid.getText().catch(() => '')).match(/US Dollar|USD/) !== null
+      || (await $('//*[contains(@resource-id,"addBeneficiaryCountrySelection")]//*[@text="US Dollar" or contains(@text,"USD")]').isExisting().catch(() => false))
+    if (!shown) throw new Error('TC3339: the picked currency (US Dollar) is not shown on the country/currency step')
+    for (let i = 0; i < 3 && !(await person.isDisplayed().catch(() => false)); i += 1) {
+      await browser.back()
+      await browser.pause(1200)
+    }
+  }
+
   /** Lead TC5806 (iOS): "A Business" → Company Name, IBAN and BIC; no first/last name. Form only. */
   async verifyBusinessBeneficiaryFieldsIOS() {
     await this.startAddBeneficiaryIOS()
