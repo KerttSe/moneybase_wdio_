@@ -81,6 +81,8 @@ describe('Cross-Border Payment - SWIFT', function () {
   it('CB-1.10 (TC505) Complete SWIFT payment and verify success', async function () {
     // The iOS slide-to-pay gesture is not mapped yet, and it sends a real payment; Android only for now.
     if (browser.isIOS) return this.skip()
+    // Local checks of CB-1.1-1.9 set MB_SKIP_REAL_PAYMENT=true so no money is sent; CI leaves it unset and pays.
+    if (process.env.MB_SKIP_REAL_PAYMENT === 'true') return this.skip()
     await CrossBorderPaymentPage.completeSwiftPaymentAndroid()
   })
 })

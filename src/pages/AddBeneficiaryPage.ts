@@ -680,7 +680,9 @@ export default class AddBeneficiaryPage extends BasePage {
   }
 
   private get otpLockedErrorAndroid() {
-    return $('//*[@resource-id="com.moneybase.qa:id/errorText" and contains(@text,"temporarily locked")]')
+    // 2.28 shows the lock under the OTP boxes as Compose text without the errorText id:
+    // "Too many attempts. Your account has been temporarily locked."
+    return $('(//*[@resource-id="com.moneybase.qa:id/errorText" and contains(@text,"temporarily locked")] | //*[contains(@text,"Too many attempts") and contains(@text,"temporarily locked")])[1]')
   }
 
   private get otpRateLimitedErrorAndroid() {
@@ -2220,6 +2222,11 @@ export default class AddBeneficiaryPage extends BasePage {
         if (otpStillShown) {
           const now = Date.now()
           if (otpReentryCount < 2 && now - lastOtpReentryAt > 8000) {
+            // The lock message can render a moment after the code is rejected; never re-enter into a locked account.
+            await browser.pause(1500)
+            if (await this.otpLockedErrorAndroid.isDisplayed().catch(() => false)) {
+              throw new Error('OTP step blocked (Android): Too many attempts. Account is temporarily locked')
+            }
             otpReentryCount++
             lastOtpReentryAt = now
             console.warn(`[OTP] Input still visible in poll loop — re-entering digits (attempt ${otpReentryCount}/2)`)

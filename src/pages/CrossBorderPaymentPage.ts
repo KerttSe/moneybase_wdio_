@@ -78,7 +78,9 @@ class CrossBorderPaymentPage extends BasePage {
   public async verifyPayFromWalletCurrency(currency: string) {
     await this.walletSelectorAndroid.waitForExist({ timeout: 10000 })
     const src = await browser.getPageSource()
-    if (!src.includes(`text="${currency}"`) && !src.includes(`content-desc="${currency}"`) && !src.includes(`>${currency}<`)) {
+    // 2.28 labels the wallet button "Pay from EUR" in one text.
+    if (!src.includes(`text="${currency}"`) && !src.includes(`content-desc="${currency}"`) && !src.includes(`>${currency}<`)
+      && !src.includes(`text="Pay from ${currency}"`)) {
       throw new Error(`Wallet selector does not show currency "${currency}"`)
     }
   }
