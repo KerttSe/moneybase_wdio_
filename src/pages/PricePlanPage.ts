@@ -394,6 +394,18 @@ class PricePlanPage extends BasePage {
     if (count === 0) throw new Error('verifyBenefitsDisplayed: no benefit rows found')
     return count
   }
+  /**
+   * TC2991, offline case (Android 2.28): opening Moneybase Club from More with the network off shows an alert that
+   * the connection is missing. The caller switches the network; the alert is closed with OK.
+   */
+  public async verifyClubOfflineAlertAndroid() {
+    await this.moreScreenAndroid.waitForDisplayed({ timeout: 10000 })
+    await this.moneybaseClubMenuItemAndroid.click()
+    const alert = $('//*[contains(@text,"check your Wi-Fi") or contains(@text,"Something went wrong") or contains(@text,"connection was lost")]')
+    await alert.waitForExist({ timeout: 15000, timeoutMsg: 'TC2991: opening Moneybase Club offline showed no connection alert' })
+    console.log(`[PricePlan] Club offline alert: ${await alert.getText().catch(() => '')}`)
+    await $('//*[@text="OK" or @resource-id="android:id/button1"]').click().catch(() => {})
+  }
 }
 
 export default new PricePlanPage()
