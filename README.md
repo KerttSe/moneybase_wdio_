@@ -200,7 +200,7 @@ The repo currently contains these runnable flows:
 - `TC5797_TC5857_+2.bankTransfer.p2p.individual.spec.ts` - individual P2P transfer
 - `TC5835_TC5836_+2.bankTransfer.sepa.individual.spec.ts` - individual SEPA transfer
 - `TC5781.fxExchange.spec.ts` - EUR to USD exchange
-- `priceAlerts.spec.ts` - create and delete price alerts
+- `INV08.priceAlerts.spec.ts` - create and delete price alerts
 - `TC5407_TC5410_TC5938.physicalcardcreation.spec.ts` - physical card creation
 
 Work in progress:

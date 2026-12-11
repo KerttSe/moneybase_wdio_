@@ -371,28 +371,28 @@ const smokeSpecs = [
   specPath('TC5835_TC5836_+2.bankTransfer.sepa.individual'),
   specPath('TC5849.bankTransfer.swift.individual'),
   specPath('TC5901_TC5902.cardFreezeUnfreeze.joint'),
-  specPath('cashFunds'),
+  specPath('INV01.cashFunds'),
   specPath('TC5781.fxExchange'),
   specPath('TC5457_TC5783.homeAccountSwitch'),
   specPath('TC5691_TC5692_+3.homeScreen'),
   specPath('TC5723_TC5724_TC5727.homeSearch'),
   specPath('TC5722.homeSearch.business'),
   specPath('TC5309_TC5310_+7.onboarding'),
-  specPath('orders'),
+  specPath('INV04.orders'),
   specPath('TC5407_TC5410_TC5938.physicalcardcreation'),
-  specPath('portfolio'),
-  specPath('priceAlerts'),
-  specPath('watchlist'),
+  specPath('INV07.portfolio'),
+  specPath('INV08.priceAlerts'),
+  specPath('INV09.watchlist'),
 ]
 
 // One owner per smoke spec. TC5309_TC5310_+7.onboarding.spec.ts creates its own applicant and only shares KER's CI queue.
 const smokeSpecsByAccount: Record<string, string[]> = {
-  primary: ['TC5901_TC5902.cardFreezeUnfreeze.joint', 'portfolio', 'TC5771_TC5773.autoTopUp', 'TC5835_TC5836_+2.bankTransfer.sepa.individual'],
+  primary: ['TC5901_TC5902.cardFreezeUnfreeze.joint', 'INV07.portfolio', 'TC5771_TC5773.autoTopUp', 'TC5835_TC5836_+2.bankTransfer.sepa.individual'],
   secondary: ['TC5706.addfunds', 'TC5796_TC5803_+2.addbeneficiary.individual', 'TC5457_TC5783.homeAccountSwitch', 'TC5309_TC5310_+7.onboarding'],
   rog: ['TC5407_TC5410_TC5938.physicalcardcreation', 'TC5691_TC5692_+3.homeScreen', 'TC5641.launch'],
   laz: ['TC5723_TC5724_TC5727.homeSearch', 'TC5722.homeSearch.business', 'TC5797_TC5857_+2.bankTransfer.p2p.individual'],
-  mum: ['TC5849.bankTransfer.swift.individual', 'orders', 'TC5781.fxExchange'],
-  pop: ['cashFunds', 'priceAlerts', 'watchlist'],
+  mum: ['TC5849.bankTransfer.swift.individual', 'INV04.orders', 'TC5781.fxExchange'],
+  pop: ['INV01.cashFunds', 'INV08.priceAlerts', 'INV09.watchlist'],
 }
 const smokeAccountSpecs = (slot: string) => smokeSpecsByAccount[slot].map(name => specPath(name))
 // BrowserStack has 2 parallel sessions. Each lane owns 3 accounts and rotates them, so an account

@@ -61,7 +61,7 @@ test('specs run in the lane of their account owner', () => {
     'TC5378.beneficiary.nameValidation.spec.ts': true,
     'TC5775.autoTopUp.amountBelowRange.spec.ts': true,
     'TC5337.onboarding.shortName.spec.ts': true,
-    'orders.regression.spec.ts': true,
+    'INV03.orders.regression.spec.ts': true,
     'TC5814.beneficiary.ibanChecksum.spec.ts': false,
     'TC5474.support.close.spec.ts': false,
     'TC5312.authentication.passcodeLockout.spec.ts': false,

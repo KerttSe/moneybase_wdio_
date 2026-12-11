@@ -6,7 +6,7 @@ import { AUTH } from '../../../data/credentials'
 
 // Cancels an ACTIVE BMW buy order from Invest > Orders (MUM40001). Also clears an order that a failed
 // orders.regression run left ACTIVE. Skips when no ACTIVE order is listed, so it is not a pass by itself.
-describe('Orders: cancel an active order', function () {
+describe('[INV02] Orders: cancel an active order', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

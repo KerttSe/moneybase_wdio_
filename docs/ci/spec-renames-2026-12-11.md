@@ -1,6 +1,6 @@
 # Spec file renames (2026-12-11)
 
-Spec files now start with the lead's Test Automation Matrix numbers, e.g. `TC5636.authentication.otpCountdown.spec.ts`. A spec with more than three lead cases shows the first two and `+N`.
+Spec files now start with the lead's Test Automation Matrix numbers, e.g. `TC5636.authentication.otpCountdown.spec.ts`. A spec with more than three lead cases shows the first two and `+N`. Invest specs have no rows in the lead matrix and are numbered INV01–INV09.
 
 The CI repository's copy of `wdio-regression.yml` (and `smoke.yml`) must use the new names; replace each old name below with the new one. `src/data/regressionAccounts.json` comes with the code checkout.
 
@@ -196,3 +196,12 @@ The CI repository's copy of `wdio-regression.yml` (and `smoke.yml`) must use the
 | `onboarding.nameRequired.spec.ts` | `TC5337.onboarding.nameRequired.spec.ts` |
 | `onboarding.otpRetry.spec.ts` | `TC5311.onboarding.otpRetry.spec.ts` |
 | `support.faqOffline.spec.ts` | `TC5673.support.faqOffline.spec.ts` |
+| `cashFunds.spec.ts` | `INV01.cashFunds.spec.ts` |
+| `orders.cancelActive.spec.ts` | `INV02.orders.cancelActive.spec.ts` |
+| `orders.regression.spec.ts` | `INV03.orders.regression.spec.ts` |
+| `orders.spec.ts` | `INV04.orders.spec.ts` |
+| `invest.accountContext.spec.ts` | `INV05.invest.accountContext.spec.ts` |
+| `invest.stateAcrossTabs.spec.ts` | `INV06.invest.stateAcrossTabs.spec.ts` |
+| `portfolio.spec.ts` | `INV07.portfolio.spec.ts` |
+| `priceAlerts.spec.ts` | `INV08.priceAlerts.spec.ts` |
+| `watchlist.spec.ts` | `INV09.watchlist.spec.ts` |

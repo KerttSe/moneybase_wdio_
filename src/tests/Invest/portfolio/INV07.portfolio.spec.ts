@@ -5,7 +5,7 @@ import homeScreenPage from '../../../pages/HomeScreenPage'
 import PortfolioPage from '../../../pages/PortfolioPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('Portfolio (iOS/Android)', function () {
+describe('[INV07] Portfolio (iOS/Android)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

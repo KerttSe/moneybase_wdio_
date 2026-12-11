@@ -53,9 +53,9 @@ jobs:
             "primary:src/tests/Cards/card-management/TC5901_TC5902.cardFreezeUnfreeze.joint.spec.ts"
             "rog:src/tests/Cards/card-management/TC5407_TC5410_TC5938.physicalcardcreation.spec.ts"
             "mum:src/tests/Payments/bank-transfers/TC5849.bankTransfer.swift.individual.spec.ts"
-            "primary:src/tests/Invest/portfolio/portfolio.spec.ts"
+            "primary:src/tests/Invest/portfolio/INV07.portfolio.spec.ts"
             "rog:src/tests/Core/home-page/TC5691_TC5692_+3.homeScreen.spec.ts"
-            "mum:src/tests/Invest/orders/orders.spec.ts"
+            "mum:src/tests/Invest/orders/INV04.orders.spec.ts"
             "primary:src/tests/Payments/add-funds/TC5771_TC5773.autoTopUp.spec.ts"
             "rog:src/tests/Core/auth/TC5641.launch.spec.ts"
             "mum:src/tests/Payments/fx-exchange/TC5781.fxExchange.spec.ts"
@@ -64,13 +64,13 @@ jobs:
           LANE_2=(
             "secondary:src/tests/Payments/add-funds/TC5706.addfunds.spec.ts"
             "laz:src/tests/Core/home-page/TC5723_TC5724_TC5727.homeSearch.spec.ts"
-            "pop:src/tests/Invest/discover-section/cashFunds.spec.ts"
+            "pop:src/tests/Invest/discover-section/INV01.cashFunds.spec.ts"
             "secondary:src/tests/Payments/beneficiaries/TC5796_TC5803_+2.addbeneficiary.individual.spec.ts"
             "laz:src/tests/Core/home-page/TC5722.homeSearch.business.spec.ts"
-            "pop:src/tests/Invest/watchlist/priceAlerts.spec.ts"
+            "pop:src/tests/Invest/watchlist/INV08.priceAlerts.spec.ts"
             "secondary:src/tests/Core/home-page/TC5457_TC5783.homeAccountSwitch.spec.ts"
             "laz:src/tests/Payments/bank-transfers/TC5797_TC5857_+2.bankTransfer.p2p.individual.spec.ts"
-            "pop:src/tests/Invest/watchlist/watchlist.spec.ts"
+            "pop:src/tests/Invest/watchlist/INV09.watchlist.spec.ts"
             "secondary:src/tests/Core/onboarding/TC5309_TC5310_+7.onboarding.spec.ts"
           )
 

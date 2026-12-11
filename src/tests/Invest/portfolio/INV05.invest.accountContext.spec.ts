@@ -5,7 +5,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import home from '../../../pages/HomeScreenPage'
 import PortfolioPage from '../../../pages/PortfolioPage'
 
-describe('WEB-018 [TC2904] Invest account context', function () {
+describe('[INV05] WEB-018 [TC2904] Invest account context', function () {
   it('[TC2904] Invest shows the business name for a business account and the personal context otherwise', async function () {
     // Android 2.28 and iOS 2.26; MUM has an individual (MUM40001) and a business (XER00247) account.
     const individual = AUTH.individualAccountCode || 'MUM40001'
