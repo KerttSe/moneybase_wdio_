@@ -245,6 +245,7 @@ jobs:
               specs: [
                 'portfolio.spec.ts',
                 'invest.offlineOverlay.spec.ts',
+                'invest.accountContext.spec.ts',
                 'orders.spec.ts',
                 'orders.regression.spec.ts',
                 'orders.cancelActive.spec.ts',

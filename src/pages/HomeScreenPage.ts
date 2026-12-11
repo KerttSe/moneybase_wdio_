@@ -2764,6 +2764,7 @@ class HomeScreenPage extends BasePage {
    */
   public async verifySpendAnalyticsHiddenWithoutHistoryAndroid() {
     await this.waitForHomeLoaded()
+    if (browser.isIOS) return this.verifySpendAnalyticsHiddenWithoutHistoryIOS()
     const noActivity = $('//*[@text="No recent activity"]')
     await noActivity.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: TC3069 needs an account without transactions ("No recent activity")' })
     const analytics = $('//*[contains(@resource-id,"home_button_spendAnalytics") or contains(@resource-id,"spendAnalytics") or @text="Spend Analytics" or @content-desc="Spend Analytics"]')
@@ -2772,6 +2773,20 @@ class HomeScreenPage extends BasePage {
     await this.verifyTotalWealthSectionVisible()
     await this.ensureVisibleByScrolling([$('//*[@text="Recent Payees"]')], 'Recent Payees section', 6).catch(() => {})
     if (await analytics.isExisting().catch(() => false)) throw new Error('TC3069: Home shows a Spend Analytics section for an account without transactions')
+  }
+
+  /** TC3069 on iOS 2.26: no home_section_spendAnalytics and no "Spend Analytics" label, down to the end of Home. */
+  private async verifySpendAnalyticsHiddenWithoutHistoryIOS() {
+    const noActivity = $('-ios predicate string:label ==[c] "No recent activity" OR label CONTAINS[c] "no recent activity" OR label CONTAINS[c] "no transactions"')
+    if (!(await noActivity.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false))) {
+      const labels = [...String(await browser.getPageSource()).matchAll(/label="([^"]{2,60})"/g)].map((m) => m[1]).slice(0, 40).join(' | ')
+      throw new Error(`TEST_PRECONDITION: TC3069 needs an account without transactions (iOS); Home shows: ${labels}`)
+    }
+    const analytics = $('-ios predicate string:name == "home_section_spendAnalytics" OR label CONTAINS[c] "Spend Analytics" OR name CONTAINS[c] "spendAnalytics"')
+    if (await analytics.isExisting().catch(() => false)) throw new Error('TC3069: Home shows Spend Analytics for an account without transactions (iOS)')
+    await this.verifyTotalWealthSectionVisible()
+    await this.ensureVisibleByScrolling([$('-ios predicate string:label ==[c] "Recent Payees"')], 'Recent Payees section', 6).catch(() => {})
+    if (await analytics.isExisting().catch(() => false)) throw new Error('TC3069: Home shows a Spend Analytics section for an account without transactions (iOS)')
   }
 
   public async verifyTotalWealthZeroShares() {

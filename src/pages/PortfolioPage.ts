@@ -536,4 +536,20 @@ export default class PortfolioPage extends BasePage {
       throw new Error(`TC2895: the Invest offline overlay offers a retry action ("${await retry.getText().catch(() => '')}")`)
     }
   }
+  /**
+   * TC2904 (Android 2.28): the Invest web app shows the account it was opened for — "Individual • <code>" for a
+   * personal account, "Business • <code>" with the business name for a business account.
+   */
+  async verifyInvestAccountContextAndroid(type: 'Individual' | 'Business', code: string) {
+    const header = $(`//*[contains(@text,"${type} • ${code}") or contains(@text,"${type} •  ${code}") or contains(@content-desc,"${type} • ${code}")]`)
+    await header.waitForExist({ timeout: 30000, timeoutMsg: `TC2904: Invest does not show "${type} • ${code}"` })
+    const other = type === 'Business' ? 'Individual' : 'Business'
+    const texts = [...String(await browser.getPageSource()).matchAll(/ (?:text|content-desc)="([^"]{2,80})"/g)].map((m) => m[1])
+    const i = texts.findIndex((t) => t.includes(`${type} •`))
+    const name = i > 0 ? texts[i - 1] : ''
+    console.log(`[Invest] ${type} context: "${name}" / "${texts[i] || ''}"`)
+    if (texts.some((t) => t.includes(`${other} •`))) throw new Error(`TC2904: Invest opened for a ${type} account also shows "${other} •"`)
+    if (!name.trim()) throw new Error(`TC2904: Invest shows no account holder/business name above "${type} • ${code}"`)
+    return name
+  }
 }
