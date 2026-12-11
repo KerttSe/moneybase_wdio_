@@ -2799,6 +2799,57 @@ export default class AddBeneficiaryPage extends BasePage {
     }
   }
 
+  /** TC3303 on iOS 2.26: same routes as Android, with the iOS addBeneficiary_* ids and the navigation-bar Back. */
+  async verifyBeneficiaryTypeRoutesIOS() {
+    await this.startAddBeneficiaryIOS()
+    const person = $('~beneficiaryTypeSelection_button_anotherPerson')
+    const business = $('-ios predicate string:name == "beneficiaryTypeSelection_button_business" OR (type == "XCUIElementTypeStaticText" AND label == "A Business")')
+    const mine = $('-ios predicate string:name == "beneficiaryTypeSelection_button_inMyName" OR (type == "XCUIElementTypeStaticText" AND label BEGINSWITH[c] "In my name")')
+    const field = (id: string) => $(`~addBeneficiary_textInput_${id}`)
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "BackButton" OR name == "Back" OR label == "Back" OR name ENDSWITH "_button_back")')
+    const backToTypes = async (label: string) => {
+      for (let i = 0; i < 4 && !(await person.isDisplayed().catch(() => false)); i += 1) {
+        const navBack = (await back.isExisting().catch(() => false)) ? back : $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]')
+        await navBack.click().catch(() => {})
+        await browser.pause(1500)
+      }
+      await person.waitForDisplayed({ timeout: 10000, timeoutMsg: `TC3303: Back from the ${label} flow did not return to the beneficiary types (iOS)` })
+    }
+    const openDetails = async (type: ReturnType<typeof $>, label: string) => {
+      await person.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC3303: the beneficiary type selection did not open (iOS)' })
+      await type.waitForExist({ timeout: 10000, timeoutMsg: `TC3303: no "${label}" beneficiary type (iOS)` })
+      await this.tap(type)
+      await this.countryContinueBtnIOS.waitForExist({ timeout: 15000, timeoutMsg: `TC3303: "${label}" did not open the country step (iOS)` })
+      await this.tap(this.countryContinueBtnIOS)
+      await field('iban').waitForExist({ timeout: 15000, timeoutMsg: `TC3303: "${label}" did not reach the details form (iOS)` })
+    }
+    await openDetails(person, 'Another Person')
+    if (!(await field('name').isExisting().catch(() => false))) throw new Error('TC3303: "Another Person" details have no first name (iOS)')
+    if (await field('companyName').isExisting().catch(() => false)) throw new Error('TC3303: "Another Person" details ask for a Company Name (iOS)')
+    await backToTypes('Another Person')
+    await openDetails(business, 'A Business')
+    await field('companyName').waitForExist({ timeout: 5000, timeoutMsg: 'TC3303: "A Business" details have no Company Name (iOS)' })
+    if (await field('name').isExisting().catch(() => false)) throw new Error('TC3303: "A Business" details ask for a first name (iOS)')
+    await backToTypes('A Business')
+    await mine.waitForExist({ timeout: 10000, timeoutMsg: 'TC3303: no "In my name" beneficiary type (iOS)' })
+    await this.tap(mine)
+    await browser.waitUntil(async () => !(await person.isDisplayed().catch(() => false)), { timeout: 15000, timeoutMsg: 'TC3303: "In my name" did not open a flow (iOS)' })
+    if (await this.countryContinueBtnIOS.isExisting().catch(() => false)) {
+      await this.tap(this.countryContinueBtnIOS)
+      await field('iban').waitForExist({ timeout: 15000 }).catch(() => {})
+    }
+    const labels = [...String(await browser.getPageSource()).matchAll(/name="([A-Za-z]+_[A-Za-z_]+)"/g)].map((x) => x[1])
+    console.log(`[TC3303] In my name (iOS): ${[...new Set(labels)].slice(0, 20).join(', ')}`)
+    // iOS 2.26 reuses the person form for "In my name" but fills the holder's own name in; "Another Person" starts empty.
+    if (await field('companyName').isExisting().catch(() => false)) throw new Error('TC3303: "In my name" asks for a Company Name like "A Business" (iOS)')
+    if (await field('name').isExisting().catch(() => false)) {
+      const own = `${await field('name').getAttribute('value').catch(() => '')} ${await field('surname').getAttribute('value').catch(() => '')}`.trim()
+      console.log(`[TC3303] In my name (iOS) name fields: "${own}"`)
+      if (!own || /^(first name|name|last name|surname)(\s+(last name|surname))?$/i.test(own)) throw new Error('TC3303: "In my name" shows an empty person form like "Another Person" instead of the holder\'s own name (iOS)')
+    }
+    await backToTypes('In my name')
+  }
+
   /** Lead TC5806 (iOS): "A Business" → Company Name, IBAN and BIC; no first/last name. Form only. */
   async verifyBusinessBeneficiaryFieldsIOS() {
     await this.startAddBeneficiaryIOS()

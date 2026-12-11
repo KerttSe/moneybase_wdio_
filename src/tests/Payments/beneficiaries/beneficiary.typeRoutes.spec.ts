@@ -8,9 +8,9 @@ describe('PAY-032 [TC3303] Beneficiary type routes', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   it('[TC3303] Another Person, A Business and In my name each open their own add-beneficiary flow', async function () {
-    // Android 2.28 beneficiaryTypeSelection_* ids; iOS is not mapped yet.
-    if (!browser.isAndroid) return this.skip()
     await loginPage.loginFlow(AUTH)
-    await new AddBeneficiaryPage().verifyBeneficiaryTypeRoutesAndroid()
+    const page = new AddBeneficiaryPage()
+    if (browser.isIOS) await page.verifyBeneficiaryTypeRoutesIOS()
+    else await page.verifyBeneficiaryTypeRoutesAndroid()
   })
 })
