@@ -11,13 +11,13 @@ describe('WEB-009 [TC2895] Invest offline overlay', function () {
   })
 
   it('[TC2895] Going offline on Invest shows the offline overlay without a retry button', async function () {
-    // Android 2.28 overlay texts; iOS is not mapped yet.
-    if (!browser.isAndroid) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
     const invest = new PortfolioPage()
-    await invest.openInvestOverviewAndroid()
+    if (browser.isIOS) await invest.openInvestTabIOS()
+    else await invest.openInvestOverviewAndroid()
     await setBrowserStackNetwork('no-network')
-    await invest.verifyInvestOfflineOverlayAndroid()
+    if (browser.isIOS) await invest.verifyInvestOfflineOverlayIOS()
+    else await invest.verifyInvestOfflineOverlayAndroid()
   })
 })

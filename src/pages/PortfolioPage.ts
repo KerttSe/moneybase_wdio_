@@ -511,6 +511,20 @@ export default class PortfolioPage extends BasePage {
       .waitForExist({ timeout: 45000, timeoutMsg: 'Invest overview did not load' })
   }
 
+  /** iOS 2.26: the Invest tab button; the overlay is checked by verifyInvestOfflineOverlayIOS. */
+  async openInvestTabIOS() {
+    await $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Invest"').click()
+    await $('-ios predicate string:label == "Portfolio Value" OR label == "Discover"').waitForExist({ timeout: 45000, timeoutMsg: 'Invest did not load (iOS)' })
+  }
+
+  /** TC2895 (iOS 2.26): offline, Invest shows ic_offline_logo, "You're offline" and the connection message, no retry. */
+  async verifyInvestOfflineOverlayIOS() {
+    await $('-ios predicate string:label == "You\'re offline" OR label == "You’re offline"').waitForExist({ timeout: 20000, timeoutMsg: 'TC2895: Invest shows no offline overlay (iOS)' })
+    await $('-ios predicate string:label CONTAINS "requires you to be connected"').waitForExist({ timeout: 5000, timeoutMsg: 'TC2895: the Invest offline overlay has no connection message (iOS)' })
+    const retry = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label CONTAINS[c] "retry" OR label CONTAINS[c] "try again" OR label CONTAINS[c] "reload")')
+    if (await retry.isExisting().catch(() => false)) throw new Error(`TC2895: the Invest offline overlay offers a retry action (iOS: "${await retry.getAttribute('label').catch(() => '')}")`)
+  }
+
   async verifyInvestOfflineOverlayAndroid() {
     const title = $('//*[contains(@text,"offline") and not(contains(@text,"currently"))]')
     const message = $('//*[contains(@text,"requires you to be connected")]')
