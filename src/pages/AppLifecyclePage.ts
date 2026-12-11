@@ -2,7 +2,7 @@ import { $, browser } from '@wdio/globals'
 import { loginPage } from './LoginPage'
 import HomeScreenPage from './HomeScreenPage'
 import { navTab } from '../helpers/navTab'
-import { pngMeanRgb } from '../helpers/pngStats'
+import { pngMeanRgb, pngRegionStats } from '../helpers/pngStats'
 
 class AppLifecyclePage {
   async verifyWelcomeCarousel() {
@@ -260,6 +260,27 @@ class AppLifecyclePage {
     } finally {
       await browser.updateSettings({ waitForIdleTimeout: 10000 }).catch(() => {})
     }
+  }
+  /**
+   * Lead TC5596 (Android 2.28): signed out, the recent-apps preview shows the Welcome screen itself, not a privacy
+   * cover: the upper middle of the preview card has Welcome's blue and its white headline text. No login.
+   */
+  async verifyNoPrivacyCoverWhenLoggedOutAndroid() {
+    await browser.switchContext('NATIVE_APP')
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]').waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear' })
+    const region: [number, number, number, number] = [0.2, 0.2, 0.8, 0.45]
+    const live = pngRegionStats(Buffer.from(await browser.takeScreenshot(), 'base64'), 4, region)
+    await browser.execute('mobile: pressKey', { keycode: 187 })
+    await browser.pause(2500)
+    const preview = pngRegionStats(Buffer.from(await browser.takeScreenshot(), 'base64'), 4, region)
+    const fmt = (s: { mean: number[]; white: number }) => `rgb ${s.mean.map(Math.round).join(',')} white ${(s.white * 100).toFixed(1)}%`
+    console.log(`[TC5596] Welcome ${fmt(live)}; recent-apps preview ${fmt(preview)}`)
+    await browser.execute('mobile: pressKey', { keycode: 4 }).catch(() => undefined)
+    await browser.pause(1000)
+    await browser.activateApp('com.moneybase.qa')
+    const [r, , b] = preview.mean
+    const sameBlue = preview.mean.every((v, i) => Math.abs(v - live.mean[i]) <= 30)
+    if (b < r + 40 || !sameBlue || preview.white < 0.002) throw new Error(`TC5596: the recent-apps preview does not show the Welcome content (${fmt(preview)})`)
   }
   /**
    * Lead TC6019 (Android 2.28): rotating the device to landscape keeps the app in portrait, on Welcome and on the

@@ -5,6 +5,14 @@ import { inflateSync } from 'zlib'
  * Samples every `step`-th pixel of every `step`-th row.
  */
 export function pngMeanRgb(png: Buffer, step = 4): [number, number, number] {
+  return pngRegionStats(png, step).mean
+}
+
+/**
+ * Mean R, G, B and the share of near-white pixels (all channels >= 220) inside a region given as fractions of the
+ * width and height ([left, top, right, bottom], default the whole image).
+ */
+export function pngRegionStats(png: Buffer, step = 4, region: [number, number, number, number] = [0, 0, 1, 1]): { mean: [number, number, number]; white: number } {
   if (png.readUInt32BE(0) !== 0x89504e47) throw new Error('pngMeanRgb: not a PNG')
   let width = 0, height = 0, bitDepth = 0, colorType = 0, interlace = 0
   const idat: Buffer[] = []
@@ -27,7 +35,8 @@ export function pngMeanRgb(png: Buffer, step = 4): [number, number, number] {
   const raw = inflateSync(Buffer.concat(idat))
   let prev = Buffer.alloc(stride)
   const sums = [0, 0, 0]
-  let n = 0
+  let n = 0, white = 0
+  const [x0, y0, x1, y1] = [Math.floor(region[0] * width), Math.floor(region[1] * height), Math.ceil(region[2] * width), Math.ceil(region[3] * height)]
   for (let y = 0; y < height; y++) {
     const filter = raw[y * (stride + 1)]
     const line = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)))
@@ -45,12 +54,15 @@ export function pngMeanRgb(png: Buffer, step = 4): [number, number, number] {
       }
       line[i] = (line[i] + add) & 0xff
     }
-    if (y % step === 0) {
-      for (let x = 0; x < width; x += step) {
-        sums[0] += line[x * bpp]; sums[1] += line[x * bpp + 1]; sums[2] += line[x * bpp + 2]; n++
+    if (y % step === 0 && y >= y0 && y < y1) {
+      for (let x = x0 - (x0 % step); x < x1; x += step) {
+        if (x < x0) continue
+        const r = line[x * bpp], g = line[x * bpp + 1], b = line[x * bpp + 2]
+        sums[0] += r; sums[1] += g; sums[2] += b; n++
+        if (r >= 220 && g >= 220 && b >= 220) white++
       }
     }
     prev = line
   }
-  return [sums[0] / n, sums[1] / n, sums[2] / n]
+  return { mean: [sums[0] / n, sums[1] / n, sums[2] / n], white: white / n }
 }
