@@ -536,6 +536,20 @@ export default class PortfolioPage extends BasePage {
       throw new Error(`TC2895: the Invest offline overlay offers a retry action ("${await retry.getText().catch(() => '')}")`)
     }
   }
+  /** TC2904 on iOS 2.26: Invest shows "<name>", "<type> •" and the account code as separate labels. */
+  async verifyInvestAccountContextIOS(type: 'Individual' | 'Business', code: string) {
+    await $(`-ios predicate string:label BEGINSWITH "${type} •"`).waitForExist({ timeout: 30000, timeoutMsg: `TC2904: Invest does not show "${type} •" (iOS)` })
+    const labels = [...String(await browser.getPageSource()).matchAll(/label="([^"]{1,80})"/g)].map((m) => m[1])
+    const i = labels.findIndex((t) => t.startsWith(`${type} •`))
+    const window = labels.slice(i, i + 3).join(' ')
+    if (!window.includes(code.replace(/-\d+$/, ''))) throw new Error(`TC2904: Invest shows "${window}" without the account code ${code} (iOS)`)
+    const other = type === 'Business' ? 'Individual' : 'Business'
+    if (labels.some((t) => t.startsWith(`${other} •`))) throw new Error(`TC2904: Invest opened for a ${type} account also shows "${other} •" (iOS)`)
+    const name = labels[i - 1] || ''
+    console.log(`[Invest] ${type} context (iOS): "${name}" / "${window}"`)
+    if (!name.trim()) throw new Error(`TC2904: Invest shows no name above "${type} •" (iOS)`)
+    return name
+  }
   /**
    * TC2904 (Android 2.28): the Invest web app shows the account it was opened for — "Individual • <code>" for a
    * personal account, "Business • <code>" with the business name for a business account.
