@@ -162,9 +162,9 @@ test('regression lanes never log one account in twice in a row', () => {
 test('account-locking authentication specs run after the rest of that account', () => {
   const { config } = loadConfig()
   const lane = config.suites.regressionLane2.map(file => path.basename(file, '.spec.ts'))
-  const locking = ['authentication.incorrectOtp', 'authentication.otpLockout', 'TC5642_TC5643.authentication.incorrectPasscode', 'TC5312.authentication.passcodeLockout']
+  const locking = ['TC5311.authentication.incorrectOtp', 'TC5311.authentication.otpLockout', 'TC5642_TC5643.authentication.incorrectPasscode', 'TC5312.authentication.passcodeLockout']
   const firstLock = Math.min(...locking.map(name => lane.indexOf(name)))
-  for (const name of ['authentication.securityAccount', 'TC5653.authentication.changePasscodeCancel', 'TC5636.authentication.partialPasscode', 'TC5636.authentication.otpCountdown']) {
+  for (const name of ['TC5641.authentication.securityAccount', 'TC5653.authentication.changePasscodeCancel', 'TC5636.authentication.partialPasscode', 'TC5636.authentication.otpCountdown']) {
     assert.ok(lane.indexOf(name) < firstLock, name)
   }
 })

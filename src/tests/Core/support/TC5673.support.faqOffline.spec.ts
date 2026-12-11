@@ -4,7 +4,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import home from '../../../pages/HomeScreenPage'
 import { setBrowserStackNetwork } from '../../../helpers/browserstack.helper'
 
-describe('SUPPORT-010 [TC2865] Support FAQ offline', function () {
+describe('[TC5673] SUPPORT-010 [TC2865] Support FAQ offline', function () {
   after(async function () {
     await setBrowserStackNetwork('reset').catch(() => {})
   })

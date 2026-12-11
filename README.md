@@ -205,7 +205,7 @@ The repo currently contains these runnable flows:
 
 Work in progress:
 
-- `bankTransfer.business.spec.ts` is present but wrapped in `describe.skip`
+- `TC5719.bankTransfer.business.spec.ts` is present but wrapped in `describe.skip`
 
 Detailed repo-synced coverage notes live in [docs/automation-coverage.md](/Users/dmytrokertys/mobile-wdio/docs/automation-coverage.md).
 

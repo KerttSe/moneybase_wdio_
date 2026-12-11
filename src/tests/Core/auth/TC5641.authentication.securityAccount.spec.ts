@@ -4,7 +4,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import homeScreenPage from '../../../pages/HomeScreenPage'
 import { AUTH_SECURITY } from '../../../data/credentials'
 
-describe('Authentication - Security account login (AUTH-SEC-1)', function () {
+describe('[TC5641] Authentication - Security account login (AUTH-SEC-1)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()

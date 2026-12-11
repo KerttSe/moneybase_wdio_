@@ -4,7 +4,7 @@ import { loginPage } from '../../../pages/LoginPage'
 import home from '../../../pages/HomeScreenPage'
 import lifecycle from '../../../pages/AppLifecyclePage'
 
-describe('DASH-035 [TC3083] Dashboard tab state', function () {
+describe('[TC5670] DASH-035 [TC3083] Dashboard tab state', function () {
   before(async function () {
     if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)

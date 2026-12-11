@@ -3,7 +3,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import BankTransferBusinessPage from '../../../pages/BankTransferBusinessPage'
 import { AUTH } from '../../../data/credentials'
 
-describe('Bank Transfer - Business', () => {
+describe('[TC5719] Bank Transfer - Business', () => {
   const loginPage = new LoginPage()
 
   beforeEach(async function () {

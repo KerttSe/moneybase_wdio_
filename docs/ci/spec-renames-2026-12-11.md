@@ -184,3 +184,15 @@ The CI repository's copy of `wdio-regression.yml` (and `smoke.yml`) must use the
 | `walletManager.openDetails.spec.ts` | `TC5362_TC5766.walletManager.openDetails.spec.ts` |
 | `welcome.carousel.spec.ts` | `TC5626_TC5630.welcome.carousel.spec.ts` |
 | `welcome.trustBadges.spec.ts` | `TC5628.welcome.trustBadges.spec.ts` |
+| `authentication.incorrectOtp.spec.ts` | `TC5311.authentication.incorrectOtp.spec.ts` |
+| `authentication.invalidMobileFormat.spec.ts` | `TC5633.authentication.invalidMobileFormat.spec.ts` |
+| `authentication.otpLockout.spec.ts` | `TC5311.authentication.otpLockout.spec.ts` |
+| `authentication.securityAccount.spec.ts` | `TC5641.authentication.securityAccount.spec.ts` |
+| `bankTransfer.business.spec.ts` | `TC5719.bankTransfer.business.spec.ts` |
+| `beneficiary.currencyPickerSingleTap.spec.ts` | `TC5682.beneficiary.currencyPickerSingleTap.spec.ts` |
+| `home.spendAnalyticsNoHistory.spec.ts` | `TC5711.home.spendAnalyticsNoHistory.spec.ts` |
+| `home.tabStateAfterBackground.spec.ts` | `TC5670.home.tabStateAfterBackground.spec.ts` |
+| `homeSearch.business.spec.ts` | `TC5722.homeSearch.business.spec.ts` |
+| `onboarding.nameRequired.spec.ts` | `TC5337.onboarding.nameRequired.spec.ts` |
+| `onboarding.otpRetry.spec.ts` | `TC5311.onboarding.otpRetry.spec.ts` |
+| `support.faqOffline.spec.ts` | `TC5673.support.faqOffline.spec.ts` |

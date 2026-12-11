@@ -14,6 +14,6 @@ for (const platform of ['android', 'ios']) {
     assert.deepEqual(loaded.map(item => item.file), expected)
     assert.ok(loaded.find(item => item.file === 'TC5636.authentication.otpCountdown.spec.ts').active > 0)
     // Loading a WIP spec is not evidence that its skipped test was executed.
-    assert.equal(loaded.find(item => item.file === 'bankTransfer.business.spec.ts').active, 0)
+    assert.equal(loaded.find(item => item.file === 'TC5719.bankTransfer.business.spec.ts').active, 0)
   })
 }

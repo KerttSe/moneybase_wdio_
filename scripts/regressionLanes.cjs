@@ -16,9 +16,9 @@ const specFile = name => `${name}.spec.ts`
 // but if that fails the lock lasts a while, so the account's next spec waits at least LOCK_GAP specs
 // (about 40 minutes at ~5 minutes per spec) after any of them.
 const LOCKING_SPECS = new Set([
-  'authentication.incorrectOtp',
+  'TC5311.authentication.incorrectOtp',
   'TC5642_TC5643.authentication.incorrectPasscode',
-  'authentication.otpLockout',
+  'TC5311.authentication.otpLockout',
   'TC5312.authentication.passcodeLockout',
 ].map(specFile))
 const LOCK_GAP = 8

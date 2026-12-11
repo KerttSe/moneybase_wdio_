@@ -1,6 +1,6 @@
 import OnboardingPage from '../../../pages/OnboardingPage'
 
-describe('KYC-011 [TC3094] Required applicant names', function () {
+describe('[TC5337] KYC-011 [TC3094] Required applicant names', function () {
   it('Next requires both valid names', async function () {
     const page = new OnboardingPage()
     await page.prepareValidationPersonalDetails()
