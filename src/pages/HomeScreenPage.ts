@@ -2142,6 +2142,30 @@ class HomeScreenPage extends BasePage {
     await $('//*[@text="OK" or @resource-id="android:id/button1"]').click().catch(() => {})
   }
 
+  /**
+   * TC2865 (Android 2.28): with Support open and the network off, FAQ is not a blank or broken screen: the Freshchat
+   * FAQ list (cached) or the SDK's own error is shown. The caller switches the network; leaves with Back.
+   */
+  public async verifySupportFaqOfflineNotBlankAndroid() {
+    await $('//*[contains(@text,"how can we help you")]').waitForExist({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: Support is not open' })
+    await this.tap($('//*[@text="FAQ"]'))
+    const faqTitle = $('//*[@text="FAQs" or @text="FAQ"]')
+    const sdkError = $('//*[contains(@text,"Error") or contains(@text,"went wrong") or contains(@text,"connection") or contains(@text,"offline")]')
+    await browser.waitUntil(async () => (await faqTitle.isExisting().catch(() => false)) || (await sdkError.isExisting().catch(() => false)), {
+      timeout: 20000, interval: 500, timeoutMsg: 'TC2865: FAQ offline showed neither FAQ content nor an error',
+    })
+    const rows = [...String(await browser.getPageSource()).matchAll(/text="([^"]{3,60})"/g)].map((m) => m[1])
+      .filter((t) => !/^(FAQs?|Search|Powered by|Navigate up|You’re currently offline|hide)$/.test(t))
+    console.log(`[Support] FAQ offline shows: ${rows.slice(0, 10).join(' | ')}`)
+    if (!(await sdkError.isExisting().catch(() => false)) && rows.length < 3) throw new Error('TC2865: FAQ offline opened an empty screen')
+    for (let i = 0; i < 3 && !(await $('//*[contains(@resource-id,"home_screen")]').isExisting().catch(() => false)); i += 1) {
+      const ok = $('//*[@text="OK" or @resource-id="android:id/button1"]')
+      if (await ok.isExisting().catch(() => false)) await ok.click().catch(() => {})
+      else await browser.back()
+      await browser.pause(1200)
+    }
+  }
+
   public async openSupport() {
     await this.waitForHomeLoaded()
     if (browser.isAndroid) await this.dismissKnownAndroidBlockingPopups()
