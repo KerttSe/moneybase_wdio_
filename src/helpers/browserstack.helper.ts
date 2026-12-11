@@ -50,3 +50,24 @@ export async function setBrowserStackSessionStatus(
     reason: truncate(reason, 240),
   })
 }
+
+/**
+ * Switches the BrowserStack device's network mid-session (App Automate REST API), e.g. 'no-network' and back to 'reset'.
+ * Offline checks need this; outside BrowserStack the test cannot control the network, so it stops as a precondition.
+ */
+export async function setBrowserStackNetwork(profile: 'no-network' | 'reset') {
+  const user = process.env.BROWSERSTACK_USERNAME
+  const key = process.env.BROWSERSTACK_ACCESS_KEY
+  if (process.env.BROWSERSTACK !== 'true' || !user || !key) {
+    throw new Error('TEST_PRECONDITION: offline checks need a BrowserStack session (network control)')
+  }
+  const res = await fetch(`https://api-cloud.browserstack.com/app-automate/sessions/${browser.sessionId}/update_network.json`, {
+    method: 'PUT',
+    headers: { Authorization: `Basic ${Buffer.from(`${user}:${key}`).toString('base64')}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ networkProfile: profile }),
+  })
+  if (!res.ok) throw new Error(`BrowserStack network "${profile}" failed: HTTP ${res.status} ${(await res.text()).slice(0, 160)}`)
+  await markBrowserStackStep(`Network: ${profile}`)
+  // The device needs a moment before the app sees the change.
+  await browser.pause(4000)
+}

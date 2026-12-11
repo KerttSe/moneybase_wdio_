@@ -141,6 +141,7 @@ jobs:
                 'walletDetails.statementBusiness.spec.ts',
                 'walletDetails.statementIndividual.spec.ts',
                 'walletDetails.statementGenerate.spec.ts',
+                'walletDetails.statementOffline.spec.ts',
                 'bankTransfer.business.spec.ts',
                 'bankTransfer.businessUnavailable.spec.ts',
                 'bankTransfer.p2p.individual.spec.ts',
@@ -240,6 +241,7 @@ jobs:
               name: "Invest",
               specs: [
                 'portfolio.spec.ts',
+                'invest.offlineOverlay.spec.ts',
                 'orders.spec.ts',
                 'orders.regression.spec.ts',
                 'orders.cancelActive.spec.ts',

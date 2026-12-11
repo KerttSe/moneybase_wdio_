@@ -1634,6 +1634,26 @@ class HomeScreenPage extends BasePage {
   }
 
   /**
+   * TC2938 (Android 2.28): on the Statement screen with the default range and the network off, Generate Statement
+   * shows the offline alert and no "Report is being generated" result. The caller switches the network.
+   */
+  public async verifyGenerateStatementOfflineAndroid() {
+    const generate = $('//*[contains(@resource-id,"reportDatePicker_button_generate") or (contains(@resource-id,"btnContinue") and @text="Generate Statement")]')
+    await generate.waitForDisplayed({ timeout: 15000 })
+    // The global "You’re currently offline" banner is not the answer; the alert asks to check Wi-Fi or mobile data.
+    const offline = $('//*[contains(@text,"check your Wi-Fi")]')
+    if (await offline.isExisting().catch(() => false)) throw new Error('TEST_PRECONDITION: the offline alert was already open before Generate Statement')
+    await this.tap(generate)
+    const generated = $('//*[contains(@text,"being generated")]')
+    await browser.waitUntil(async () => (await offline.isExisting().catch(() => false)) || (await generated.isExisting().catch(() => false)), {
+      timeout: 20000, interval: 500, timeoutMsg: 'TC2938: Generate Statement offline showed neither the offline alert nor a result',
+    })
+    if (await generated.isExisting().catch(() => false)) throw new Error('TC2938: the statement request went ahead offline ("Report is being generated")')
+    // Close the alert; it can already be closing, so a missed tap is not a failure.
+    await $('//*[@text="OK" or @text="Ok" or @resource-id="android:id/button1"]').click().catch(() => {})
+  }
+
+  /**
    * TC2932 (Android counterpart): with the default range, Generate Statement completes and the app leaves the
    * Statement screen for Home or the wallet with no error. Screens seen on the way are logged.
    */

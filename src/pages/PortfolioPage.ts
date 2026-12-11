@@ -499,4 +499,27 @@ export default class PortfolioPage extends BasePage {
     await this.debugSnapshot('portfolio-android-bond-open-failed')
     throw new Error('Instrument trade actions did not appear (Android)')
   }
+
+  /**
+   * TC2895 (Android 2.28): going offline on Invest covers the web content with the offline overlay
+   * ("You’re offline" / "requires you to be connected to the Internet") and offers no retry button.
+   * The caller switches the network; this only opens Invest and checks the overlay.
+   */
+  async openInvestOverviewAndroid() {
+    await $('//*[contains(@resource-id,"navigation_button_invest")]').click()
+    await $('//*[contains(@resource-id,"investments-overview-portfolio-card") or contains(@resource-id,"investments-overview-menu")]')
+      .waitForExist({ timeout: 45000, timeoutMsg: 'Invest overview did not load' })
+  }
+
+  async verifyInvestOfflineOverlayAndroid() {
+    const title = $('//*[contains(@text,"offline") and not(contains(@text,"currently"))]')
+    const message = $('//*[contains(@text,"requires you to be connected")]')
+    await title.waitForExist({ timeout: 20000, timeoutMsg: 'TC2895: Invest shows no offline overlay after the network was switched off' })
+    await message.waitForExist({ timeout: 5000, timeoutMsg: 'TC2895: the Invest offline overlay has no "requires you to be connected" message' })
+    const lower = 'translate(@text,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz")'
+    const retry = $(`//*[contains(${lower},"retry") or contains(${lower},"try again") or contains(${lower},"reload") or contains(${lower},"refresh")]`)
+    if (await retry.isExisting().catch(() => false)) {
+      throw new Error(`TC2895: the Invest offline overlay offers a retry action ("${await retry.getText().catch(() => '')}")`)
+    }
+  }
 }
