@@ -1,4 +1,4 @@
-import { $, browser } from '@wdio/globals'
+import { $, $$, browser } from '@wdio/globals'
 import BasePage from './BasePage'
 import HomeScreenPage from './HomeScreenPage'
 import { setBrowserStackNetwork } from '../helpers/browserstack.helper'
@@ -133,6 +133,51 @@ class OfflinePage extends BasePage {
     if (await $('//*[contains(@resource-id,"addFunds_card_cardTopUp")]').isDisplayed().catch(() => false)) {
       throw new Error('TC5762: the deposit methods opened while offline')
     }
+  }
+
+  /**
+   * Lead TC5910 (Android 2.28): with Card Security open (MUM's physical card ·· 8537) and the network off, flipping a
+   * security switch shows the offline alert and every switch keeps its state. Back online, the screen is reopened and
+   * if the tapped switch ever changed it is flipped back.
+   */
+  async verifyCardSecuritySwitchFailsOfflineAndroid() {
+    await this.openCardsTabAndroid()
+    await this.tap($('//*[contains(@resource-id,"cards_button_security")]'))
+    const switches = $$('//android.widget.Switch | //*[@checkable="true"]')
+    await browser.waitUntil(async () => (await switches.length) >= 2, { timeout: 20000, interval: 500, timeoutMsg: 'TEST_PRECONDITION: Card Security shows no switches' })
+    const states = async () => {
+      const out: string[] = []
+      for (const e of await $$('//android.widget.Switch | //*[@checkable="true"]').getElements()) out.push(String(await e.getAttribute('checked')))
+      return out
+    }
+    const before = await states()
+    const index = Math.min(2, before.length - 1)
+    console.log(`[TC5910] switches before: ${before.join(',')}; tapping #${index + 1}`)
+    await setBrowserStackNetwork('no-network')
+    await this.offlineBanner.waitForExist({ timeout: 30000, timeoutMsg: 'TEST_PRECONDITION: no offline banner after the network went off' })
+    await (await $$('//android.widget.Switch | //*[@checkable="true"]').getElements())[index].click()
+    let alerted = true
+    await this.offlineAlert.waitForExist({ timeout: 15000 }).catch(() => { alerted = false })
+    const screen = await this.screenTexts()
+    if (alerted) await this.closeOfflineAlert()
+    await browser.pause(1000)
+    const offlineAfter = await states()
+    await setBrowserStackNetwork('reset')
+    await this.offlineBanner.waitForExist({ timeout: 30000, reverse: true }).catch(() => undefined)
+    // Reopen Card Security online and put the tapped switch back if it changed anywhere.
+    await browser.back()
+    await this.tap($('//*[contains(@resource-id,"cards_button_security")]'))
+    await browser.waitUntil(async () => (await $$('//android.widget.Switch | //*[@checkable="true"]').length) >= 2, { timeout: 20000, interval: 500 })
+    const online = await states()
+    if (online[index] !== before[index]) {
+      await (await $$('//android.widget.Switch | //*[@checkable="true"]').getElements())[index].click()
+      await browser.pause(2000)
+      console.log(`[TC5910] restored switch #${index + 1}: ${(await states()).join(',')}`)
+    }
+    console.log(`[TC5910] offline after tap: ${offlineAfter.join(',')}; online: ${online.join(',')}`)
+    if (!alerted) throw new Error(`TC5910: flipping a security switch offline showed no offline alert (screen: ${screen})`)
+    if (offlineAfter.join() !== before.join()) throw new Error('TC5910: a security switch changed while offline')
+    if (online.join() !== before.join()) throw new Error('TC5910: a security switch flipped offline was changed on the card')
   }
 }
 

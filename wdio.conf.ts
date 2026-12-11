@@ -144,6 +144,22 @@ const browserStackDebugOptions = {
 const browserStackResetOptions = {
   ...(envFlag('BS_FULL_RESET', false) ? { 'appium:fullReset': true, 'appium:noReset': false } : {}),
 }
+// Device settings for one run (Device Settings specs): BS_DEVICE_LOCALE=de_DE sets the device language and region,
+// BS_DEVICE_TIMEZONE=Berlin the time zone, BS_AUTO_GRANT_PERMISSIONS=false leaves Android permission prompts to the app.
+const browserStackDeviceSettings = {
+  ...(process.env.BS_DEVICE_TIMEZONE?.trim() ? { timezone: process.env.BS_DEVICE_TIMEZONE.trim() } : {}),
+}
+// Language and region are Appium capabilities (not bstack:options): de_DE -> appium:language "de", appium:locale "DE".
+const deviceLocale = process.env.BS_DEVICE_LOCALE?.trim()
+const browserStackLocaleCaps = deviceLocale
+  ? { 'appium:language': deviceLocale.split('_')[0], 'appium:locale': deviceLocale.split('_')[1] || deviceLocale }
+  : {}
+
+// Device Settings specs that need their own device setup, matched on the file name without the lead number.
+const deviceSettingsBySpec: Record<string, { locale?: string; timezone?: string }> = {
+  'settings.nonEnglishDevice.spec.ts': { locale: 'de_DE' },
+}
+const deviceSettingsForSpec = (specName: string) => deviceSettingsBySpec[specName.replace(/^(?:(?:TC\d+|INV\d+|\+\d+)_?)+\./, '')]
 
 const browserStackUser = useBrowserStack ? requireEnv('BROWSERSTACK_USERNAME') : undefined
 const browserStackKey = useBrowserStack ? requireEnv('BROWSERSTACK_ACCESS_KEY') : undefined
@@ -244,6 +260,7 @@ const browserStackCapabilities: WebdriverIO.Capabilities[] = [
       appiumVersion: '2.6.0',
       deviceName: process.env.BS_ANDROID_DEVICE || 'Samsung Galaxy S24',
       osVersion: process.env.BS_ANDROID_OS || '16.0',
+      ...browserStackDeviceSettings,
       ...(enableBrowserStackCameraInjection ? { enableCameraImageInjection: true } : {}),
       ...(enableBrowserStackVideoInjection ? { enableCameraVideoInjection: true } : {}),
       ...(enableBrowserStackCameraPreview ? { enableCameraPreview: true } : {}),
@@ -257,7 +274,7 @@ const browserStackCapabilities: WebdriverIO.Capabilities[] = [
       } as Record<string, unknown>),
     },
     'appium:app': process.env.BS_APP_ANDROID || 'bs://eb1e0a0af91cb231c3d0e60a297208e73f500670',
-    'appium:autoGrantPermissions': true,
+    'appium:autoGrantPermissions': envFlag('BS_AUTO_GRANT_PERMISSIONS', true),
     ...(process.env.BS_ANDROID_APP_PACKAGE ? { 'appium:appPackage': process.env.BS_ANDROID_APP_PACKAGE } : {}),
     ...(process.env.BS_ANDROID_APP_ACTIVITY ? { 'appium:appActivity': process.env.BS_ANDROID_APP_ACTIVITY } : {}),
     'appium:adbExecTimeout': 120000,
@@ -266,6 +283,7 @@ const browserStackCapabilities: WebdriverIO.Capabilities[] = [
     'appium:newCommandTimeout': 600,
     ...({ 'appium:enforceXPath1': true } as Record<string, unknown>),
     ...browserStackResetOptions,
+    ...browserStackLocaleCaps,
   },
   {
     platformName: 'iOS',
@@ -280,6 +298,7 @@ const browserStackCapabilities: WebdriverIO.Capabilities[] = [
       appiumVersion: '2.6.0',
       deviceName: process.env.BS_IOS_DEVICE || 'iPhone 16',
       osVersion: process.env.BS_IOS_OS || '18',
+      ...browserStackDeviceSettings,
       ...({
         testObservability: true,
         testObservabilityOptions: {
@@ -297,6 +316,7 @@ const browserStackCapabilities: WebdriverIO.Capabilities[] = [
     'appium:nativeWebScreenshot': true,
     'appium:permissions': '{"com.moneybase.quality":{"location":"never","notifications":"NO"}}',
     ...browserStackResetOptions,
+    ...browserStackLocaleCaps,
   },
 ]
 
@@ -500,6 +520,14 @@ export const config: WebdriverIO.Config = {
     const sessionCaps = (requested.alwaysMatch as Record<string, unknown> | undefined) ?? requested
     if (useBrowserStack && specName === 'TC5631.authentication.welcomeSignIn.spec.ts') {
       Object.assign(sessionCaps, { 'appium:fullReset': true, 'appium:noReset': false })
+    }
+    const deviceSettings = useBrowserStack ? deviceSettingsForSpec(specName) : undefined
+    if (deviceSettings?.locale) {
+      const [language, region] = deviceSettings.locale.split('_')
+      Object.assign(sessionCaps, { 'appium:language': language, 'appium:locale': region || language })
+    }
+    if (deviceSettings?.timezone) {
+      sessionCaps['bstack:options'] = { ...(sessionCaps['bstack:options'] as Record<string, unknown>), timezone: deviceSettings.timezone }
     }
     if (String(sessionCaps.platformName ?? platformFilter).toLowerCase() === 'ios' && nativeAlertAssertionSpecs.has(specName)) {
       sessionCaps['appium:autoAcceptAlerts'] = false

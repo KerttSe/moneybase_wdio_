@@ -163,6 +163,102 @@ class AppLifecyclePage {
     }
   }
 
+  /** Welcome progress bar: the current slide, how far its segment has filled (0–1) and the number of slides. */
+  private async welcomeProgressAndroid() {
+    const src = String(await browser.getPageSource())
+    const at = src.indexOf('welcomeToMoneybase_button_progressBar')
+    const nodes = [...src.slice(at, at + 8000).matchAll(/bounds="\[(\d+),\d+\]\[(\d+),\d+\]"/g)].map((m) => [Number(m[1]), Number(m[2])])
+    const fills: number[] = []
+    const [barLeft, barRight] = nodes[0] || [0, 0]
+    let prevLeft = -1
+    for (let i = 1; i + 1 < nodes.length && fills.length < 12; i += 2) {
+      const [l, r] = nodes[i]
+      const [fl, fr] = nodes[i + 1]
+      if (l < barLeft || r > barRight || l <= prevLeft || fl < l - 200 || fl > r) break
+      prevLeft = l
+      fills.push(fr - fl >= r - l ? 1 : Math.max(0, Math.min(1, (2 * ((fl + fr) / 2 - l)) / (r - l))))
+    }
+    const index = fills.findIndex((f) => f < 0.99)
+    return { index: index < 0 ? fills.length - 1 : index, fill: index < 0 ? 1 : fills[index], total: fills.length }
+  }
+
+  /**
+   * Lead TC5627 (Android 2.28): the Welcome carousel does not keep running while the app is in the background. The
+   * slide duration is measured first; after a background of about three slides the carousel has moved at most one
+   * slide (or restarted from the first). Fresh install, no login.
+   */
+  async verifyWelcomeCarouselPausesInBackgroundAndroid() {
+    await browser.switchContext('NATIVE_APP')
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]').waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear' })
+    await browser.updateSettings({ waitForIdleTimeout: 0 })
+    try {
+      let a = await this.welcomeProgressAndroid()
+      for (let i = 0; i < 40 && a.fill > 0.3; i++) { await browser.pause(150); a = await this.welcomeProgressAndroid() }
+      const t0 = Date.now()
+      await browser.pause(1500)
+      const b = await this.welcomeProgressAndroid()
+      if (a.total < 3) throw new Error(`TEST_PRECONDITION: expected a multi-slide Welcome carousel, found ${a.total} segment(s)`)
+      if (b.index !== a.index || b.fill <= a.fill) throw new Error('TEST_PRECONDITION: could not measure the slide timer')
+      const slideSeconds = ((Date.now() - t0) / 1000) / (b.fill - a.fill)
+      const backgroundSeconds = Math.max(12, Math.ceil(slideSeconds * 3))
+      console.log(`[TC5627] slide ${b.index} of ${b.total} at ${b.fill.toFixed(2)}; a slide lasts ~${slideSeconds.toFixed(1)} s; background ${backgroundSeconds} s`)
+      await browser.execute('mobile: backgroundApp', { seconds: backgroundSeconds })
+      await $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]').waitForDisplayed({ timeout: 20000, timeoutMsg: 'TC5627: Welcome is not shown after returning from the background' })
+      const c = await this.welcomeProgressAndroid()
+      const moved = (c.index - b.index + c.total) % c.total
+      console.log(`[TC5627] after the background: slide ${c.index} at ${c.fill.toFixed(2)} (${moved} slide(s) on)`)
+      if (moved >= 2 && c.index !== 0) throw new Error(`TC5627: the carousel moved ${moved} slides during a ${backgroundSeconds} s background (~${(backgroundSeconds / slideSeconds).toFixed(1)} slides of time)`)
+    } finally {
+      await browser.updateSettings({ waitForIdleTimeout: 10000 }).catch(() => {})
+    }
+  }
+
+  /**
+   * Lead TC6019 (Android 2.28): rotating the device to landscape keeps the app in portrait, on Welcome and on the
+   * mobile number screen. The device is put back to portrait at the end. No login.
+   */
+  async verifyAppStaysPortraitWhenRotatedAndroid() {
+    await browser.switchContext('NATIVE_APP')
+    const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]')
+    await welcome.waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear' })
+    const portrait = async (where: string) => {
+      await browser.setOrientation('LANDSCAPE')
+      await browser.pause(2500)
+      const { width, height } = await browser.getWindowSize()
+      const root = await browser.getElementRect((await $('//*[contains(@resource-id,"action_bar_root") or contains(@resource-id,"my_nav_host_fragment")]').getElement()).elementId).catch(() => undefined)
+      console.log(`[TC6019] ${where} after rotating to landscape: window ${width}x${height}, app root ${root ? `${root.width}x${root.height}` : '?'}`)
+      await browser.setOrientation('PORTRAIT').catch(() => undefined)
+      await browser.pause(1500)
+      const w = root?.width ?? width, h = root?.height ?? height
+      if (w > h) throw new Error(`TC6019: ${where} turned to landscape (${w}x${h}) when the device was rotated`)
+    }
+    await portrait('Welcome')
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_button_signIn")]').click()
+    await $('//*[contains(@resource-id,"register_input_mobileNumber") or contains(@resource-id,"register_screen")]').waitForDisplayed({ timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: Sign In did not open the mobile number screen' })
+    await portrait('the mobile number screen')
+  }
+
+  /**
+   * Lead TC6096 / TC6020 (Android 2.28): with a German device language (de_DE, set by wdio.conf for this spec) the app
+   * stays in English on Welcome and the mobile number screen. No login.
+   */
+  async verifyAppStaysEnglishOnNonEnglishDeviceAndroid() {
+    await browser.switchContext('NATIVE_APP')
+    const info = await browser.execute('mobile: deviceInfo') as { locale?: string }
+    console.log(`[TC6096] device locale ${info?.locale}`)
+    if (!info?.locale || /^en/i.test(info.locale)) throw new Error(`TEST_PRECONDITION: the device language must not be English (locale ${info?.locale})`)
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]').waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear' })
+    for (const text of ['Welcome to Moneybase', 'Sign In']) {
+      await $(`//*[@text="${text}"]`).waitForDisplayed({ timeout: 10000, timeoutMsg: `TC6096: Welcome on a ${info.locale} device does not show "${text}"` })
+    }
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_button_signIn")]').click()
+    for (const text of ['Hello! Welcome to moneybase', 'Mobile Number', 'Continue']) {
+      await $(`//*[@text="${text}"]`).waitForDisplayed({ timeout: 15000, timeoutMsg: `TC6096: the mobile number screen on a ${info.locale} device does not show "${text}"` })
+    }
+    const german = $('//*[contains(@text,"Willkommen") or contains(@text,"Anmelden") or contains(@text,"Weiter") or contains(@text,"Handynummer")]')
+    if (await german.isExisting().catch(() => false)) throw new Error(`TC6096: German text "${await german.getText()}" shown`)
+  }
+
   /**
    * Lead TC5630 (Android 2.28): the Welcome screen is dark even though the device is in light mode (BrowserStack
    * devices run the light system theme). Checks the mean luminance of a screenshot of the Welcome carousel.
