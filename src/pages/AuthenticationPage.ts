@@ -468,6 +468,40 @@ export default class AuthenticationPage extends BasePage {
     await browser.pause(500)
   }
 
+  /**
+   * TC2967 (Android 2.28): a personal account that cannot be closed (it holds a positive balance) gets no closure
+   * confirmation: Close Account opens the Account Closure Problems screen with the reason. Android only — on BrowserStack
+   * iOS alerts are auto-accepted, which could confirm a closure. If a Confirm/Cancel alert ever shows, only Cancel is
+   * tapped and the step fails.
+   */
+  async verifyCloseAccountIneligibleShowsProblemsAndroid() {
+    if (!browser.isAndroid) throw new Error('verifyCloseAccountIneligibleShowsProblemsAndroid: Android only')
+    await this.openSettings()
+    const close = $('//*[@text="Close Account" or @content-desc="Close Account"]')
+    await close.waitForExist({ timeout: 15000, timeoutMsg: 'TC2967: Settings has no Close Account' })
+    await this.tap(close, 10000)
+    const cancel = $('//*[@text="Cancel" or @text="CANCEL" or @resource-id="android:id/button2"]')
+    let texts: string[] = []
+    await browser.waitUntil(async () => {
+      texts = [...String(await browser.getPageSource()).matchAll(/ text="([^"]{3,160})"/g)].map((x) => x[1])
+      return texts.some((t) => /clos/i.test(t) && /(cannot|can't|unable|problem|balance|before|pending|not possible|reason)/i.test(t))
+        || (await cancel.isDisplayed().catch(() => false))
+    }, { timeout: 20000, interval: 1000, timeoutMsg: 'TC2967: Close Account showed neither a closure problem nor a confirmation' }).catch((e) => {
+      console.log(`[TC2967] screen: ${texts.slice(0, 25).join(' | ')}`)
+      throw e
+    })
+    if (await cancel.isDisplayed().catch(() => false)) {
+      await cancel.click()
+      await browser.pause(1500)
+      throw new Error(`TC2967: an account with a positive balance got the closure confirmation (Cancel tapped): ${texts.slice(0, 10).join(' | ')}`)
+    }
+    console.log(`[TC2967] Account Closure Problems: ${texts.filter((t) => t.length > 3).slice(0, 15).join(' | ')}`)
+    for (let i = 0; i < 3 && !(await close.isDisplayed().catch(() => false)); i += 1) {
+      await browser.back()
+      await browser.pause(1500)
+    }
+  }
+
   async verifyBusinessSettingsRestrictions() {
     await this.openSettings()
     const title = browser.isIOS

@@ -601,6 +601,23 @@ async continue() {
   await this.tap(this.continueBtn, 20000)
 }
 
+/** TC3176 on iOS 2.26: Continue is tappable; tapping it with "1111 1111" keeps the mobile number screen (no OTP/passcode). */
+async verifyInvalidMobileFormatStaysIOS(invalid = '11111111') {
+  await this.clearMobile()
+  await this.enterMobile(invalid)
+  await browser.execute('mobile: hideKeyboard', { keys: ['Done', 'done', 'Return', 'return'] }).catch(() => {})
+  await this.continueBtn.click().catch(() => {})
+  await browser.pause(4000)
+  const next = $('-ios predicate string:name BEGINSWITH "loginKeyPad_" OR name CONTAINS[c] "otp" OR name CONTAINS[c] "mobileVerification" OR label == "Please enter your passcode"')
+  if (await next.isExisting().catch(() => false)) throw new Error(`TC3176: the impossible number "${invalid}" moved on to the OTP/passcode step (iOS)`)
+  const ok = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Close", "Dismiss"}')
+  if (await ok.isExisting().catch(() => false)) await ok.click().catch(() => {})
+  await this.mobileInput.waitForDisplayed({ timeout: 10000, timeoutMsg: `TC3176: the mobile number screen closed after Continue with "${invalid}" (iOS)` })
+  const labels = [...String(await browser.getPageSource()).matchAll(/label="([^"]{2,90})"/g)].map((x) => x[1])
+  console.log(`[TC3176] iOS after Continue: ${labels.slice(0, 15).join(' | ')}`)
+  await this.clearMobile()
+}
+
 /**
  * TC3176 (Android 2.28): a number of full length but impossible format (Malta "1111 1111") does not navigate. Android
  * checks the format on the device: Continue stays disabled (a tap leaves the screen as it is, no OTP or passcode
