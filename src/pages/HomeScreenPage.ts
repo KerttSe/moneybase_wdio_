@@ -2758,6 +2758,22 @@ class HomeScreenPage extends BasePage {
    * Lead TC5708: for an account with no investments or savings, Total Wealth shows Investments and Savings at 0%
    * (0 holdings / 0 ongoing) and Cash at 100%.
    */
+  /**
+   * TC3069 (Android 2.28): an account with no transaction history (Recent Activity reads "No recent activity") has no
+   * Spend Analytics on Home: neither the header button nor a section anywhere down the page.
+   */
+  public async verifySpendAnalyticsHiddenWithoutHistoryAndroid() {
+    await this.waitForHomeLoaded()
+    const noActivity = $('//*[@text="No recent activity"]')
+    await noActivity.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: TC3069 needs an account without transactions ("No recent activity")' })
+    const analytics = $('//*[contains(@resource-id,"home_button_spendAnalytics") or contains(@resource-id,"spendAnalytics") or @text="Spend Analytics" or @content-desc="Spend Analytics"]')
+    if (await analytics.isExisting().catch(() => false)) throw new Error('TC3069: Home shows Spend Analytics for an account without transactions')
+    // Scroll to the end (past Total Wealth and Recent Payees) and check again.
+    await this.verifyTotalWealthSectionVisible()
+    await this.ensureVisibleByScrolling([$('//*[@text="Recent Payees"]')], 'Recent Payees section', 6).catch(() => {})
+    if (await analytics.isExisting().catch(() => false)) throw new Error('TC3069: Home shows a Spend Analytics section for an account without transactions')
+  }
+
   public async verifyTotalWealthZeroShares() {
     await this.waitForHomeLoaded()
     await this.verifyTotalWealthSectionVisible()
