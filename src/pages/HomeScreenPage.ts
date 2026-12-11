@@ -2226,6 +2226,23 @@ class HomeScreenPage extends BasePage {
     await this.verifySupportOptions(true)
   }
 
+  /**
+   * Lead TC5615 (Android 2.28): signed out, on the mobile number screen, the Support sheet's Call Us phone link hands off
+   * to the phone dialer. The app is brought back afterwards. Starts on the mobile number screen.
+   */
+  public async verifyGuestCallUsOpensDialerAndroid() {
+    await this.verifyGuestSupportOptions()
+    await this.tap(this.supportOption('Call Us'), 10000)
+    let pkg = ''
+    await browser.waitUntil(async () => {
+      pkg = await browser.getCurrentPackage()
+      return pkg !== 'com.moneybase.qa'
+    }, { timeout: 15000, interval: 500, timeoutMsg: 'TC5615: Call Us did not leave the app for the dialer' })
+    console.log(`[TC5615] Call Us opened ${pkg}`)
+    if (!/dialer|phone|telecom|contacts/i.test(pkg)) throw new Error(`TC5615: Call Us opened ${pkg}, not a phone dialer`)
+    await browser.activateApp('com.moneybase.qa')
+    await browser.pause(2000)
+  }
   public async verifySupportClosesToHome() {
     await this.openSupport()
     await this.closeSupport()

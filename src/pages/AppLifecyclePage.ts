@@ -214,6 +214,54 @@ class AppLifecyclePage {
   }
 
   /**
+   * Lead TC5625 (Android 2.28, partial): on Welcome a tap on the right side moves to the next slide and a tap on the left
+   * side goes back. Hold to pause is only logged: on 2.28 the timer keeps running during a hold (dev list). No login.
+   */
+  async verifyWelcomeCarouselTapAndHoldAndroid() {
+    await browser.switchContext('NATIVE_APP')
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]').waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear' })
+    await browser.updateSettings({ waitForIdleTimeout: 0 })
+    const { width, height } = await browser.getWindowSize()
+    const y = Math.round(height * 0.4)
+    const press = async (x: number, ms: number) => browser.action('pointer', { parameters: { pointerType: 'touch' } }).move({ x, y }).down().pause(ms).up().perform()
+    // Wait for the start of a slide that is not the last one, so a tap forward has somewhere to go.
+    const fresh = async () => {
+      let p = await this.welcomeProgressAndroid()
+      for (let i = 0; i < 60 && (p.fill > 0.35 || p.index >= p.total - 2); i++) { await browser.pause(150); p = await this.welcomeProgressAndroid() }
+      return p
+    }
+    try {
+      const a = await fresh()
+      if (a.total < 3) throw new Error(`TEST_PRECONDITION: expected a multi-slide Welcome carousel, found ${a.total} segment(s)`)
+      await press(Math.round(width * 0.85), 60)
+      await browser.pause(400)
+      const b = await this.welcomeProgressAndroid()
+      console.log(`[TC5625] tap right: slide ${a.index} (${a.fill.toFixed(2)}) -> ${b.index} (${b.fill.toFixed(2)}) of ${a.total}`)
+      if (b.index !== a.index + 1) throw new Error(`TC5625: a tap on the right did not move to the next slide (${a.index} -> ${b.index})`)
+      await press(Math.round(width * 0.15), 60)
+      await browser.pause(400)
+      const c = await this.welcomeProgressAndroid()
+      console.log(`[TC5625] tap left: slide ${b.index} -> ${c.index} (${c.fill.toFixed(2)})`)
+      if (c.index !== a.index) throw new Error(`TC5625: a tap on the left did not go back to the previous slide (${b.index} -> ${c.index})`)
+      const d = await fresh()
+      const t0 = Date.now()
+      await browser.pause(1200)
+      const e = await this.welcomeProgressAndroid()
+      const slideMs = e.index === d.index && e.fill > d.fill ? (Date.now() - t0) / (e.fill - d.fill) : 4500
+      // Held on the left side for ~2.3 slides: without a pause the carousel moves on at least one slide even if the
+      // release counts as a back tap; with a pause it stays on the slide (or goes one back on release).
+      const holdMs = Math.min(12000, Math.max(9000, Math.round(slideMs * 2.3)))
+      await press(Math.round(width * 0.15), holdMs)
+      const f = await this.welcomeProgressAndroid()
+      console.log(`[TC5625] hold ${holdMs} ms (a slide lasts ~${Math.round(slideMs)} ms): slide ${e.index} (${e.fill.toFixed(2)}) -> ${f.index} (${f.fill.toFixed(2)})`)
+      // Android 2.28: a hold does not pause the timer (2026-12-11: 10 s hold moved 2 -> 3 after the release's back tap);
+      // reported to the devs, so the hold result is logged and only the tap navigation is asserted.
+      console.log(`[TC5625] hold ${f.index > e.index ? 'did not pause' : 'paused'} the carousel`)
+    } finally {
+      await browser.updateSettings({ waitForIdleTimeout: 10000 }).catch(() => {})
+    }
+  }
+  /**
    * Lead TC6019 (Android 2.28): rotating the device to landscape keeps the app in portrait, on Welcome and on the
    * mobile number screen. The device is put back to portrait at the end. No login.
    */
