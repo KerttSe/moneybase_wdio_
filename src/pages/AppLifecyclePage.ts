@@ -3,6 +3,7 @@ import { loginPage } from './LoginPage'
 import HomeScreenPage from './HomeScreenPage'
 import { navTab } from '../helpers/navTab'
 import { pngMeanRgb, pngRegionStats } from '../helpers/pngStats'
+import { AUTH } from '../data/credentials'
 
 class AppLifecyclePage {
   async verifyWelcomeCarousel() {
@@ -326,6 +327,81 @@ class AppLifecyclePage {
     }
     const german = $('//*[contains(@text,"Willkommen") or contains(@text,"Anmelden") or contains(@text,"Weiter") or contains(@text,"Handynummer")]')
     if (await german.isExisting().catch(() => false)) throw new Error(`TC6096: German text "${await german.getText()}" shown`)
+  }
+
+  private get notificationPromptAndroid() {
+    return $('//*[@resource-id="com.android.permissioncontroller:id/permission_message" and contains(@text,"notifications")] | //*[contains(@resource-id,"permissioncontroller") and contains(@text,"send you notifications")]')
+  }
+
+  private async notificationsGrantedAndroid() {
+    const granted = await browser.execute('mobile: getPermissions', { type: 'granted', appPackage: this.appPackageAndroid() }) as string[]
+    return granted.includes('android.permission.POST_NOTIFICATIONS')
+  }
+
+  private appPackageAndroid() {
+    const caps = browser.capabilities as Record<string, unknown>
+    return String(caps['appium:appPackage'] || caps.appPackage || process.env.BS_ANDROID_APP_PACKAGE || 'com.moneybase.qa')
+  }
+
+  /**
+   * BrowserStack grants runtime permissions at install even with autoGrantPermissions off, so the notification
+   * permission specs revoke POST_NOTIFICATIONS (pm revoke, which also stops the app) before logging in, then relaunch.
+   */
+  async revokeNotificationPermissionAndroid() {
+    const pkg = this.appPackageAndroid()
+    await browser.execute('mobile: changePermissions', { permissions: ['android.permission.POST_NOTIFICATIONS'], action: 'revoke', appPackage: pkg })
+    await browser.pause(1500)
+    await browser.activateApp(pkg)
+    await browser.pause(2000)
+    console.log(`[TC6084] POST_NOTIFICATIONS revoked; granted now: ${await this.notificationsGrantedAndroid()}`)
+  }
+
+  /**
+   * Lead TC6084 / TC6085 (Android 13+, Android 2.28): with permissions not auto-granted (wdio.conf for these specs), the
+   * system "Allow Moneybase to send you notifications?" prompt appears after the first login. Allow grants
+   * POST_NOTIFICATIONS; "Don't allow" leaves the app on Home without it, and after a restart and passcode login the app
+   * still works with notifications off (Android may ask once more; that prompt is denied too). Starts logged in, on Home or under the prompt.
+   */
+  async verifyNotificationPromptAndroid(answer: 'allow' | 'deny') {
+    const info = await browser.execute('mobile: deviceInfo') as { apiVersion?: string }
+    if (Number(info?.apiVersion) < 33) throw new Error(`TEST_PRECONDITION: needs Android 13+ (API ${info?.apiVersion})`)
+    if (await this.notificationsGrantedAndroid()) throw new Error('TEST_PRECONDITION: notifications are already granted (permissions were auto-granted)')
+    await this.notificationPromptAndroid.waitForDisplayed({ timeout: 30000, timeoutMsg: 'TC6084: no notification permission prompt after the first login' })
+    console.log(`[TC6084] prompt: ${await this.notificationPromptAndroid.getText()}`)
+    const button = answer === 'allow'
+      ? $('//*[@resource-id="com.android.permissioncontroller:id/permission_allow_button"]')
+      : $('//*[@resource-id="com.android.permissioncontroller:id/permission_deny_button"]')
+    await button.click()
+    await this.notificationPromptAndroid.waitForDisplayed({ timeout: 10000, reverse: true })
+    await HomeScreenPage.waitForHomeLoaded()
+    const granted = await this.notificationsGrantedAndroid()
+    console.log(`[TC608${answer === 'allow' ? 4 : 5}] after ${answer}: POST_NOTIFICATIONS granted=${granted}`)
+    if (answer === 'allow' && !granted) throw new Error('TC6084: Allow on the notification prompt did not grant notifications')
+    if (answer === 'deny') {
+      if (granted) throw new Error("TC6085: notifications are granted after Don't allow")
+      const pkg = this.appPackageAndroid()
+      await browser.terminateApp(pkg)
+      await browser.pause(1500)
+      await browser.activateApp(pkg)
+      // The reopened app asks only for the passcode (TC5632); enter it and wait for Home without answering any prompt.
+      const keypad = $('//*[contains(@resource-id,"keypad_text_1")]')
+      await keypad.waitForDisplayed({ timeout: 40000, timeoutMsg: 'TC6085: the reopened app did not ask for the passcode' })
+      await (loginPage as unknown as { enterAndroidPinWithRetryIfStillOnPasscode(pin: string): Promise<void> }).enterAndroidPinWithRetryIfStillOnPasscode(AUTH.pin)
+      const homeOrPrompt = async () => (await $('//*[@resource-id="home_screen" or contains(@resource-id,"dashboardContainer")]').isExisting().catch(() => false))
+        || (await this.notificationPromptAndroid.isExisting().catch(() => false))
+      await browser.waitUntil(homeOrPrompt, { timeout: 45000, interval: 1000, timeoutMsg: 'TC6085: Home did not appear after the passcode' })
+      await browser.pause(5000)
+      // Android 13+ lets an app ask once more after a single denial, so a second prompt is allowed: deny it again.
+      if (await this.notificationPromptAndroid.isDisplayed().catch(() => false)) {
+        console.log("[TC6085] asked once more after the restart (Android allows a second request); Don't allow again")
+        // The second prompt's deny button is permission_deny_and_dont_ask_again_button.
+        await $('//*[starts-with(@resource-id,"com.android.permissioncontroller:id/permission_deny")]').click()
+        await this.notificationPromptAndroid.waitForDisplayed({ timeout: 10000, reverse: true })
+      } else console.log('[TC6085] no prompt after restart and passcode login')
+      await HomeScreenPage.waitForHomeLoaded()
+      if (await this.notificationsGrantedAndroid()) throw new Error("TC6085: notifications are granted after Don't allow")
+      console.log('[TC6085] Home works with notifications denied')
+    }
   }
 
   /**

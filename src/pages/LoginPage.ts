@@ -163,6 +163,7 @@ export class LoginPage extends BasePage {
     }
 
     // System permissions
+    if (this.keepAndroidPermissionPrompts && await $('//*[contains(@resource-id,"com.android.permissioncontroller")]').isExisting().catch(() => false)) return
     if (await clickIfVisible(permissionAllow)) return
     if (await clickIfVisible(permissionAllowLegacy)) return
     if (await clickIfVisible(permissionAllowText)) return
@@ -1304,6 +1305,8 @@ get payRootAndroid() {
 
 /** Opt-in per spec: close the post-login "Verification is required" screen instead of failing. */
 closeVerificationRequired = false
+// Permission specs (TC6084/TC6085) answer the system notification prompt themselves; the login must not press Allow.
+keepAndroidPermissionPrompts = false
 
 /** Closes the post-login "Verification is required" screen with its Back action; true when it was shown. */
 async dismissVerificationRequiredIfShownAndroid() {
@@ -1352,7 +1355,9 @@ async waitForPostOtpNextStep(timeout = 30000) {
 		    const home = await this.isHomeLoaded()
 	    const mainShellShown = await this.isAndroidMainShellShown()
 	    const passcodeShown = await this.isIOSPasscodeScreenShown()
-	    return continueVisible || successVisible || applePay || home || mainShellShown || passcodeShown
+	    // Permission specs: the system notification prompt counts as reaching Home; the spec answers it.
+	    const keptPrompt = this.keepAndroidPermissionPrompts && await $('//*[contains(@resource-id,"com.android.permissioncontroller")]').isExisting().catch(() => false)
+	    return continueVisible || successVisible || applePay || home || mainShellShown || passcodeShown || keptPrompt
   }, {
     timeout,
     interval: 400,
@@ -1434,6 +1439,9 @@ async waitForHome(timeout = 30000) {
             || await this.isAndroidMainShellShown()
           if (homeAfterTap) return true
         }
+
+        // Permission specs: the system notification prompt over Home counts as logged in; the spec answers it.
+        if (this.keepAndroidPermissionPrompts && await $('//*[contains(@resource-id,"com.android.permissioncontroller")]').isExisting().catch(() => false)) return true
 
         await this.dismissCommonAndroidAlert(3000).catch(() => false)
 

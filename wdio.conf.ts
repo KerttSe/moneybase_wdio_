@@ -156,8 +156,10 @@ const browserStackLocaleCaps = deviceLocale
   : {}
 
 // Device Settings specs that need their own device setup, matched on the file name without the lead number.
-const deviceSettingsBySpec: Record<string, { locale?: string; timezone?: string }> = {
+const deviceSettingsBySpec: Record<string, { locale?: string; timezone?: string; autoGrantPermissions?: boolean }> = {
   'settings.nonEnglishDevice.spec.ts': { locale: 'de_DE' },
+  'permissions.notificationsAllow.spec.ts': { autoGrantPermissions: false },
+  'permissions.notificationsDeny.spec.ts': { autoGrantPermissions: false },
 }
 const deviceSettingsForSpec = (specName: string) => deviceSettingsBySpec[specName.replace(/^(?:(?:TC\d+|INV\d+|\+\d+)_?)+\./, '')]
 
@@ -526,6 +528,7 @@ export const config: WebdriverIO.Config = {
       const [language, region] = deviceSettings.locale.split('_')
       Object.assign(sessionCaps, { 'appium:language': language, 'appium:locale': region || language })
     }
+    if (deviceSettings?.autoGrantPermissions === false) sessionCaps['appium:autoGrantPermissions'] = false
     if (deviceSettings?.timezone) {
       sessionCaps['bstack:options'] = { ...(sessionCaps['bstack:options'] as Record<string, unknown>), timezone: deviceSettings.timezone }
     }

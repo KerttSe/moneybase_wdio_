@@ -2798,6 +2798,38 @@ export default class AddBeneficiaryPage extends BasePage {
   }
 
   /**
+   * Lead TC5681 (Android 2.28): the add-beneficiary country list is searchable and a tapped result becomes the selected
+   * country on the country step. Nothing is saved; the flow is left with Back.
+   */
+  async verifyCountrySearchAndSelectAndroid(country = 'Germany') {
+    await this.startAddBeneficiaryAndroid()
+    const person = this.byAndroidResId('beneficiaryTypeSelection_card_anotherPerson')
+    await person.waitForExist({ timeout: 15000, timeoutMsg: 'TC5681: the beneficiary type selection did not open' })
+    await this.tap(person)
+    await this.countryPickerAndroid.waitForExist({ timeout: 15000, timeoutMsg: 'TC5681: the country step has no country picker' })
+    await this.tap(this.countryPickerAndroid)
+    await this.countrySearchInputAndroid.waitForExist({ timeout: 15000, timeoutMsg: 'TC5681: the country search did not open' })
+    const rows = async () => [...String(await browser.getPageSource()).matchAll(/class="android.widget.TextView"[^>]* text="([^"]+)"/g)].map((x) => x[1])
+    const before = (await rows()).length
+    await this.countrySearchInputAndroid.setValue(country.slice(0, 4))
+    await browser.pause(1500)
+    const filtered = await rows()
+    console.log(`[TC5681] "${country.slice(0, 4)}" -> ${filtered.join(' | ')}`)
+    if (!filtered.includes(country)) throw new Error(`TC5681: searching "${country.slice(0, 4)}" does not list ${country}`)
+    if (filtered.length >= before) throw new Error('TC5681: the country search did not narrow the list')
+    await browser.hideKeyboard().catch(() => {})
+    await this.tap($(`//android.widget.TextView[@text="${country}"]`))
+    await browser.waitUntil(async () => String(await this.countryPickerAndroid.getText().catch(() => '')).includes(country)
+      || (await $(`//*[contains(@resource-id,"addBeneficiaryCountrySelection_picker_country")]//*[@text="${country}"]`).isExisting().catch(() => false)), {
+      timeout: 10000, interval: 500, timeoutMsg: `TC5681: the country step does not show ${country} after selecting it`,
+    })
+    for (let i = 0; i < 4 && !(await person.isDisplayed().catch(() => false)); i += 1) {
+      await browser.back()
+      await browser.pause(1200)
+    }
+  }
+
+  /**
    * Lead TC5377 (Android 2.28): a Malta IBAN with a German BIC is not accepted — Continue is disabled, or tapping it
    * keeps the bank details screen with an error. Starts on the filled validation details form; no OTP is reached.
    */
