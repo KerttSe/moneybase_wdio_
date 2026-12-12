@@ -317,6 +317,20 @@ export default class AuthenticationPage extends BasePage {
    * Lead TC5632 (Android 2.28): once a mobile number has been used on the device (logged in), closing and reopening
    * the app goes straight to the passcode login — the Welcome carousel is not shown again.
    */
+  /** Lead TC5632 (iOS 2.26): after a login, relaunching the app skips Welcome and asks for the passcode. */
+  async verifyWelcomeSkippedAfterLoginIOS(bundleId = 'com.moneybase.quality') {
+    await browser.execute('mobile: terminateApp', { bundleId })
+    await browser.pause(1500)
+    await browser.execute('mobile: activateApp', { bundleId })
+    const welcome = $('-ios predicate string:name == "welcomeToMoneybase_screen" OR name == "welcomeToMoneybase_button_signIn"')
+    const passcode = $('-ios predicate string:name == "loginKeyPad_1" OR label == "Please enter your passcode" OR label == "Welcome Back"')
+    await browser.waitUntil(async () => (await welcome.isExisting().catch(() => false)) || (await passcode.isExisting().catch(() => false)), {
+      timeout: 40000, interval: 1000, timeoutMsg: 'TC5632: after reopening the app neither Welcome nor the passcode login appeared (iOS)',
+    })
+    if (await welcome.isExisting().catch(() => false)) throw new Error('TC5632: Welcome came back after a mobile number had been used on the device (iOS)')
+    console.log('[TC5632] iOS reopened app went straight to the passcode login')
+  }
+
   async verifyWelcomeSkippedAfterLoginAndroid() {
     await driver.terminateApp(this.androidAppPackage)
     await browser.pause(1500)
