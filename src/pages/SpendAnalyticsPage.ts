@@ -490,6 +490,25 @@ class SpendAnalyticsPage extends BasePage {
     }
   }
 
+  /** iOS: the period shown under the chart ("This Week", "Dec 1 to Dec 7", ...). */
+  private async periodTextIOS() {
+    const src = String(await browser.getPageSource())
+    const labels = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"[^>]*?visible="true"/g)].map((m) => m[1])
+    const week = /^(This Week|Last Week|[A-Z][a-z]{2,8} \d{1,2}( to |\s*[-–]\s*)[A-Z][a-z]{2,8} \d{1,2}.*)$/
+    return labels.find((t) => week.test(t)) ?? ''
+  }
+
+  /** Lead TC5732 (iOS 2.26): a week without spending shows "No transactions in this period" and 0.00 spent. */
+  public async verifyEmptyPeriodShowsNoTransactionsIOS() {
+    if (!(await this.spendDetailsHeaderIOS.isExisting().catch(() => false))) await this.openDetails()
+    // iOS cannot swipe to older weeks, so the empty state is checked on a period ROG has no spending in (This Week).
+    await this.changePeriod('Weekly')
+    await this.noTransactionsIOS.waitForExist({ timeout: 10000, timeoutMsg: 'TC5732: the period without spending shows no empty state (iOS)' })
+    const spent = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "^[€$£]0[.,]00$"')
+    if (!(await spent.isExisting().catch(() => false))) throw new Error('TC5732: an empty period should show 0.00 spent (iOS)')
+    console.log(`[TC5732] iOS ${await this.periodTextIOS()}: No transactions in this period`)
+  }
+
   /** Lead TC5732 (Android): a period without spending shows "No transactions" and €0.00 spent. */
   public async verifyEmptyPeriodShowsNoTransactionsAndroid() {
     if (!(await this.periodPickerAndroid.isDisplayed().catch(() => false))) await this.openDetails()
