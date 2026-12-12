@@ -69,6 +69,29 @@ class DeepLinkPage extends BasePage {
     }
   }
 
+  /**
+   * Lead TC5611 (Android 2.28): moneybase://portfolio tapped outside the app (not from a Storyly story) only brings the
+   * app forward: it stays on the screen it was on (Welcome signed out, Home logged in) and opens no portfolio screen.
+   */
+  async verifyExternalPortfolioLinkDoesNothingAndroid() {
+    const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]')
+    const home = $('//*[@resource-id="home_screen" or contains(@resource-id,"dashboardContainer")]')
+    await browser.waitUntil(async () => (await welcome.isExisting().catch(() => false)) || (await home.isExisting().catch(() => false)), {
+      timeout: 40000, interval: 1000, timeoutMsg: 'TEST_PRECONDITION: neither Welcome nor Home is shown',
+    })
+    const start = (await welcome.isExisting().catch(() => false)) ? 'Welcome' : 'Home'
+    const startEl = start === 'Welcome' ? welcome : home
+    await browser.execute('mobile: pressKey', { keycode: 3 })
+    await browser.pause(2000)
+    const opened = await this.openAsTappedLinkAndroid('moneybase://portfolio')
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/ (?:text|content-desc|resource-id)="([^"]{2,60})"/g)].map((m) => m[1]).filter((t) => !t.startsWith('com.moneybase.qa:id/')).slice(0, 14).join(' | ')
+    console.log(`[TC5611] from ${start}: moneybase://portfolio -> ${opened.pkg} ${opened.activity}; ${texts}`)
+    if (opened.pkg !== this.pkg) throw new Error(`TC5611: moneybase://portfolio did not bring the app forward (${opened.pkg})`)
+    if (!(await startEl.isDisplayed().catch(() => false))) throw new Error(`TC5611: moneybase://portfolio moved the app away from ${start}: ${texts}`)
+    const portfolio = $('//*[contains(@resource-id,"portfolio") or contains(@text,"Portfolio Performance") or contains(@resource-id,"invest_screen")]')
+    if (await portfolio.isExisting().catch(() => false)) throw new Error(`TC5611: moneybase://portfolio opened a portfolio screen: ${texts}`)
+  }
+
   /** Android Settings "Open by default" for the app; returns its "Open supported links" switch. */
   private async openByDefaultToggleAndroid() {
     const sw = $('//*[@text="Open supported links"]/ancestor::*[.//android.widget.Switch or .//*[@checkable="true"]][1]//*[@checkable="true"]')
