@@ -349,6 +349,53 @@ export default class AuthenticationPage extends BasePage {
    * to our Terms & Privacy Policy." each open a browser sheet over the app; Back returns to Welcome. Needs a fresh
    * install (BrowserStack) so Welcome is shown. The links are spans of one text, so the tap points are tried along it.
    */
+  /** Lead TC5629 (iOS 2.26): "Terms" and "Privacy Policy" in the Welcome text each open a browser sheet; closing it returns to Welcome. */
+  async verifyWelcomeTermsAndPrivacyLinksIOS(bundleId = 'com.moneybase.quality') {
+    const welcome = $('~welcomeToMoneybase_screen')
+    await welcome.waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome is not shown (iOS)' })
+    const agree = $('-ios predicate string:label CONTAINS "By continuing you agree"')
+    await agree.waitForExist({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: Welcome has no Terms & Privacy text (iOS)' })
+    const text = String(await agree.getAttribute('label'))
+    const rect = await browser.getElementRect((await agree.getElement()).elementId)
+    console.log(`[TC5629] iOS "${text}" rect ${JSON.stringify(rect)}`)
+    const opened = async () => {
+      if (Number(await browser.execute('mobile: queryAppState', { bundleId: 'com.apple.mobilesafari' }).catch(() => 0)) === 4) return 'Safari'
+      const sheet = $('-ios predicate string:type == "XCUIElementTypeWebView" OR (type == "XCUIElementTypeButton" AND label IN {"Done", "Close"})')
+      return (await sheet.isExisting().catch(() => false)) && !(await agree.isDisplayed().catch(() => false)) ? 'in-app browser sheet' : ''
+    }
+    const closeSheet = async () => {
+      const done = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Done", "Close"}')
+      if (await done.isExisting().catch(() => false)) await done.click()
+      else await browser.execute('mobile: activateApp', { bundleId })
+      await browser.pause(2000)
+      await agree.waitForExist({ timeout: 15000, timeoutMsg: 'TC5629: closing the sheet did not return to Welcome (iOS)' })
+    }
+    const tryLink = async (word: string) => {
+      const link = $(`-ios predicate string:type == "XCUIElementTypeLink" AND label CONTAINS[c] "${word.split(' ')[0]}"`)
+      if (await link.isExisting().catch(() => false)) {
+        await link.click()
+        await browser.pause(3000)
+        const how = await opened()
+        if (how) { console.log(`[TC5629] iOS ${word} link opened ${how}`); await closeSheet(); return }
+      }
+      const k = text.indexOf(word.split(' ')[0])
+      const lines = Math.max(1, Math.round(rect.height / 18))
+      for (const line of [...Array(lines).keys()].reverse()) {
+        for (const r of [(k + word.length / 2) / text.length, (k + 1) / text.length]) {
+          const x = Math.round(rect.x + rect.width * Math.min(0.97, r * (lines > 1 ? lines : 1) % 1 || r))
+          const y = Math.round(rect.y + (rect.height / lines) * (line + 0.5))
+          await browser.action('pointer', { parameters: { pointerType: 'touch' } }).move({ x, y }).down().pause(80).up().perform()
+          await browser.pause(3000)
+          const how = await opened()
+          if (how) { console.log(`[TC5629] iOS ${word} at (${x},${y}) opened ${how}`); await closeSheet(); return }
+        }
+      }
+      throw new Error(`TC5629: tapping "${word}" in the Welcome text opened no browser sheet (iOS)`)
+    }
+    await tryLink('Terms')
+    await tryLink('Privacy Policy')
+  }
+
   async verifyWelcomeTermsAndPrivacyLinksAndroid() {
     const terms = $('//*[contains(@text,"By continuing you agree")]')
     await terms.waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome with the Terms & Privacy text is not shown' })
