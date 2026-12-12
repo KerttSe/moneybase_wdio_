@@ -6,8 +6,8 @@ describe('[TC6020] [TC6096] App language on a non-English device', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   it('[TC6020/TC6096] With a German device language the app stays in English', async function () {
-    // Android 2.28; the device language comes from the BrowserStack session (appium:language/locale).
-    if (!browser.isAndroid) return this.skip()
-    await page.verifyAppStaysEnglishOnNonEnglishDeviceAndroid()
+    // Android 2.28 and iOS 2.26; the device language comes from the BrowserStack session (appium:language/locale).
+    if (browser.isIOS) await page.verifyAppStaysEnglishOnNonEnglishDeviceIOS()
+    else await page.verifyAppStaysEnglishOnNonEnglishDeviceAndroid()
   })
 })

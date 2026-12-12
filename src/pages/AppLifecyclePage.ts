@@ -339,6 +339,30 @@ class AppLifecyclePage {
    * Lead TC6096 / TC6020 (Android 2.28): with a German device language (de_DE, set by wdio.conf for this spec) the app
    * stays in English on Welcome and the mobile number screen. No login.
    */
+  /** Lead TC6096 / TC6020 (iOS 2.26): with a German device language (de_DE from wdio.conf) Welcome and the mobile number screen stay English. */
+  async verifyAppStaysEnglishOnNonEnglishDeviceIOS() {
+    // XCUITest starts the app with -AppleLanguages/-AppleLocale from the session caps; the device itself stays en_US,
+    // so the app language is read from the caps the session was started with.
+    const caps = browser.capabilities as Record<string, unknown>
+    const language = String(caps['appium:language'] ?? caps.language ?? '')
+    const locale = String(caps['appium:locale'] ?? caps.locale ?? '')
+    const info = await browser.execute('mobile: deviceInfo').catch(() => ({})) as { currentLocale?: string }
+    console.log(`[TC6096] iOS app language ${language}, locale ${locale}; device currentLocale ${info?.currentLocale}`)
+    if (!language || /^en/i.test(language)) throw new Error(`TEST_PRECONDITION: the app must be started with a non-English language (iOS language ${language || '-'})`)
+    // iOS writes the button "Sign in"; compare ignoring case.
+    const shown = (text: string) => $(`-ios predicate string:label ==[c] "${text}" OR name ==[c] "${text}"`)
+    await $('~welcomeToMoneybase_screen').waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear (iOS)' })
+    for (const text of ['Welcome to Moneybase', 'Sign In']) {
+      await shown(text).waitForExist({ timeout: 10000, timeoutMsg: `TC6096: Welcome on a ${locale} device does not show "${text}" (iOS)` })
+    }
+    await $('~welcomeToMoneybase_button_signIn').click()
+    for (const text of ['Hello! Welcome to moneybase', 'Continue']) {
+      await shown(text).waitForExist({ timeout: 15000, timeoutMsg: `TC6096: the mobile number screen on a ${locale} device does not show "${text}" (iOS)` })
+    }
+    const german = $('-ios predicate string:label CONTAINS "Willkommen" OR label CONTAINS "Anmelden" OR label CONTAINS "Weiter" OR label CONTAINS "Handynummer"')
+    if (await german.isExisting().catch(() => false)) throw new Error(`TC6096: German text "${await german.getAttribute('label')}" shown (iOS)`)
+  }
+
   async verifyAppStaysEnglishOnNonEnglishDeviceAndroid() {
     await browser.switchContext('NATIVE_APP')
     const info = await browser.execute('mobile: deviceInfo') as { locale?: string }

@@ -526,7 +526,9 @@ export const config: WebdriverIO.Config = {
     const deviceSettings = useBrowserStack ? deviceSettingsForSpec(specName) : undefined
     if (deviceSettings?.locale) {
       const [language, region] = deviceSettings.locale.split('_')
-      Object.assign(sessionCaps, { 'appium:language': language, 'appium:locale': region || language })
+      // XCUITest wants the full locale (de_DE) and passes both to the app at launch; Android takes the region alone.
+      const ios = String(sessionCaps.platformName ?? platformFilter).toLowerCase() === 'ios'
+      Object.assign(sessionCaps, { 'appium:language': language, 'appium:locale': ios ? deviceSettings.locale : (region || language) })
     }
     if (deviceSettings?.autoGrantPermissions === false) sessionCaps['appium:autoGrantPermissions'] = false
     if (deviceSettings?.timezone) {
