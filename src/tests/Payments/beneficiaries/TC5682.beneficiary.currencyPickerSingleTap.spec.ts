@@ -9,8 +9,8 @@ describe('[TC5682] PAY-068 [TC3339] Currency picker single tap', function () {
 
   it('[TC3339] One tap on a currency closes the picker and applies it, with no confirm button', async function () {
     // Android 2.28 addBeneficiaryCountrySelection_* ids; iOS is not mapped yet.
-    if (!browser.isAndroid) return this.skip()
     await loginPage.loginFlow(AUTH)
-    await new AddBeneficiaryPage().verifyCurrencyPickerSingleTapAndroid()
+    if (browser.isIOS) await new AddBeneficiaryPage().verifyCurrencyPickerSingleTapIOS()
+    else await new AddBeneficiaryPage().verifyCurrencyPickerSingleTapAndroid()
   })
 })

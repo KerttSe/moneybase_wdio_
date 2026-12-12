@@ -2945,6 +2945,32 @@ export default class AddBeneficiaryPage extends BasePage {
    * TC3339 (Android 2.28): on the beneficiary country/currency step, one tap on a currency row closes the currency
    * picker and applies the currency — there is no Done/Confirm button in the picker. Nothing is saved.
    */
+  /** Lead TC5682 / TC3339 (iOS 2.26): one tap on US Dollar picks it and closes the currency picker; no separate confirm. */
+  async verifyCurrencyPickerSingleTapIOS() {
+    await this.openAnotherPersonBeneficiaryIOS()
+    const picker = $('~addBeneficiary_button_currencySelector')
+    await picker.waitForExist({ timeout: 15000, timeoutMsg: 'TC3339: the country/currency step has no currency picker (iOS)' })
+    await this.tap(picker)
+    const usd = $('-ios predicate string:type IN {"XCUIElementTypeStaticText","XCUIElementTypeCell","XCUIElementTypeButton"} AND (label == "US Dollar" OR label == "USD" OR label BEGINSWITH "US Dollar")')
+    const search = this.countrySearchInputIOS
+    if (!(await usd.waitForExist({ timeout: 8000 }).then(() => true).catch(() => false)) && (await search.isExisting().catch(() => false))) {
+      await search.setValue('US Dollar')
+      await browser.pause(1500)
+    }
+    await usd.waitForExist({ timeout: 10000, timeoutMsg: 'TC3339: the currency picker did not list US Dollar (iOS)' })
+    console.log(`[TC3339] iOS currency picker: ${(await this.screenTextsIOS()).slice(0, 20).join(' | ')}`)
+    const confirm = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Done", "Confirm", "Apply", "Select", "OK"}')
+    if (await confirm.isExisting().catch(() => false)) throw new Error('TC3339: the currency picker has a separate confirm button (iOS)')
+    await usd.click()
+    await browser.waitUntil(async () => !(await search.isExisting().catch(() => false)) && (await $('~addBeneficiary_button_continue').isExisting().catch(() => false)), {
+      timeout: 5000, interval: 300, timeoutMsg: 'TC3339: one tap on US Dollar did not close the currency picker (iOS)',
+    })
+    if (await confirm.isExisting().catch(() => false)) throw new Error('TC3339: a confirm button appeared after tapping a currency (iOS)')
+    const texts = await this.screenTextsIOS()
+    console.log(`[TC3339] iOS step after the tap: ${texts.slice(0, 15).join(' | ')}`)
+    if (!texts.some((t) => /US Dollar|USD/.test(t))) throw new Error('TC3339: the picked currency (US Dollar) is not shown on the country/currency step (iOS)')
+  }
+
   async verifyCurrencyPickerSingleTapAndroid() {
     await this.startAddBeneficiaryAndroid()
     const person = this.byAndroidResId('beneficiaryTypeSelection_card_anotherPerson')
