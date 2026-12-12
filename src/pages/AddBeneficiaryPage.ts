@@ -3264,6 +3264,67 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.byAndroidResId('pay_screen').waitForDisplayed({ timeout: 10000 })
   }
 
+  private async payTextsIOS() {
+    const src = String(await browser.getPageSource())
+    return [...src.matchAll(/<XCUIElementType(?:StaticText|Button|Cell|SearchField) [^>]*?(?:label|name)="([^"]*)"/g)].map((m) => m[1].replace(/&#10;/g, ' / '))
+  }
+
+  private async openPayTabIOS() {
+    await $('~Pay').click()
+    await browser.pause(2000)
+    const permission = $('-ios predicate string:name == "ic_contacts_permission" OR label == "Enable Contacts"')
+    if (await permission.isExisting().catch(() => false)) await this.dismissContactsPermissionIOS()
+    await $('~pay_screen_view').waitForExist({ timeout: 20000, timeoutMsg: 'Pay tab did not open (iOS)' })
+  }
+
+  /** Lead TC5791 (iOS 2.26): Pay shows search, recent payees and New, which offers Add Beneficiary. Nothing is paid. */
+  async verifyPayTabLoadsIOS() {
+    await this.openPayTabIOS()
+    // The search bar sits in the navigation bar and shows once the list is pulled down.
+    const search = $('~pay_textInput_search')
+    const { width, height } = await browser.getWindowSize()
+    for (let i = 0; i < 3 && !(await search.waitForExist({ timeout: 3000 }).then(() => true).catch(() => false)); i++) {
+      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.3), toX: Math.round(width / 2), toY: Math.round(height * 0.7), duration: 0.3 })
+      await browser.pause(1000)
+    }
+    await search.waitForExist({ timeout: 5000, timeoutMsg: 'Pay tab search is missing (iOS)' })
+    const recent = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label BEGINSWITH "Sent " OR label BEGINSWITH "Received " OR label == "Recent Payees" OR label == "Recent")')
+    const seen = await recent.waitForExist({ timeout: 25000 }).then(() => true).catch(() => false)
+    console.log(`[TC5791] iOS Pay: ${(await this.payTextsIOS()).slice(0, 40).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    if (!seen) throw new Error('TC5791: Pay tab did not load any recent payee (iOS)')
+    await $('~pay_button_add').click()
+    const add = $('-ios predicate string:label == "Add Beneficiary" OR name == "pay_button_addBeneficiary"')
+    await add.waitForExist({ timeout: 10000, timeoutMsg: 'TC5791: New on the Pay tab does not offer Add Beneficiary (iOS)' })
+    console.log(`[TC5791] iOS New: ${(await this.payTextsIOS()).slice(0, 30).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    await this.closeNewTransferIOS()
+  }
+
+  private async closeNewTransferIOS() {
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Cancel", "Close", "close", "Back"} OR name IN {"Cancel", "close", "Back"})')
+    if (await close.isExisting().catch(() => false)) await close.click()
+    else {
+      const { width, height } = await browser.getWindowSize()
+      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.15), toX: Math.round(width / 2), toY: Math.round(height * 0.9), duration: 0.2 })
+    }
+    await browser.pause(1500)
+  }
+
+  /** Lead TC5800 (iOS 2.26): New Transfer lists recipients under group headers, bank accounts with their IBAN. Nothing is paid. */
+  async verifyNewTransferGroupsIOS() {
+    if (!(await $('~pay_screen_view').isExisting().catch(() => false))) await this.openPayTabIOS()
+    await $('~pay_button_add').click()
+    await browser.pause(2000)
+    const texts = await this.payTextsIOS()
+    const known = ['Friends on Moneybase', 'Other Persons Bank Accounts', 'My Bank Accounts', 'Business Bank Accounts', 'Other Contacts']
+    const groups = known.filter((g) => texts.includes(g))
+    const i = texts.indexOf('Other Persons Bank Accounts')
+    const iban = i >= 0 ? texts.slice(i + 1, i + 8).find((t) => /(^| \/ )[A-Z]{2}\d{2}( ?[A-Z0-9]{4})+/.test(t)) || '' : ''
+    console.log(`[TC5800] New Transfer groups (iOS): ${groups.join(' | ')}; bank account IBAN shown: ${iban ? 'yes' : 'no'}; screen: ${texts.slice(0, 25).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    if (groups.length < 2) throw new Error(`TC5800: New Transfer should list recipients by group (iOS); groups: ${groups.join(', ') || 'none'}`)
+    if (i >= 0 && !iban) throw new Error('TC5800: bank account recipients should show their IBAN (iOS)')
+    await this.closeNewTransferIOS()
+  }
+
   /** Lead TC5372 (iOS 2.26): the own IBAN is refused without a message: Continue goes inactive and OTP never opens. */
   async verifyOwnIbanRejectedIOS(ownIban: string) {
     await this.enterValidationField('iban', ownIban)
