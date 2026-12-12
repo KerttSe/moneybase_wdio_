@@ -39,6 +39,46 @@ class DeepLinkPage extends BasePage {
     console.log(`[TC6104] https://stglive.moneybase.com/reports -> ${stglive.pkg} ${stglive.activity} (logged only)`)
     await browser.activateApp(this.pkg)
   }
+
+  /**
+   * Lead TC6105 (Android 2.28): with "Open supported links" turned off for Moneybase (Android Settings > Apps >
+   * Open by default), the same Moneybase web link no longer opens the app; it opens in the browser. The setting is
+   * turned back on at the end. Signed out.
+   */
+  async verifyWebLinkWithSupportedLinksOffAndroid() {
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]').waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear' })
+    const toggle = await this.openByDefaultToggleAndroid()
+    const was = await toggle.getAttribute('checked')
+    console.log(`[TC6105] Open supported links was ${was}`)
+    if (was === 'true') await toggle.click()
+    await browser.pause(1500)
+    if ((await (await this.openByDefaultToggleAndroid()).getAttribute('checked')) !== 'false') throw new Error('TC6105: could not turn Open supported links off')
+    try {
+      await browser.execute('mobile: pressKey', { keycode: 3 })
+      await browser.pause(2000)
+      const off = await this.openAsTappedLinkAndroid('https://mbistg.onelink.me/GOYt')
+      const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/ (?:text|content-desc)="([^"]{2,60})"/g)].map((m) => m[1]).slice(0, 12).join(' | ')
+      console.log(`[TC6105] supported links off: https://mbistg.onelink.me/GOYt -> ${off.pkg} ${off.activity}; ${texts}`)
+      if (off.pkg === this.pkg) throw new Error('TC6105: the web link still opened the app with Open supported links off')
+    } finally {
+      const t = await this.openByDefaultToggleAndroid()
+      if ((await t.getAttribute('checked')) === 'false') await t.click()
+      await browser.pause(1000)
+      console.log(`[TC6105] Open supported links restored: ${await (await this.openByDefaultToggleAndroid()).getAttribute('checked')}`)
+      await browser.activateApp(this.pkg)
+    }
+  }
+
+  /** Android Settings "Open by default" for the app; returns its "Open supported links" switch. */
+  private async openByDefaultToggleAndroid() {
+    const sw = $('//*[@text="Open supported links"]/ancestor::*[.//android.widget.Switch or .//*[@checkable="true"]][1]//*[@checkable="true"]')
+    if (!(await sw.isExisting().catch(() => false))) {
+      await browser.execute('mobile: startActivity', { action: 'android.settings.APP_OPEN_BY_DEFAULT_SETTINGS', uri: `package:${this.pkg}` })
+      await browser.pause(3000)
+    }
+    await sw.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: Android Open by default settings show no Open supported links switch' })
+    return sw
+  }
 }
 
 export default new DeepLinkPage()
