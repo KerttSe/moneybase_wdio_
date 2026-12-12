@@ -5,9 +5,9 @@ import home from '../../../pages/HomeScreenPage'
 
 describe('[TC5704] Home header IBAN copy', function () {
   it('Long-press on the header IBAN copies it to the clipboard', async function () {
-    if (!browser.isAndroid) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
-    await home.verifyHeaderIbanLongPressCopiesAndroid()
+    if (browser.isIOS) await home.verifyHeaderIbanLongPressCopiesIOS()
+    else await home.verifyHeaderIbanLongPressCopiesAndroid()
   })
 })

@@ -2702,6 +2702,46 @@ class HomeScreenPage extends BasePage {
     if (await $('//*[@resource-id="com.android.systemui:id/editor_root" or @resource-id="com.android.systemui:id/clipboard_preview"]').isExisting()) await browser.back()
     await this.waitForHomeLoaded(10000)
   }
+  /** Lead TC5704 (iOS 2.26): long-press on the Home header "Deposit details" copies the wallet IBAN. */
+  public async verifyHeaderIbanLongPressCopiesIOS() {
+    const expected = await this.readHeaderIbanIOS()
+    if (!/^MT\d{2}[A-Z]{4}\d{5}[A-Z0-9]{18}$/.test(expected)) throw new Error(`Deposit details does not show a Maltese IBAN (iOS): ${expected}`)
+    const deposit = $('~home_wallet_iban')
+    await browser.execute('mobile: touchAndHold', { elementId: (await deposit.getElement()).elementId, duration: 1.5 })
+    const toast = $('-ios predicate string:label CONTAINS[c] "copied"')
+    const toastSeen = await toast.waitForExist({ timeout: 5000 }).then(() => true).catch(() => false)
+    const texts = [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button|Alert) [^>]*?label="([^"]*)"/g)].map((m) => m[1]).slice(0, 25).join(' | ')
+    if (!toastSeen) throw new Error(`TC5704: no "copied" confirmation after long-press on Deposit details (iOS): ${texts}`)
+    // BrowserStack real iPhones do not return the pasteboard to Appium, so the copy is checked by pasting into Home search.
+    const search = $('//XCUIElementTypeSearchField[@name="Search" or @label="Search"]')
+    // The Home search hides once the screen scrolls; pull the list down to bring it back.
+    const { width, height } = await browser.getWindowSize()
+    for (let i = 0; i < 3 && !(await search.isExisting().catch(() => false)); i++) {
+      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.4), toX: Math.round(width / 2), toY: Math.round(height * 0.75), duration: 0.3 })
+      await browser.pause(1000)
+    }
+    await search.waitForExist({ timeout: 10000, timeoutMsg: 'TC5704: Home search field not found for the paste check (iOS)' })
+    await search.click()
+    await browser.pause(800)
+    const paste = $('-ios predicate string:(type == "XCUIElementTypeMenuItem" OR type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND label == "Paste"')
+    for (let i = 0; i < 2 && !(await paste.isExisting().catch(() => false)); i++) {
+      const field = $('-ios predicate string:type == "XCUIElementTypeSearchField" AND visible == 1')
+      await browser.execute('mobile: touchAndHold', { elementId: (await field.getElement()).elementId, duration: 1.0 })
+      await browser.pause(800)
+    }
+    await paste.waitForExist({ timeout: 5000, timeoutMsg: 'TC5704: no Paste menu on the search field (iOS)' })
+    await paste.click()
+    await browser.pause(1000)
+    const field = $('-ios predicate string:type == "XCUIElementTypeSearchField" AND visible == 1')
+    const pasted = String(await field.getAttribute('value').catch(() => '') || '').replace(/\s/g, '')
+    if (pasted !== expected) throw new Error(`TC5704: pasting after the long-press gave "${pasted.replace(/\d(?=\d{4})/g, '#')}" instead of the wallet IBAN (iOS)`)
+    console.log('[TC5704] iOS long-press copied the wallet IBAN (checked by pasting into search)')
+    await field.clearValue().catch(() => {})
+    const cancel = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Cancel"')
+    if (await cancel.isExisting().catch(() => false)) await cancel.click()
+    await this.waitForHomeLoaded(10000)
+  }
+
   /** The current wallet's IBAN as shown in the Android Home header, without spaces. */
   public async readHeaderIbanAndroid() {
     await this.waitForHomeLoaded()
