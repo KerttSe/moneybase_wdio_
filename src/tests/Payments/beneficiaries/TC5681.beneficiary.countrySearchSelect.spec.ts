@@ -9,8 +9,8 @@ describe('[TC5681] Beneficiary country list search and selection', function () {
 
   it('[TC5681] Searching the country list narrows it and the tapped country becomes the selected country', async function () {
     // Android 2.28 addBeneficiaryCountrySelection_* ids; iOS is not mapped yet.
-    if (!browser.isAndroid) return this.skip()
     await loginPage.loginFlow(AUTH)
-    await new AddBeneficiaryPage().verifyCountrySearchAndSelectAndroid()
+    if (browser.isIOS) await new AddBeneficiaryPage().verifyCountrySearchAndSelectIOS()
+    else await new AddBeneficiaryPage().verifyCountrySearchAndSelectAndroid()
   })
 })

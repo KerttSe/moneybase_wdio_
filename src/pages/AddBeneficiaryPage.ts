@@ -2836,6 +2836,33 @@ export default class AddBeneficiaryPage extends BasePage {
    * Lead TC5681 (Android 2.28): the add-beneficiary country list is searchable and a tapped result becomes the selected
    * country on the country step. Nothing is saved; the flow is left with Back.
    */
+  private async screenTextsIOS() {
+    return [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button|Cell) [^>]*?label="([^"]*)"[^>]*?visible="true"/g)].map((m) => m[1])
+  }
+
+  /** Lead TC5681 (iOS 2.26): the beneficiary country search narrows the list, and the picked country shows on the step. */
+  async verifyCountrySearchAndSelectIOS(country = 'Germany') {
+    await this.openAnotherPersonBeneficiaryIOS()
+    await this.tap(this.countryPickerIOS)
+    await this.countrySearchInputIOS.waitForExist({ timeout: 15000, timeoutMsg: 'TC5681: the country search did not open (iOS)' })
+    await browser.pause(1000)
+    const before = (await this.screenTextsIOS()).length
+    await this.countrySearchInputIOS.setValue(country.slice(0, 4))
+    await browser.pause(1500)
+    const filtered = await this.screenTextsIOS()
+    console.log(`[TC5681] iOS "${country.slice(0, 4)}" -> ${filtered.slice(0, 15).join(' | ')} (visible before ${before})`)
+    const row = $(`-ios predicate string:type IN {"XCUIElementTypeStaticText","XCUIElementTypeCell","XCUIElementTypeButton"} AND label == "${country}"`)
+    if (!(await row.isExisting().catch(() => false))) throw new Error(`TC5681: searching "${country.slice(0, 4)}" does not list ${country} (iOS)`)
+    if (filtered.length >= before) throw new Error('TC5681: the country search did not narrow the list (iOS)')
+    await row.click()
+    await browser.waitUntil(async () => {
+      const label = `${await this.countryPickerIOS.getAttribute('label').catch(() => '')} ${await this.countryPickerIOS.getAttribute('value').catch(() => '')}`
+      return label.includes(country) || (await $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${country}" AND visible == 1`).isExisting().catch(() => false))
+    }, { timeout: 10000, interval: 500, timeoutMsg: `TC5681: the country step does not show ${country} after selecting it (iOS)` })
+    if (await this.countrySearchInputIOS.isExisting().catch(() => false)) throw new Error('TC5681: the country picker stayed open after picking a country (iOS)')
+    console.log(`[TC5681] iOS step shows ${country}: ${(await this.screenTextsIOS()).slice(0, 15).join(' | ')}`)
+  }
+
   async verifyCountrySearchAndSelectAndroid(country = 'Germany') {
     await this.startAddBeneficiaryAndroid()
     const person = this.byAndroidResId('beneficiaryTypeSelection_card_anotherPerson')
