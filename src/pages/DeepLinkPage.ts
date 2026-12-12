@@ -73,6 +73,31 @@ class DeepLinkPage extends BasePage {
    * Lead TC5611 (Android 2.28): moneybase://portfolio tapped outside the app (not from a Storyly story) only brings the
    * app forward: it stays on the screen it was on (Welcome signed out, Home logged in) and opens no portfolio screen.
    */
+  /** Lead TC5611 (iOS 2.26): moneybase://portfolio opened from outside only brings the app forward on the screen it was on. */
+  async verifyExternalPortfolioLinkDoesNothingIOS(bundleId = 'com.moneybase.quality') {
+    const welcome = $('-ios predicate string:name == "welcomeToMoneybase_screen" OR name == "register_screen"')
+    const home = $('~home_screen_view')
+    await browser.waitUntil(async () => (await welcome.isExisting().catch(() => false)) || (await home.isExisting().catch(() => false)), {
+      timeout: 40000, interval: 1000, timeoutMsg: 'TEST_PRECONDITION: neither Welcome nor Home is shown (iOS)',
+    })
+    const start = (await welcome.isExisting().catch(() => false)) ? 'Welcome' : 'Home'
+    const startEl = start === 'Welcome' ? welcome : home
+    await browser.execute('mobile: pressButton', { name: 'home' })
+    await browser.pause(2000)
+    await browser.execute('mobile: deepLink', { url: 'moneybase://portfolio', bundleId })
+    await browser.pause(3000)
+    // iOS may ask "Open in moneybase stg?" first; accept only that system prompt.
+    const open = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Open"')
+    if (await open.isExisting().catch(() => false)) { await open.click(); await browser.pause(3000) }
+    const state = Number(await browser.execute('mobile: queryAppState', { bundleId }).catch(() => 0))
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/(?:name|label)="([^"]{2,60})"/g)].map((m) => m[1]).slice(0, 14).join(' | ')
+    console.log(`[TC5611] iOS from ${start}: moneybase://portfolio -> app state ${state}; ${texts}`)
+    if (state !== 4) throw new Error(`TC5611: moneybase://portfolio did not bring the app forward (iOS app state ${state})`)
+    if (!(await startEl.isExisting().catch(() => false))) throw new Error(`TC5611: moneybase://portfolio moved the app away from ${start} (iOS): ${texts}`)
+    const portfolio = $('-ios predicate string:name CONTAINS[c] "portfolio" OR label CONTAINS[c] "Portfolio Performance"')
+    if (await portfolio.isExisting().catch(() => false)) throw new Error(`TC5611: moneybase://portfolio opened a portfolio screen (iOS): ${texts}`)
+  }
+
   async verifyExternalPortfolioLinkDoesNothingAndroid() {
     const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]')
     const home = $('//*[@resource-id="home_screen" or contains(@resource-id,"dashboardContainer")]')

@@ -6,12 +6,12 @@ describe('[TC5611] External moneybase://portfolio link', function () {
 
   it('[TC5611] moneybase://portfolio opened outside Storyly only brings the app forward', async function () {
     // Android 2.28 QA build. Signed out it must stay on Welcome; logged in (TC5611_LOGIN=true) it must stay on Home.
-    if (!browser.isAndroid) return this.skip()
     if (process.env.TC5611_LOGIN === 'true') {
       const { loginPage } = await import('../../../pages/LoginPage')
       const { AUTH } = await import('../../../data/credentials')
       await loginPage.loginFlow(AUTH)
     }
-    await page.verifyExternalPortfolioLinkDoesNothingAndroid()
+    if (browser.isIOS) await page.verifyExternalPortfolioLinkDoesNothingIOS()
+    else await page.verifyExternalPortfolioLinkDoesNothingAndroid()
   })
 })
