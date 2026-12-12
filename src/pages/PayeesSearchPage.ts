@@ -207,6 +207,34 @@ class PayeesSearchPage extends BasePage {
    * TC3293 (Android counterpart): Delete on a beneficiary's details asks for confirmation before anything is
    * deleted, and Cancel keeps the beneficiary. Android's sheet does not name the beneficiary. Confirm is never tapped.
    */
+  /** Lead TC3293 (iOS 2.26): Delete on a beneficiary asks for confirmation; only Cancel is tapped, so nothing is deleted. */
+  async verifyDeleteBeneficiaryNeedsConfirmationIOS(name: string) {
+    await this.openPayeesSearchIOS()
+    await this.searchFieldIOS.setValue(name.split(' ')[0])
+    await browser.pause(2000)
+    const hit = $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${name}"`)
+    await hit.waitForExist({ timeout: 15000, timeoutMsg: `TEST_PRECONDITION: ${name} is not in Pay search (iOS)` })
+    await hit.click()
+    const del = $('~beneficiaryDetails_button_delete')
+    await del.waitForExist({ timeout: 15000, timeoutMsg: `Beneficiary details for ${name} did not open (iOS)` })
+    await del.click()
+    const confirmText = $('-ios predicate string:label CONTAINS[c] "Are you sure" AND label CONTAINS[c] "delete"')
+    await confirmText.waitForExist({ timeout: 10000, timeoutMsg: 'TC3293: Delete did not ask for confirmation (iOS)' })
+    const texts = [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+    console.log(`[TC3293] iOS confirmation: ${texts.filter((t) => /delete|sure|confirm|cancel/i.test(t)).join(' | ')}`)
+    // iOS 2.26 shows an action sheet "Delete Beneficiary" with Delete and Cancel. Its Delete is a second "Delete"
+    // besides the details action; it is never tapped.
+    const deletes = await $$('-ios predicate string:label == "Delete" OR label == "Confirm"').length
+    if (!texts.includes('Delete Beneficiary') || deletes < 2) throw new Error(`TC3293: the confirmation has no Confirm/Delete action (iOS; ${deletes} Delete labels)`)
+    const cancel = $('-ios predicate string:label == "Cancel" AND type IN {"XCUIElementTypeButton", "XCUIElementTypeOther", "XCUIElementTypeStaticText"}')
+    await cancel.waitForExist({ timeout: 5000, timeoutMsg: 'TC3293: the confirmation has no Cancel (iOS)' })
+    await cancel.click()
+    await confirmText.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'TC3293: Cancel did not close the confirmation (iOS)' })
+    await del.waitForExist({ timeout: 10000, timeoutMsg: 'TC3293: after Cancel the beneficiary details should still be open (iOS)' })
+    await $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${name}"`).waitForExist({ timeout: 5000, timeoutMsg: `TC3293: ${name} should be kept after Cancel (iOS)` })
+    console.log(`[TC3293] iOS Cancel kept ${name}`)
+  }
+
   async verifyDeleteBeneficiaryNeedsConfirmation(name: string) {
     if (!(await this.payScreen.isDisplayed().catch(() => false))) {
       await this.tap(this.id('navigation_button_pay'))
