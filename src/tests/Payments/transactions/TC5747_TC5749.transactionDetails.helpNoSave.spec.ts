@@ -9,11 +9,12 @@ describe('[TC5747] [TC5749] Transaction details Help and no Save beneficiary', f
 
   it('[TC5747/TC5749] A payment\'s details have no Save beneficiary button and Support opens the Support sheet', async function () {
     // Android 2.28; LAZ's latest Recent Activity row is an outgoing P2P payment. Read-only.
-    if (!browser.isAndroid) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
     const tx = new TransactionsPage()
-    await tx.openFirstRecentTransactionAndroid()
-    await tx.verifyDetailsHelpAndNoSaveBeneficiaryAndroid()
+    if (browser.isIOS) await tx.openFirstRecentTransactionIOS()
+    else await tx.openFirstRecentTransactionAndroid()
+    if (browser.isIOS) await tx.verifyDetailsHelpAndNoSaveBeneficiaryIOS()
+    else await tx.verifyDetailsHelpAndNoSaveBeneficiaryAndroid()
   })
 })

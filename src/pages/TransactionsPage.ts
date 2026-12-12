@@ -80,6 +80,46 @@ export default class TransactionsPage extends BasePage {
     await this.tap(row)
     await $('//android.widget.EditText[.//*[@text="Add personal note"]]').waitForDisplayed({ timeout: 15000, timeoutMsg: 'Transaction details did not open' })
   }
+  /** iOS 2.26: opens the first Home Recent Activity row (same row as the TC3334 note check). */
+  async openFirstRecentTransactionIOS() {
+    await HomeScreenPage.ensureHomeBeforeSectionLookup()
+    const row = $('(//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="To" or starts-with(@label,"Deposit") or starts-with(@label,"From") or starts-with(@label,"To ")]])[1]')
+    await row.waitForExist({ timeout: 20000, timeoutMsg: 'No transaction on Home Recent Activity (iOS)' })
+    await this.tap(row)
+    const input = $('-ios predicate string:type IN {"XCUIElementTypeTextField", "XCUIElementTypeTextView"} AND (placeholderValue == "Add personal note" OR value == "Add personal note" OR name CONTAINS[c] "personalNote")')
+    await input.waitForExist({ timeout: 15000, timeoutMsg: 'Transaction details did not open (iOS)' })
+  }
+
+  /** Lead TC5749 / TC5747 (iOS 2.26): payment details have no "Save beneficiary"; Support opens Support with Chat, FAQ and Call Us. */
+  async verifyDetailsHelpAndNoSaveBeneficiaryIOS() {
+    const texts = async () => [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?(?:label|name)="([^"]*)"/g)].map((m) => m[1])
+    const before = await texts()
+    console.log(`[TC5747] iOS details: ${before.slice(0, 40).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    const save = before.find((t) => /save (as )?beneficiary|add to beneficiaries/i.test(t))
+    if (save) throw new Error(`TC5749: transaction details show "${save}" (iOS)`)
+    const help = $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText", "XCUIElementTypeCell"} AND (label IN {"Support", "Help", "Get Help"} OR name CONTAINS[c] "support" OR name CONTAINS[c] "help")')
+    if (!(await help.isExisting().catch(() => false))) {
+      await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+      await browser.pause(1000)
+    }
+    await help.waitForExist({ timeout: 10000, timeoutMsg: 'TC5747: transaction details have no Support/Help action (iOS)' })
+    await help.click()
+    const greeting = $('-ios predicate string:label CONTAINS[c] "how can we help"')
+    await greeting.waitForExist({ timeout: 15000, timeoutMsg: 'TC5747: the Support action did not open Support (iOS)' })
+    for (const option of ['Chat', 'FAQ', 'Call Us']) {
+      await $(`-ios predicate string:label == "${option}" OR name == "${option}" OR label BEGINSWITH "${option}"`).waitForExist({ timeout: 10000, timeoutMsg: `TC5747: Support from transaction details has no ${option} (iOS)` })
+    }
+    console.log(`[TC5747] iOS ${await greeting.getAttribute('label')}`)
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"close", "Close", "Back", "Cancel"} OR name IN {"close", "Back"})')
+    if (await close.isExisting().catch(() => false)) await close.click()
+    else {
+      const { width, height } = await browser.getWindowSize()
+      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.3), toX: Math.round(width / 2), toY: Math.round(height * 0.95), duration: 0.2 })
+    }
+    await browser.pause(1500)
+    if (await greeting.isDisplayed().catch(() => false)) throw new Error('TC5747: Support could not be closed (iOS)')
+  }
+
   /**
    * Lead TC5749 / TC5747 (Android 2.28): an outgoing payment's details offer no "Save beneficiary" button, and the
    * Support action opens the Support sheet (greeting with Chat, FAQ and Call Us). Leaves the sheet with Back.
