@@ -12,6 +12,8 @@ describe('[TC5697] [TC5698] Home Recent Activity context menu (iOS)', function (
   before(async function () {
     if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)
+    // LAZ can land on its business account (XER00249), which has no recent activity.
+    await home.ensureIndividualAccount()
   })
 
   it('Long-press on a recent transaction shows a preview with Show up to and Filter recent by wallet [TC3052]', step(async function () {
