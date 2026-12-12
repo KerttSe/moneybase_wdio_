@@ -2846,6 +2846,27 @@ export default class AddBeneficiaryPage extends BasePage {
   }
 
   /**
+   * Lead TC5377 (iOS 2.26): a Malta IBAN with a German BIC is not accepted. The BIC field is filled from the IBAN;
+   * after replacing it, Continue goes inactive on the same form (iOS shows no message) and OTP never opens.
+   */
+  async verifyIbanBicCountryMismatchRejectedIOS(foreignBic = 'DEUTDEFFXXX') {
+    const bic = $('~addBeneficiary_textInput_bic')
+    await bic.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: the details form has no BIC field (iOS)' })
+    await browser.waitUntil(async () => /^[A-Z]{6}/.test(String(await bic.getAttribute('value').catch(() => ''))), {
+      timeout: 10000, interval: 500, timeoutMsg: 'TEST_PRECONDITION: the BIC was not filled from the IBAN (iOS)',
+    })
+    console.log(`[TC5377] iOS BIC filled from the IBAN: ${await bic.getAttribute('value')}`)
+    await bic.click()
+    await bic.clearValue()
+    await bic.setValue(foreignBic)
+    await browser.hideKeyboard().catch(() => {})
+    await browser.pause(1000)
+    const now = String(await bic.getAttribute('value').catch(() => ''))
+    if (now !== foreignBic) throw new Error(`TEST_PRECONDITION: the BIC field shows "${now}" instead of ${foreignBic} (iOS)`)
+    await this.verifyIbanRefusedByContinueIOS('BIC-mismatch')
+  }
+
+  /**
    * Lead TC5377 (Android 2.28): a Malta IBAN with a German BIC is not accepted — Continue is disabled, or tapping it
    * keeps the bank details screen with an error. Starts on the filled validation details form; no OTP is reached.
    */
