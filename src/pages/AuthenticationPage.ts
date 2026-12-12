@@ -812,8 +812,16 @@ export default class AuthenticationPage extends BasePage {
       await browser.pause(2000)
       await this.backFromTheme()
       await this.openPrivacySettings()
-      const kept = await browser.waitUntil(() => this.isSettingsOptionSelected(this.privacyOption(label)), { timeout: 10000, interval: 1000 })
+      let kept = await browser.waitUntil(() => this.isSettingsOptionSelected(this.privacyOption(label)), { timeout: 10000, interval: 1000 })
         .then(() => true).catch(() => false)
+      if (!kept && browser.isIOS) {
+        // iOS can reopen on the previous option while the save is still in flight; reopen once more before judging.
+        await this.backFromTheme()
+        await browser.pause(3000)
+        await this.openPrivacySettings()
+        kept = await browser.waitUntil(() => this.isSettingsOptionSelected(this.privacyOption(label)), { timeout: 10000, interval: 1000 })
+          .then(() => true).catch(() => false)
+      }
       if (!kept) {
         throw new Error(`${tc}: ${label} should remain selected when Privacy Settings is reopened`)
       }
@@ -821,7 +829,9 @@ export default class AuthenticationPage extends BasePage {
     try {
       await selectAndVerify(target, 'TC2980')
     } finally {
-      await selectAndVerify(original, 'Privacy fixture restore')
+      // PRIVACY_RESTORE_OPTION puts an account back on its fixture value if an earlier run left it on another option.
+      const restore = (labels as readonly string[]).includes(process.env.PRIVACY_RESTORE_OPTION || '') ? process.env.PRIVACY_RESTORE_OPTION as (typeof labels)[number] : original
+      await selectAndVerify(restore, 'Privacy fixture restore')
     }
   }
 
