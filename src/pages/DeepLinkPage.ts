@@ -111,6 +111,32 @@ class DeepLinkPage extends BasePage {
     await browser.activateApp(this.pkg)
   }
 
+  /**
+   * Lead TC5602 (Android 2.28): an instrument link with an unknown code (moneybase://instrument?code=...) is handled:
+   * the app comes forward and stays alive on its screen (Welcome signed out; Home or an error message logged in),
+   * with no crash and no empty Instrument details.
+   */
+  async verifyUnknownInstrumentLinkHandledAndroid(code = 'ZZZZ_UNKNOWN') {
+    const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]')
+    const home = $('//*[@resource-id="home_screen" or contains(@resource-id,"dashboardContainer")]')
+    await browser.waitUntil(async () => (await welcome.isExisting().catch(() => false)) || (await home.isExisting().catch(() => false)), {
+      timeout: 40000, interval: 1000, timeoutMsg: 'TEST_PRECONDITION: neither Welcome nor Home is shown',
+    })
+    const start = (await welcome.isExisting().catch(() => false)) ? 'Welcome' : 'Home'
+    await browser.execute('mobile: pressKey', { keycode: 3 })
+    await browser.pause(2000)
+    const url = `moneybase://instrument?code=${code}`
+    const opened = await this.openAsTappedLinkAndroid(url)
+    await browser.pause(3000)
+    const pkgLater = String(await browser.getCurrentPackage().catch(() => ''))
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/ (?:text|content-desc|resource-id)="([^"]{2,60})"/g)].map((m) => m[1]).filter((t) => !t.startsWith('com.moneybase.qa:id/')).slice(0, 16).join(' | ')
+    console.log(`[TC5602] from ${start}: ${url} -> ${opened.pkg} ${opened.activity}; 8 s later ${pkgLater}; ${texts}`)
+    if (opened.pkg !== this.pkg || pkgLater !== this.pkg) throw new Error(`TC5602: the app did not stay in the foreground after the unknown instrument link (${opened.pkg} -> ${pkgLater})`)
+    const onStart = start === 'Welcome' ? await welcome.isDisplayed().catch(() => false) : await home.isDisplayed().catch(() => false)
+    const message = await $('//*[contains(@text,"not found") or contains(@text,"Something went wrong") or contains(@text,"not available") or contains(@text,"unavailable")]').isExisting().catch(() => false)
+    if (!onStart && !message) throw new Error(`TC5602: after the unknown instrument link the app is neither on ${start} nor showing a message: ${texts}`)
+  }
+
   /** Android Settings "Open by default" for the app; returns its "Open supported links" switch. */
   private async openByDefaultToggleAndroid() {
     const sw = $('//*[@text="Open supported links"]/ancestor::*[.//android.widget.Switch or .//*[@checkable="true"]][1]//*[@checkable="true"]')
