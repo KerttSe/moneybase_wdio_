@@ -10,10 +10,10 @@ describe('[TC5717] [TC5598] Home offline and recovery', function () {
   after(async () => { await setBrowserStackNetwork('reset').catch(() => {}) })
 
   it('[TC5717/TC5598] Offline Home keeps its content under the offline banner, which clears when back online', async function () {
-    // Android 2.28; read-only.
-    if (!browser.isAndroid) return this.skip()
+    // Android 2.28 and iOS 2.26; read-only.
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
-    await offline.verifyHomeOfflineAndRecoveryAndroid()
+    if (browser.isIOS) await offline.verifyHomeOfflineAndRecoveryIOS()
+    else await offline.verifyHomeOfflineAndRecoveryAndroid()
   })
 })

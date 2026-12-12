@@ -10,10 +10,10 @@ describe('[TC5784] Transactions list offline', function () {
   after(async () => { await setBrowserStackNetwork('reset').catch(() => {}) })
 
   it('[TC5784] Offline, View All opens Transactions with the loaded list', async function () {
-    // Android 2.28; read-only.
-    if (!browser.isAndroid) return this.skip()
+    // Android 2.28 and iOS 2.26; read-only.
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
-    await offline.verifyTransactionsListOfflineAndroid()
+    if (browser.isIOS) await offline.verifyTransactionsListOfflineIOS()
+    else await offline.verifyTransactionsListOfflineAndroid()
   })
 })

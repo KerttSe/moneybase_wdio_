@@ -81,6 +81,58 @@ class OfflinePage extends BasePage {
     await balance.waitForExist({ timeout: 15000, timeoutMsg: 'TC5717: Home did not show the balance after recovering' })
     console.log(`[TC5717] Home offline kept "${before}" and Recent Activity; banner cleared online`)
   }
+  /** iOS 2.26 shows "You're currently offline - Hide" as a bar over the screen. */
+  get offlineBannerIOS() {
+    return $('-ios predicate string:label CONTAINS[c] "currently offline" OR name CONTAINS[c] "currently offline"')
+  }
+
+  private async iosTexts() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...src.matchAll(/<XCUIElementType(?:StaticText|TextView) [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+  }
+
+  /**
+   * Lead TC5717/TC5598 (iOS 2.26): offline, Home keeps its balance and Recent Activity, the offline bar shows on Home
+   * and on Cards, and it clears once the network is back.
+   */
+  async verifyHomeOfflineAndRecoveryIOS() {
+    await HomeScreenPage.waitForHomeLoaded()
+    const balance = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label BEGINSWITH "€" OR label BEGINSWITH "$" OR label BEGINSWITH "£")')
+    await balance.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: Home shows no wallet balance (iOS)' })
+    const before = String(await balance.getAttribute('label'))
+    await setBrowserStackNetwork('no-network')
+    await this.offlineBannerIOS.waitForExist({ timeout: 45000, timeoutMsg: 'TC5598: no offline bar on Home after the network went off (iOS)' })
+    const after = String(await balance.getAttribute('label').catch(() => ''))
+    if (after !== before) throw new Error(`TC5717: offline Home lost its balance ("${before}" → "${after}") (iOS)`)
+    if (!(await $('-ios predicate string:label == "Recent Activity"').isExisting().catch(() => false))) throw new Error('TC5717: offline Home lost Recent Activity (iOS)')
+    await $('~Cards').click()
+    await browser.pause(3000)
+    if (!(await this.offlineBannerIOS.isExisting().catch(() => false))) throw new Error(`TC5598: the offline bar is not shown on the Cards tab (iOS): ${(await this.iosTexts()).slice(0, 15).join(' | ')}`)
+    await $('~Home').click()
+    await setBrowserStackNetwork('reset')
+    await browser.waitUntil(async () => !(await this.offlineBannerIOS.isExisting().catch(() => false)), {
+      timeout: 45000, interval: 1000, timeoutMsg: 'TC5598: the offline bar stayed after the network came back (iOS)',
+    })
+    await balance.waitForExist({ timeout: 15000, timeoutMsg: 'TC5717: Home did not show the balance after recovering (iOS)' })
+    console.log(`[TC5717] iOS Home offline kept "${before}" and Recent Activity; bar shown on Home and Cards, cleared online`)
+  }
+
+  /** Lead TC5784 (iOS 2.26): offline, Home → Show All opens Transactions with the loaded list under the offline bar. */
+  async verifyTransactionsListOfflineIOS() {
+    await HomeScreenPage.waitForHomeLoaded()
+    await setBrowserStackNetwork('no-network')
+    const showAll = $('-ios predicate string:label == "Show All" OR name == "Show All" OR label == "View All"')
+    await showAll.waitForExist({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: Recent Activity has no Show All (iOS)' })
+    await this.tap(showAll)
+    await $('-ios predicate string:type == "XCUIElementTypeNavigationBar" AND name == "Transactions"').waitForExist({ timeout: 15000, timeoutMsg: 'TC5784: Show All did not open Transactions offline (iOS)' })
+    await this.offlineBannerIOS.waitForExist({ timeout: 45000, timeoutMsg: 'TC5784: the offline bar is missing on Transactions (iOS)' })
+    const texts = await this.iosTexts()
+    const amounts = texts.filter((t) => /^[+-]\s?(€|\$|£)/.test(t))
+    const dates = texts.filter((t) => /^(Today|Yesterday|\d{1,2} [A-Z][a-z]+)$/.test(t))
+    console.log(`[TC5784] iOS offline Transactions: ${amounts.length} amounts, sections ${dates.slice(0, 5).join(', ')}`)
+    if (amounts.length < 2 || !dates.length) throw new Error(`TC5784: Transactions offline shows no list (iOS): ${texts.slice(0, 20).join(' | ')}`)
+  }
+
   /**
    * Lead TC5784: with the network off, Home → View All opens Transactions with the already loaded list (dated
    * sections and amounts) under the offline banner.
