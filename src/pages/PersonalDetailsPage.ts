@@ -368,6 +368,15 @@ class PersonalDetailsPage extends BasePage {
   }
 
   async verifyFieldValue(expectedValue: string, timeout = 8000) {
+    // iOS 2.26 returns to More after Save; reopen Personal Details from its row to read the saved fields.
+    if (browser.isIOS) {
+      const row = $('-ios predicate string:(name == "Personal Details" OR label == "Personal Details") AND visible == 1 AND type != "XCUIElementTypeNavigationBar"')
+      const fieldShown = await $(`-ios predicate string:value == "${expectedValue}"`).isDisplayed().catch(() => false)
+      if (!fieldShown && await row.isDisplayed().catch(() => false)) {
+        await this.tap(row)
+        await browser.pause(2000)
+      }
+    }
     await browser.waitUntil(
       async () => {
         const el = browser.isIOS
