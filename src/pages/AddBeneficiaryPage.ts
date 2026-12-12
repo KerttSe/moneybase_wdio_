@@ -2787,6 +2787,25 @@ export default class AddBeneficiaryPage extends BasePage {
    * Lead TC5374 (Android 2.28): the add-beneficiary country search does not offer an unsupported (sanctioned) country,
    * while a supported one is found by the same search. Nothing is selected or saved.
    */
+  /** Lead TC5374 (iOS 2.26): the beneficiary country search finds Germany but offers none of the unsupported countries. */
+  async verifyUnsupportedCountryNotOfferedIOS(unsupported = ['Iran', 'North Korea', 'Syria'], supported = 'Germany') {
+    await this.openAnotherPersonBeneficiaryIOS()
+    await this.tap(this.countryPickerIOS)
+    await this.countrySearchInputIOS.waitForExist({ timeout: 15000, timeoutMsg: 'TC5374: the country search did not open (iOS)' })
+    const search = async (name: string) => {
+      await this.countrySearchInputIOS.clearValue().catch(() => {})
+      await this.countrySearchInputIOS.setValue(name)
+      await browser.pause(1500)
+      return $(`-ios predicate string:type IN {"XCUIElementTypeStaticText","XCUIElementTypeCell","XCUIElementTypeButton"} AND (label == "${name}" OR label BEGINSWITH "${name} ")`).isExisting().catch(() => false)
+    }
+    if (!(await search(supported))) throw new Error(`TEST_PRECONDITION: the country search does not find ${supported} (iOS)`)
+    for (const name of unsupported) {
+      if (await search(name)) throw new Error(`TC5374: the beneficiary country list offers the unsupported country ${name} (iOS)`)
+    }
+    console.log(`[TC5374] iOS: ${supported} found; ${unsupported.join(', ')} not offered`)
+    await browser.hideKeyboard().catch(() => {})
+  }
+
   async verifyUnsupportedCountryNotOfferedAndroid(unsupported = ['Iran', 'North Korea', 'Syria'], supported = 'Germany') {
     await this.startAddBeneficiaryAndroid()
     const person = this.byAndroidResId('beneficiaryTypeSelection_card_anotherPerson')
