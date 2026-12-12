@@ -1,6 +1,7 @@
 import { $, $$, browser } from '@wdio/globals'
 import BasePage from './BasePage'
 import HomeScreenPage from './HomeScreenPage'
+import { loginPage } from './LoginPage'
 import { setBrowserStackNetwork } from '../helpers/browserstack.helper'
 
 /**
@@ -26,6 +27,33 @@ class OfflinePage extends BasePage {
   async closeOfflineAlert() {
     await $('//*[@text="OK" or @text="Ok" or @resource-id="android:id/button1"]').click().catch(() => {})
     await browser.pause(800)
+  }
+
+  /**
+   * Lead TC6027 (Android 2.28), signed out: the network goes off (airplane mode) while the app is in the background on
+   * Welcome. Brought back, the app is still on Welcome and usable: Sign In opens the mobile number screen, and it stays
+   * there once the network is back. No login; the spec resets the network in after().
+   */
+  async verifyAirplaneWhileBackgroundSignedOutAndroid() {
+    const pkg = 'com.moneybase.qa'
+    const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]')
+    await welcome.waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear' })
+    await browser.execute('mobile: pressKey', { keycode: 3 })
+    await browser.pause(1500)
+    await setBrowserStackNetwork('no-network')
+    await browser.pause(5000)
+    await browser.activateApp(pkg)
+    await welcome.waitForDisplayed({ timeout: 20000, timeoutMsg: 'TC6027: the app did not come back to Welcome after the network went off in the background' })
+    const fg = String(await browser.getCurrentPackage().catch(() => ''))
+    if (!fg.includes('moneybase')) throw new Error(`TC6027: the app is not in the foreground after reopening (package ${fg})`)
+    console.log(`[TC6027] back on Welcome offline; banner shown: ${await this.offlineBanner.isExisting().catch(() => false)}`)
+    await this.tap($('//*[contains(@resource-id,"welcomeToMoneybase_button_signIn")]'))
+    await loginPage.mobileInput.waitForDisplayed({ timeout: 20000, timeoutMsg: 'TC6027: Sign In did not open the mobile number screen while offline' })
+    console.log(`[TC6027] mobile number screen offline: ${await this.screenTexts(12)}`)
+    await setBrowserStackNetwork('reset')
+    await browser.pause(5000)
+    if (!(await loginPage.mobileInput.isDisplayed().catch(() => false))) throw new Error(`TC6027: the mobile number screen closed once the network was back: ${await this.screenTexts(12)}`)
+    console.log('[TC6027] network back; still on the mobile number screen')
   }
 
   /**
