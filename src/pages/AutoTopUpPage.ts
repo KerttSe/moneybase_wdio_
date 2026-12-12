@@ -398,6 +398,38 @@ export default class AutoTopUpPage extends BasePage {
    * ("available in 30 days, after your first Card Top Up"); after OK the card is not selected and the currency
    * picker stays hidden. Nothing is saved.
    */
+  /** Lead TC5776 (iOS 2.26): a card added in the last 30 days cannot be chosen; a sheet says it is available in 30 days. Nothing is saved. */
+  async verifyRecentCardNotSelectableIOS(cardLabel: string) {
+    const texts = async () => [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button|Cell) [^>]*?(?:label|name)="([^"]*)"/g)].map((m) => m[1])
+    await this.cardPicker.waitForExist({ timeout: 40000, timeoutMsg: 'Auto Top-Up details have no card picker (iOS)' })
+    await this.tap(this.cardPicker)
+    await browser.pause(1500)
+    const card = $(`-ios predicate string:(label CONTAINS "${cardLabel}" OR name CONTAINS "${cardLabel}") AND visible == 1`)
+    if (!(await card.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false))) {
+      throw new Error(`TC5776: card ${cardLabel} is not listed in the card picker (iOS): ${(await texts()).slice(0, 30).join(' | ')}`)
+    }
+    console.log(`[AutoTopUp] TC5776 iOS card picker: ${(await texts()).slice(0, 25).join(' | ')}`)
+    await card.click()
+    const reason = $('-ios predicate string:label CONTAINS[c] "30 days"')
+    if (!(await reason.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false))) {
+      throw new Error(`TC5776: choosing a recently added card did not explain the 30-day wait (iOS): ${(await texts()).slice(0, 30).join(' | ')}`)
+    }
+    const text = String(await reason.getAttribute('label'))
+    console.log(`[AutoTopUp] TC5776 iOS rationale: ${text}`)
+    if (!/available in 30 days/i.test(text)) throw new Error(`TC5776: the sheet should say Auto Top-Up becomes available in 30 days (iOS), got: ${text}`)
+    // iOS 2.26: the sheet's OK is an "alert_button_OK" view, not a Button.
+    const ok = $('-ios predicate string:name == "alert_button_OK" OR (type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Got it"})')
+    await ok.waitForExist({ timeout: 5000, timeoutMsg: 'TC5776: the rationale sheet has no OK (iOS)' })
+    await ok.click()
+    await reason.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'TC5776: OK did not close the rationale sheet (iOS)' })
+    await browser.pause(800)
+    const after = await texts()
+    if (after.some((t) => t.includes(cardLabel)) && (await this.currencyPicker.isExisting().catch(() => false)) && !(await this.cardPicker.isExisting().catch(() => false))) {
+      throw new Error('TC5776: the recently added card was selected (iOS)')
+    }
+    console.log(`[AutoTopUp] TC5776 iOS after OK: ${after.slice(0, 20).join(' | ')}`)
+  }
+
   async verifyRecentCardNotSelectableAndroid(cardLabel: string) {
     if (!browser.isAndroid) throw new Error('verifyRecentCardNotSelectableAndroid: Android only')
     await this.cardPicker.waitForExist({ timeout: 15000 })

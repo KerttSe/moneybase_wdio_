@@ -12,11 +12,11 @@ describe('[TC5776] PAY-070 [TC3341] Auto Top-Up with a recently added card', fun
   const page = new AutoTopUpPage()
 
   it('[TC5776/TC3341] A card added less than 30 days ago cannot be selected', async function () {
-    if (!browser.isAndroid) return this.skip()
     await loginPage.loginFlow(AUTH)
     await page.openFromHome()
     await page.goToAutoTopUpList()
     await page.tapAddNew()
-    await page.verifyRecentCardNotSelectableAndroid(CARD)
+    if (browser.isIOS) await page.verifyRecentCardNotSelectableIOS(CARD)
+    else await page.verifyRecentCardNotSelectableAndroid(CARD)
   })
 })
