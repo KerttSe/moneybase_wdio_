@@ -177,12 +177,16 @@ export default class AuthenticationPage extends BasePage {
 
   // The passcode check can spin a loader for several seconds before the remaining-attempts message.
   async waitForRemainingPasscodeAttempts(timeout = 30000) {
-    const candidates = browser.isIOS ? [this.passcodeErrorIOS] : this.passcodeErrorAndroidCandidates
-    const remainingAttempts = /\b[1-9]\d*\s+(?:(?:remaining|more)\s+)?(?:attempts?|(?:re)?tries)\s*(?:left|remaining)\b|\b(?:remaining\s+(?:attempts?|(?:re)?tries)|(?:attempts?|(?:re)?tries)\s+(?:left|remaining))\s*:?\s*[1-9]\d*\b|\b[1-9]\d*\s+(?:remaining|more)\s+(?:attempts?|(?:re)?tries)\b/i
+    // iOS 2.26 splits it into "You have entered the wrong passcode." and "You have 3 remaining".
+    const remainingIOS = $('-ios predicate string:(type == "XCUIElementTypeStaticText" OR type == "XCUIElementTypeTextView") AND label CONTAINS[c] "remaining"')
+    const candidates = browser.isIOS ? [remainingIOS, this.passcodeErrorIOS] : this.passcodeErrorAndroidCandidates
+    const remainingAttempts = /\byou have\s+[1-9]\d*\s+remaining\b|\b[1-9]\d*\s+(?:(?:remaining|more)\s+)?(?:attempts?|(?:re)?tries)\s*(?:left|remaining)\b|\b(?:remaining\s+(?:attempts?|(?:re)?tries)|(?:attempts?|(?:re)?tries)\s+(?:left|remaining))\s*:?\s*[1-9]\d*\b|\b[1-9]\d*\s+(?:remaining|more)\s+(?:attempts?|(?:re)?tries)\b/i
     await browser.waitUntil(async () => {
       for (const candidate of candidates) {
         if (!(await candidate.isDisplayed().catch(() => false))) continue
-        if (remainingAttempts.test(await candidate.getText())) return true
+        // The iOS TextView has no value, so its text is read from the label.
+        const text = browser.isIOS ? String(await candidate.getAttribute('label').catch(() => '')) : await candidate.getText()
+        if (remainingAttempts.test(text)) return true
       }
       return false
     }, { timeout, interval: 500, timeoutMsg: 'Expected a remaining-attempt count after an incorrect passcode' })
