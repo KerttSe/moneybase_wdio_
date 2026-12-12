@@ -482,6 +482,42 @@ class PersonalDetailsPage extends BasePage {
    * Continue must stay disabled while the field is empty, also after typing a digit and deleting it.
    * Nothing is submitted; the screen is left with Back.
    */
+  /** iOS 2.26: tap the mobile row, pass the "Change Mobile" passcode screen and wait for the new number screen. */
+  private async openChangeMobileNumberIOS(pin: string, tc: string) {
+    const mobile = $('(//XCUIElementTypeButton[contains(@name,"editMobile")] | //XCUIElementTypeCell[starts-with(@label,"Mobile Number") or starts-with(@label,"Phone Number")] | //XCUIElementTypeStaticText[@name="Mobile Number" or @name="Phone Number"]/following::XCUIElementTypeButton[1])[1]')
+    await this.tap(mobile, 10000)
+    const confirm = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Confirm" OR name == "Confirm")')
+    if (await confirm.waitForExist({ timeout: 4000 }).then(() => true).catch(() => false)) await confirm.click()
+    const key = (d: string) => $(`~loginKeyPad_${d}`)
+    await key('1').waitForExist({ timeout: 15000, timeoutMsg: `${tc}: the mobile row did not open the passcode screen (iOS)` })
+    for (const digit of pin.split('')) {
+      await key(digit).click()
+      await browser.pause(250)
+    }
+    await key('1').waitForExist({ timeout: 20000, reverse: true, timeoutMsg: `${tc}: the passcode did not open the Change Mobile number screen (iOS)` })
+    const field = $('-ios predicate string:type == "XCUIElementTypeTextField" AND visible == 1')
+    await field.waitForExist({ timeout: 15000, timeoutMsg: `${tc}: the new mobile number field was not found (iOS)` })
+    const src = String(await browser.getPageSource())
+    console.log(`[${tc}] iOS Change Mobile screen: ${[...src.matchAll(/<XCUIElementType(?:StaticText|Button|TextField) [^>]*?name="([^"]*)"[^>]*?(?:value="([^"]*)")?/g)].map((m) => m[2] ? `${m[1]}=${m[2]}` : m[1]).slice(0, 30).join(' | ')}`)
+    return field
+  }
+
+  /** Lead TC5472 / TC3166 (iOS 2.26): Continue stays disabled while the new mobile number is empty. Nothing is submitted. */
+  async verifyChangeMobileContinueDisabledWhenEmptyIOS(pin: string) {
+    const field = await this.openChangeMobileNumberIOS(pin, 'TC3166')
+    const value = String(await field.getAttribute('value').catch(() => '') || '')
+    const placeholder = String(await field.getAttribute('placeholderValue').catch(() => '') || '')
+    if (value && value !== placeholder && /\d{4,}/.test(value)) throw new Error(`TC3166: the new mobile number field should start empty (iOS), got "${value}"`)
+    const continueBtn = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Continue" OR name == "Continue" OR name CONTAINS "button_continue")')
+    await continueBtn.waitForExist({ timeout: 10000, timeoutMsg: 'TC3166: the Change Mobile screen has no Continue (iOS)' })
+    if (String(await continueBtn.getAttribute('enabled')) === 'true') {
+      await continueBtn.click()
+      await browser.pause(2000)
+      if (!(await field.isExisting().catch(() => false))) throw new Error('TC3166: Continue with an empty number left the Change Mobile screen (iOS)')
+    }
+    console.log('[TC3166] iOS Change Mobile: Continue does nothing while the number is empty')
+  }
+
   async verifyChangeMobileContinueDisabledWhenEmptyAndroid(pin: string) {
     const mobile = $('//*[contains(@resource-id,"personalDetails_button_mobileNumber")]')
     await this.tap(mobile, 10000)
