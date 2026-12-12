@@ -287,6 +287,33 @@ class AppLifecyclePage {
    * Lead TC6019 (Android 2.28): rotating the device to landscape keeps the app in portrait, on Welcome and on the
    * mobile number screen. The device is put back to portrait at the end. No login.
    */
+  /** Lead TC6019 (iOS 2.26): Welcome and the mobile number screen stay portrait when the device is rotated. No login. */
+  async verifyAppStaysPortraitWhenRotatedIOS() {
+    const welcome = $('~welcomeToMoneybase_screen')
+    await welcome.waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear (iOS)' })
+    const portrait = async (where: string, screen: ReturnType<typeof $>) => {
+      // WDA turns the device and then reads the app's interface orientation; "Unable To Rotate Device" means the app
+      // stayed portrait. Any other error is a real failure.
+      await browser.setOrientation('LANDSCAPE').catch((e) => {
+        if (!/Unable To Rotate Device/i.test(String(e))) throw e
+        console.log(`[TC6019] iOS ${where}: the app refused landscape (Unable To Rotate Device)`)
+      })
+      await browser.pause(2500)
+      const orientation = String(await browser.getOrientation().catch(() => '?'))
+      const rect = await browser.getElementRect((await screen.getElement()).elementId).catch(() => undefined)
+      console.log(`[TC6019] iOS ${where} after rotating: orientation ${orientation}, screen ${rect ? `${rect.width}x${rect.height}` : '?'}`)
+      await browser.setOrientation('PORTRAIT').catch(() => undefined)
+      await browser.pause(1500)
+      if (!rect) throw new Error(`TC6019: ${where} is not shown after rotating (iOS)`)
+      if (rect.width > rect.height) throw new Error(`TC6019: ${where} turned to landscape (${rect.width}x${rect.height}) when the device was rotated (iOS)`)
+    }
+    await portrait('Welcome', welcome)
+    await $('~welcomeToMoneybase_button_signIn').click()
+    const register = $('~register_screen')
+    await register.waitForExist({ timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: Sign In did not open the mobile number screen (iOS)' })
+    await portrait('the mobile number screen', register)
+  }
+
   async verifyAppStaysPortraitWhenRotatedAndroid() {
     await browser.switchContext('NATIVE_APP')
     const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]')

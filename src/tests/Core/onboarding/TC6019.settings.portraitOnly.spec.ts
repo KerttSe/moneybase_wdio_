@@ -6,8 +6,8 @@ describe('[TC6019] App stays in portrait', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   it('[TC6019] Rotating the device keeps Welcome and the mobile number screen in portrait', async function () {
-    // Android 2.28; iOS is not mapped yet.
-    if (!browser.isAndroid) return this.skip()
-    await page.verifyAppStaysPortraitWhenRotatedAndroid()
+    // Android 2.28 and iOS 2.26.
+    if (browser.isIOS) await page.verifyAppStaysPortraitWhenRotatedIOS()
+    else await page.verifyAppStaysPortraitWhenRotatedAndroid()
   })
 })
