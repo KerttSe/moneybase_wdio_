@@ -86,15 +86,16 @@ for (const env of [{},
   })
 }
 
-function rejectionPage({ enabled, error, otp = false, afterClickEnabled = enabled }) {
+function rejectionPage({ enabled, error, otp = false, afterClickEnabled = enabled, platform = {} }) {
   const events = []
-  const p = page('AddBeneficiaryPage', {}, () => ({ isExisting: async () => otp }))
+  const p = page('AddBeneficiaryPage', { pause: async () => {}, ...platform }, () => ({ isExisting: async () => otp }))
   let state = enabled
   const control = {
     waitForExist: async () => {}, isEnabled: async () => state,
     click: async () => { events.push('click'); state = afterClickEnabled },
   }
   Object.defineProperty(p, 'validationContinue', { value: control })
+  p.tap = async (el) => el.click()
   p.validationField = () => ({ waitForDisplayed: async () => events.push('form') })
   p.validationError = kind => ({ waitForDisplayed: async () => { events.push(kind); if (!error) throw new Error('no validation error') } })
   return { p, events }
@@ -111,19 +112,33 @@ test('a temporary disabled state after clicking cannot masquerade as a name vali
   await assert.rejects(p.verifyBankDetailsRejected('name'), /no validation error/)
 })
 
+const ANDROID = { isIOS: false, isAndroid: true }
+const IOS = { isIOS: true, isAndroid: false }
+
 for (const kind of ['length', 'checksum', 'country']) {
-  test(`IBAN ${kind} requires its specific error even if Continue is disabled`, async () => {
-    const { p, events } = rejectionPage({ enabled: false, error: true })
+  test(`Android IBAN ${kind} requires its specific error even if Continue is disabled`, async () => {
+    const { p, events } = rejectionPage({ enabled: false, error: true, platform: ANDROID })
     await p.verifyBankDetailsRejected(kind)
     assert.deepEqual(events, [kind, 'form'])
-    const missing = rejectionPage({ enabled: false, error: false }).p
+    const missing = rejectionPage({ enabled: false, error: false, platform: ANDROID }).p
     await assert.rejects(missing.verifyBankDetailsRejected(kind), /no validation error/)
+  })
+
+  // iOS 2.26 shows no IBAN error text (agreed with the lead's QA, 2026-12-12): the refusal is Continue going inactive.
+  test(`iOS IBAN ${kind} is refused only when Continue goes inactive on the same form`, async () => {
+    const { p, events } = rejectionPage({ enabled: true, error: false, afterClickEnabled: false, platform: IOS })
+    await p.verifyBankDetailsRejected(kind)
+    assert.deepEqual(events, ['click', 'form'])
+    const stillActive = rejectionPage({ enabled: true, error: false, afterClickEnabled: true, platform: IOS }).p
+    await assert.rejects(stillActive.verifyBankDetailsRejected(kind), /stayed active/)
   })
 }
 
 test('unexpected OTP after invalid beneficiary entry fails the test', async () => {
-  const { p } = rejectionPage({ enabled: false, error: true, otp: true })
+  const { p } = rejectionPage({ enabled: false, error: true, otp: true, platform: ANDROID })
   await assert.rejects(p.verifyBankDetailsRejected('checksum'), /unexpectedly opened OTP/)
+  const ios = rejectionPage({ enabled: false, error: false, otp: true, platform: IOS }).p
+  await assert.rejects(ios.verifyBankDetailsRejected('checksum'), /opened OTP/)
 })
 
 test('generic checksum selectors exclude length/country errors on both platforms', () => {

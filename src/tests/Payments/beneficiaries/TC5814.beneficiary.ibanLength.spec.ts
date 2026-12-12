@@ -1,4 +1,3 @@
-import { browser } from '@wdio/globals'
 import { loginPage } from '../../../pages/LoginPage'
 import AddBeneficiaryPage from '../../../pages/AddBeneficiaryPage'
 import { AUTH } from '../../../data/credentials'
@@ -10,8 +9,6 @@ describe('[TC5814] PAY-034 [TC3305] Malta beneficiary IBAN length', function () 
   const data = beneficiaryValidationData()
 
   before(async function () {
-    // iOS 2.26 only disables Continue for a wrong-length IBAN and shows no length message; covered on Android.
-    if (browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)
     await page.openValidationBankDetails(data)
   })

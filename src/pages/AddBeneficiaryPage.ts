@@ -108,6 +108,8 @@ export default class AddBeneficiaryPage extends BasePage {
   async verifyBankDetailsRejected(kind: 'name' | 'length' | 'checksum' | 'country') {
     const control = this.validationContinue
     await control.waitForExist({ timeout: 10000 })
+    // iOS 2.26 shows no IBAN error text: an invalid IBAN is refused by Continue going inactive on the same form.
+    if (browser.isIOS && kind !== 'name') return this.verifyIbanRefusedByContinueIOS(kind)
     const enabled = await control.isEnabled()
     if (enabled) await control.click()
     if (kind !== 'name' || enabled) {
@@ -117,6 +119,20 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.validationField('iban').waitForDisplayed({ timeout: 10000 })
     const otp = browser.isIOS ? this.otpContainerIOS : this.otpContainerAndroid
     if (await otp.isExisting()) throw new Error('Invalid beneficiary data unexpectedly opened OTP verification')
+  }
+
+  /** iOS 2.26: after an invalid IBAN, Continue is inactive (or goes inactive once tapped), the form stays and no OTP opens. */
+  private async verifyIbanRefusedByContinueIOS(what: string) {
+    const control = this.validationContinue
+    if (await control.isEnabled()) await this.tap(control)
+    await browser.waitUntil(async () => !(await control.isEnabled().catch(() => true)), {
+      timeout: 10000, interval: 500, timeoutMsg: `iOS: Continue stayed active for a ${what}-invalid IBAN`,
+    })
+    await browser.pause(1500)
+    if (await control.isEnabled().catch(() => false)) throw new Error(`iOS: Continue became active again for a ${what}-invalid IBAN`)
+    if (await this.otpContainerIOS.isExisting().catch(() => false)) throw new Error(`iOS: a ${what}-invalid IBAN opened OTP verification`)
+    await this.validationField('iban').waitForDisplayed({ timeout: 10000 })
+    console.log(`[AddBeneficiary] iOS ${what}-invalid IBAN: Continue inactive, still on the form, no OTP`)
   }
 
   private getConfiguredOtpPhone() {
@@ -3208,21 +3224,11 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.byAndroidResId('pay_screen').waitForDisplayed({ timeout: 10000 })
   }
 
-  /** Lead TC5372 (iOS): the own IBAN is refused with "This is your moneybase IBAN" and never reaches OTP. */
+  /** Lead TC5372 (iOS 2.26): the own IBAN is refused without a message: Continue goes inactive and OTP never opens. */
   async verifyOwnIbanRejectedIOS(ownIban: string) {
     await this.enterValidationField('iban', ownIban)
-    const control = this.validationContinue
-    await control.waitForExist({ timeout: 10000 })
-    await this.tap(control).catch(() => {})
-    const error = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label CONTAINS[c] "your moneybase iban"')
-    const shown = await error.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false)
-    if (await this.otpContainerIOS.isExisting().catch(() => false)) throw new Error('TC5372: own IBAN reached OTP verification (iOS)')
-    if (!shown) {
-      const src = String(await browser.getPageSource().catch(() => ''))
-      const texts = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)].map((m) => m[1])
-      throw new Error(`TC5372: own Moneybase IBAN was not rejected with an error (iOS); screen: ${texts.join(' | ').slice(0, 600)}`)
-    }
-    console.log(`[TC5372] rejection (iOS): ${await error.getAttribute('label')}`)
+    await this.validationContinue.waitForExist({ timeout: 10000 })
+    await this.verifyIbanRefusedByContinueIOS('own')
   }
 
   /** Lead TC5372 (Android): the account's own Moneybase IBAN cannot be added as a beneficiary.

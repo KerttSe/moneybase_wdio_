@@ -2793,6 +2793,23 @@ class HomeScreenPage extends BasePage {
   }
 
   /** Lead TC5700 (Android 2.28): an account without transactions shows the "No recent activity" placeholder and no View All. */
+  /** Lead TC5700 (iOS 2.26): an account without transactions shows "No recent activity" and no Show All. */
+  public async verifyEmptyRecentActivityPlaceholderIOS() {
+    await this.waitForHomeLoaded()
+    const empty = $('-ios predicate string:label ==[c] "No recent activity" OR label CONTAINS[c] "no recent activity"')
+    for (let i = 0; i < 4 && !(await empty.isDisplayed().catch(() => false)); i++) {
+      await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+      await browser.pause(800)
+    }
+    if (!(await empty.isExisting().catch(() => false))) {
+      const labels = [...String(await browser.getPageSource()).matchAll(/label="([^"]{2,60})"/g)].map((m) => m[1]).slice(0, 40).join(' | ')
+      throw new Error(`TEST_PRECONDITION: TC5700 needs an account without transactions (iOS); Home shows: ${labels}`)
+    }
+    const all = $('-ios predicate string:label == "Show All" OR name == "Show All" OR label == "View All" OR name == "View All"')
+    if (await all.isExisting().catch(() => false)) throw new Error('TC5700: Recent Activity is empty but still shows Show All (iOS)')
+    console.log(`[TC5700] iOS Recent Activity: ${await empty.getAttribute('label')}; no Show All`)
+  }
+
   public async verifyEmptyRecentActivityPlaceholderAndroid() {
     await this.waitForHomeLoaded()
     await this.ensureVisibleByScrolling([$('//*[@text="Recent Activity"]')], 'Recent Activity section', 4)
