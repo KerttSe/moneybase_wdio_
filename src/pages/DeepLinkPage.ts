@@ -122,6 +122,20 @@ class DeepLinkPage extends BasePage {
    * claims only /reports and /open3dsoob on stglive.moneybase.com), so tapping it does not open the app or Instrument
    * details; it stays in the browser. Starts from the Android home screen.
    */
+  /** Lead TC5601 (iOS 2.26): a Moneybase web link with an /invest/instrument/ path stays in Safari; the app does not open. */
+  async verifyInvestInstrumentWebPathNotOpenedIOS(url = 'https://stglive.moneybase.com/invest/instrument/AAPL', bundleId = 'com.moneybase.quality') {
+    await browser.execute('mobile: terminateApp', { bundleId }).catch(() => {})
+    await browser.pause(1500)
+    await browser.execute('mobile: deepLink', { url, bundleId: 'com.apple.mobilesafari' })
+    await browser.pause(8000)
+    const app = Number(await browser.execute('mobile: queryAppState', { bundleId }).catch(() => 0))
+    const safari = Number(await browser.execute('mobile: queryAppState', { bundleId: 'com.apple.mobilesafari' }).catch(() => 0))
+    console.log(`[TC5601] iOS ${url}: moneybase app state ${app}, Safari state ${safari}`)
+    if (app === 4) throw new Error('TC5601: the /invest/instrument/ web link opened the app (iOS)')
+    if (safari !== 4) throw new Error(`TC5601: the web link did not stay in Safari (iOS Safari state ${safari})`)
+    await browser.execute('mobile: activateApp', { bundleId }).catch(() => {})
+  }
+
   async verifyInvestInstrumentWebPathNotOpenedAndroid(url = 'https://stglive.moneybase.com/invest/instrument/AAPL') {
     await $('//*[contains(@resource-id,"welcomeToMoneybase_screen") or @resource-id="home_screen"]').waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: the app did not start' })
     await browser.execute('mobile: pressKey', { keycode: 3 })
