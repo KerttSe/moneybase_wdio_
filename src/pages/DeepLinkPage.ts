@@ -141,6 +141,31 @@ class DeepLinkPage extends BasePage {
    * the app comes forward and stays alive on its screen (Welcome signed out; Home or an error message logged in),
    * with no crash and no empty Instrument details.
    */
+  /** Lead TC5602 (iOS 2.26): moneybase://instrument with an unknown code keeps the app in front, on its screen or with a message. */
+  async verifyUnknownInstrumentLinkHandledIOS(code = 'ZZZZ_UNKNOWN', bundleId = 'com.moneybase.quality') {
+    const welcome = $('-ios predicate string:name == "welcomeToMoneybase_screen" OR name == "register_screen"')
+    const home = $('~home_screen_view')
+    await browser.waitUntil(async () => (await welcome.isExisting().catch(() => false)) || (await home.isExisting().catch(() => false)), {
+      timeout: 40000, interval: 1000, timeoutMsg: 'TEST_PRECONDITION: neither Welcome nor Home is shown (iOS)',
+    })
+    const start = (await welcome.isExisting().catch(() => false)) ? 'Welcome' : 'Home'
+    await browser.execute('mobile: pressButton', { name: 'home' })
+    await browser.pause(2000)
+    const url = `moneybase://instrument?code=${code}`
+    await browser.execute('mobile: deepLink', { url, bundleId })
+    await browser.pause(3000)
+    const open = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Open"')
+    if (await open.isExisting().catch(() => false)) { await open.click(); await browser.pause(3000) }
+    await browser.pause(5000)
+    const state = Number(await browser.execute('mobile: queryAppState', { bundleId }).catch(() => 0))
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/(?:name|label)="([^"]{2,60})"/g)].map((m) => m[1]).slice(0, 16).join(' | ')
+    console.log(`[TC5602] iOS from ${start}: ${url} -> app state ${state} after 8 s; ${texts}`)
+    if (state !== 4) throw new Error(`TC5602: the app did not stay in the foreground after the unknown instrument link (iOS app state ${state})`)
+    const onStart = start === 'Welcome' ? await welcome.isExisting().catch(() => false) : await home.isExisting().catch(() => false)
+    const message = await $('-ios predicate string:label CONTAINS[c] "not found" OR label CONTAINS[c] "Something went wrong" OR label CONTAINS[c] "not available" OR label CONTAINS[c] "unavailable"').isExisting().catch(() => false)
+    if (!onStart && !message) throw new Error(`TC5602: after the unknown instrument link the app is neither on ${start} nor showing a message (iOS): ${texts}`)
+  }
+
   async verifyUnknownInstrumentLinkHandledAndroid(code = 'ZZZZ_UNKNOWN') {
     const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]')
     const home = $('//*[@resource-id="home_screen" or contains(@resource-id,"dashboardContainer")]')
