@@ -5,6 +5,7 @@ import { markBrowserStackStep } from '../helpers/browserstack.helper'
 import HomeScreenPage from './HomeScreenPage'
 import { AUTH } from '../data/credentials'
 import { navTab } from '../helpers/navTab'
+import physicalCardPage from './PhysicalCardCreationPage'
 
 type CardSecurityControl = 'Swipe payments' | 'Contactless payments' | 'ATM withdrawals' | 'Online Transactions'
 
@@ -1517,6 +1518,22 @@ class CardManagementPage extends BasePage {
     if (onSecurity) await browser.back().catch(() => {})
   }
   /** Lead TC5937 (Android): Add New Card opens 'Select a Card' with physical, virtual and link options; Back returns to Cards. */
+  /** Lead TC5937 (iOS 2.26): Add Card opens the card type choice with Physical, Virtual and Link options; nothing is created. */
+  public async verifySelectACardOptionsIOS() {
+    // Same entry as the iOS physical card flow: tapping the Add Card tile (its text cell) opens the card type choice.
+    await physicalCardPage.startAddNewCardIOS()
+    const physical = $('~addCard_button_physical')
+    await physical.waitForExist({ timeout: 15000, timeoutMsg: 'The card type choice did not open after Add Card (iOS)' })
+    const src = String(await browser.getPageSource())
+    const texts = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+    console.log(`[TC5937] iOS card type choice: ${texts.slice(0, 20).join(' | ')}`)
+    for (const [word, label] of [['physical', 'Physical'], ['virtual', 'Virtual'], ['link', 'Link Existing Card']] as const) {
+      if (!texts.some((t) => t.toLowerCase().includes(word))) throw new Error(`TC5937: the card type choice has no ${label} option (iOS)`)
+    }
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Back", "close", "Close", "Cancel"} OR name IN {"Back", "close", "Close", "Cancel"})')
+    if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
+  }
+
   public async verifySelectACardOptionsAndroid() {
     // openCardsTab() waits for an existing card's Freeze action; this check only needs the Cards tab itself.
     await $('//*[@resource-id="navigation_button_cards" or @resource-id="com.moneybase.qa:id/navigation_button_cards"]').click()
