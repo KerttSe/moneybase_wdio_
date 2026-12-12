@@ -92,6 +92,25 @@ class DeepLinkPage extends BasePage {
     if (await portfolio.isExisting().catch(() => false)) throw new Error(`TC5611: moneybase://portfolio opened a portfolio screen: ${texts}`)
   }
 
+  /**
+   * Lead TC5601 (Android 2.28): a Moneybase web link with an /invest/instrument/ path is not an app link (the app
+   * claims only /reports and /open3dsoob on stglive.moneybase.com), so tapping it does not open the app or Instrument
+   * details; it stays in the browser. Starts from the Android home screen.
+   */
+  async verifyInvestInstrumentWebPathNotOpenedAndroid(url = 'https://stglive.moneybase.com/invest/instrument/AAPL') {
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_screen") or @resource-id="home_screen"]').waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: the app did not start' })
+    await browser.execute('mobile: pressKey', { keycode: 3 })
+    await browser.pause(2000)
+    const opened = await this.openAsTappedLinkAndroid(url)
+    console.log(`[TC5601] ${url} -> ${opened.pkg} ${opened.activity}`)
+    if (opened.pkg === this.pkg) {
+      const details = $('//*[contains(@resource-id,"instrument") or contains(@resource-id,"Instrument")]')
+      if (await details.isExisting().catch(() => false)) throw new Error('TC5601: the /invest/instrument/ web link opened Instrument details')
+      throw new Error('TC5601: the /invest/instrument/ web link opened the app')
+    }
+    await browser.activateApp(this.pkg)
+  }
+
   /** Android Settings "Open by default" for the app; returns its "Open supported links" switch. */
   private async openByDefaultToggleAndroid() {
     const sw = $('//*[@text="Open supported links"]/ancestor::*[.//android.widget.Switch or .//*[@checkable="true"]][1]//*[@checkable="true"]')
