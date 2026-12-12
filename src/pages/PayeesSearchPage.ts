@@ -22,6 +22,96 @@ class PayeesSearchPage extends BasePage {
     await this.filter('All').waitForDisplayed({ timeout: 10000 })
   }
 
+  /* ---------- iOS 2.26 ---------- */
+
+  private async dumpIOS(tag: string) {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const items = [...src.matchAll(/<XCUIElementType(\w+) [^>]*?name="([^"]{1,60})"[^>]*?(?:value="([^"]{0,30})")?[^>]*?(?:enabled="(\w+)")?/g)]
+      .map((m) => `${m[1]}:${m[2].replace(/\d{6,}/g, '#')}${m[3] ? `=${m[3]}` : ''}`)
+    console.log(`[payees iOS] ${tag}: ${[...new Set(items)].slice(0, 60).join(' | ')}`)
+  }
+
+  private get searchFieldIOS() {
+    return $('-ios predicate string:(type == "XCUIElementTypeSearchField" OR (type == "XCUIElementTypeTextField" AND (name CONTAINS[c] "search" OR placeholderValue CONTAINS[c] "search"))) AND visible == 1')
+  }
+
+  private filterIOS(name: 'All' | 'Accounts' | 'Contacts') {
+    return $(`-ios predicate string:(type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText" OR type == "XCUIElementTypeCell") AND (label == "${name}" OR name == "${name}" OR name CONTAINS[c] "filter${name}")`)
+  }
+
+  /** Rows that show an IBAN (two letters + two digits), the same rule as on Android. */
+  private async ibanRowCountIOS() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    // iOS shows the bank and the IBAN in one label: "Moneybase Ltd.&#10;MT.."
+    return [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="(?:[^"]*?&#10;)?([A-Z]{2}\d{2}[ A-Z0-9]{10,})"[^>]*?visible="true"/g)].length
+  }
+
+  async openPayeesSearchIOS() {
+    if (await this.filterIOS('All').isExisting().catch(() => false)) return
+    await $('~Pay').click()
+    await browser.pause(2000)
+    const permission = $('-ios predicate string:name == "ic_contacts_permission" OR label == "Enable Contacts"')
+    if (await permission.isExisting().catch(() => false)) await this.dismissContactsPermissionIOS()
+    // The search bar sits in the navigation bar and shows once the list is pulled down.
+    const { width, height } = await browser.getWindowSize()
+    for (let i = 0; i < 3 && !(await this.searchFieldIOS.waitForExist({ timeout: 4000 }).then(() => true).catch(() => false)); i++) {
+      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.3), toX: Math.round(width / 2), toY: Math.round(height * 0.7), duration: 0.3 })
+      await browser.pause(1000)
+    }
+    if (!(await this.searchFieldIOS.isExisting().catch(() => false))) { await this.dumpIOS('pay without search'); throw new Error('Pay search field not found (iOS)') }
+    // Right after Cancel the first tap can land while the bar is still animating: tap again until the scope bar shows.
+    for (let i = 0; i < 3 && !(await this.filterIOS('All').isExisting().catch(() => false)); i++) {
+      await this.searchFieldIOS.click()
+      await this.filterIOS('All').waitForExist({ timeout: 5000 }).catch(() => {})
+    }
+    await this.dumpIOS('search opened')
+    await this.filterIOS('All').waitForExist({ timeout: 5000, timeoutMsg: 'Payees search did not show the All filter (iOS)' })
+  }
+
+  /** Lead TC5799 (iOS 2.26): a Pay search with no matches lists no payees; one letter brings them back. Read-only. */
+  async verifyNoMatchSearchShowsNoResultsIOS() {
+    await this.openPayeesSearchIOS()
+    await browser.waitUntil(async () => (await this.ibanRowCountIOS()) > 0, { timeout: 15000, interval: 500, timeoutMsg: 'TC5799: Pay search lists no payees before searching (iOS)' })
+    const field = this.searchFieldIOS
+    await field.setValue('zqxjvw')
+    await browser.pause(2500)
+    const left = await this.ibanRowCountIOS()
+    const recent = await $('-ios predicate string:label == "Recent Payees" AND visible == 1').isExisting().catch(() => false)
+    console.log(`[TC5799] iOS "zqxjvw": ${left} payee rows, Recent Payees shown=${recent}`)
+    if (left > 0 || recent) { await this.dumpIOS('no-match'); throw new Error(`TC5799: a search with no matches should list nothing (iOS; rows ${left}, Recent Payees ${recent})`) }
+    await field.clearValue()
+    await field.setValue('a')
+    await browser.waitUntil(async () => (await this.ibanRowCountIOS()) > 0, { timeout: 10000, interval: 500, timeoutMsg: 'TC5799: a one-letter search should list payees again (iOS)' })
+    await field.clearValue().catch(() => {})
+  }
+
+  private async selectedFilterIOS() {
+    for (const name of ['All', 'Accounts', 'Contacts'] as const) {
+      const el = this.filterIOS(name)
+      const selected = String(await el.getAttribute('selected').catch(() => '')) === 'true'
+      const value = String(await el.getAttribute('value').catch(() => '') || '')
+      if (selected || /selected|^1$/i.test(value)) return name
+    }
+    return ''
+  }
+
+  /** Lead TC3297 (iOS 2.26): a selected filter resets to All after leaving and re-entering search. */
+  async verifyFilterResetsOnReentryIOS() {
+    await this.openPayeesSearchIOS()
+    const first = await this.selectedFilterIOS()
+    await this.filterIOS('Accounts').click()
+    await browser.pause(1200)
+    const picked = await this.selectedFilterIOS()
+    await this.dumpIOS(`filters: opened on "${first}", after Accounts "${picked}"`)
+    if (first !== 'All' || picked !== 'Accounts') throw new Error(`TC3297: cannot read the selected filter on iOS (opened "${first}", after Accounts "${picked}")`)
+    const cancel = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Cancel" OR label == "Back" OR name CONTAINS[c] "cancelSearch")')
+    await cancel.click()
+    await browser.pause(1500)
+    await this.openPayeesSearchIOS()
+    const now = await this.selectedFilterIOS()
+    if (now !== 'All') throw new Error(`TC3297: re-entering search should reset the filter to All (iOS), got "${now}"`)
+  }
+
   /**
    * Lead TC5799 (Android): a Pay search with no matches lists no payees; a one-letter query brings results back,
    * which proves the list loads. Read-only.
