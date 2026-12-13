@@ -191,6 +191,7 @@ jobs:
                 'TC5812.beneficiary.duplicateIban.spec.ts',
                 'TC5813.beneficiary.duplicateAccount.spec.ts',
                 'TC5870.beneficiary.sepaCountries.spec.ts',
+                'TC5871.beneficiary.sameNameDifferentIban.spec.ts',
                 'TC5817.beneficiary.otpResend.spec.ts',
                 'TC5816.beneficiary.wrongOtp.spec.ts',
                 'TC5811.beneficiary.nonIbanFields.spec.ts',
