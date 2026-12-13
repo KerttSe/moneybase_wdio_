@@ -36,6 +36,7 @@ function loadPage(name, globals = {}, dependencies = {}) {
     '../helpers/browserstack.helper': {},
     '../helpers/controlState.helper': {},
     '../helpers/chipSelection.helper': { selectedChipIndexByColour: async () => -1 },
+    '../helpers/pngLuminance': { pngMeanLuminance: () => 0 },
     '@wdio/globals': { browser: { isIOS: true, waitUntil }, $: selector => ({ selector }), ...globals },
     ...dependencies,
   })

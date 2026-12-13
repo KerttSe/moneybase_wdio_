@@ -4,6 +4,7 @@ import BasePage from './BasePage'
 import homeScreenPage from './HomeScreenPage'
 import { loginPage } from './LoginPage'
 import OtpHelper from '../helpers/otp.helper'
+import { pngMeanLuminance } from '../helpers/pngLuminance'
 import { dismissTooEasyPasscodeWarning } from '../helpers/passcodeWarning.helper'
 
 type Theme = 'Light' | 'Dark' | 'System'
@@ -792,6 +793,53 @@ export default class AuthenticationPage extends BasePage {
     } finally {
       if (!await this.themeRow('Light').isDisplayed()) await this.openThemeFromSettings()
       await this.selectTheme(original)
+    }
+  }
+
+  /** Mean luminance (0 dark .. 255 light) of the screen below the status bar. */
+  private async screenLuminance() {
+    return pngMeanLuminance(Buffer.from(await browser.takeScreenshot(), 'base64'))
+  }
+
+  private async setDeviceAppearanceIOS(style: 'light' | 'dark') {
+    await browser.execute('mobile: setAppearance', { style })
+    await browser.pause(2500)
+  }
+
+  /**
+   * Lead TC6015 and TC6016 (iOS 2.26): with the in-app theme System the app follows the device appearance; Light and
+   * Dark override it. Judged by the mean screen luminance on the Theme screen. The original theme and a light device
+   * appearance are restored afterwards.
+   */
+  async verifyThemeFollowsDeviceAppearanceIOS() {
+    if (!browser.isIOS) throw new Error('verifyThemeFollowsDeviceAppearanceIOS: iOS only')
+    await this.openSettings()
+    await this.openThemeFromSettings()
+    let original: Theme | undefined
+    for (const theme of ['Light', 'Dark', 'System'] as const) if (await this.isThemeSelected(theme)) { original = theme; break }
+    if (!original) throw new Error('TEST_PRECONDITION: the Theme screen shows no selected theme (iOS)')
+    const seen: Record<string, number> = {}
+    const measure = async (theme: Theme, device: 'light' | 'dark') => {
+      await this.setDeviceAppearanceIOS(device)
+      await this.selectTheme(theme)
+      await browser.pause(1500)
+      const lum = await this.screenLuminance()
+      seen[`${theme}/${device}`] = lum
+      return lum
+    }
+    try {
+      const sysLight = await measure('System', 'light')
+      const sysDark = await measure('System', 'dark')
+      const lightOnDark = await measure('Light', 'dark')
+      const darkOnLight = await measure('Dark', 'light')
+      console.log(`[Settings] TC6015/TC6016 iOS luminance (theme/device): ${JSON.stringify(seen)}; original theme ${original}`)
+      if (sysLight - sysDark < 60) throw new Error(`TC6015: with theme System the app does not follow the device appearance (iOS): ${JSON.stringify(seen)}`)
+      if (lightOnDark < sysLight - 30) throw new Error(`TC6016: theme Light does not override a dark device (iOS): ${JSON.stringify(seen)}`)
+      if (darkOnLight > sysDark + 30) throw new Error(`TC6016: theme Dark does not override a light device (iOS): ${JSON.stringify(seen)}`)
+    } finally {
+      await this.setDeviceAppearanceIOS('light').catch(() => {})
+      if (!(await this.themeRow('Light').isDisplayed().catch(() => false))) await this.openThemeFromSettings().catch(() => {})
+      await this.selectTheme(original).catch((e) => console.warn(`[Settings] TC6015 restore ${original} failed: ${e}`))
     }
   }
 
