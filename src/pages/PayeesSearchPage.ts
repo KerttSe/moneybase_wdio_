@@ -46,6 +46,28 @@ class PayeesSearchPage extends BasePage {
     return [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="(?:[^"]*?&#10;)?([A-Z]{2}\d{2}[ A-Z0-9]{10,})"[^>]*?visible="true"/g)].length
   }
 
+  /** iOS 2.26: the first saved beneficiary IBAN with the given country prefix on Pay search (Accounts), without spaces; closes the search. */
+  async firstBeneficiaryIbanIOS(country = 'MT') {
+    await this.openPayeesSearchIOS()
+    const accounts = this.filterIOS('Accounts')
+    if (await accounts.isExisting().catch(() => false)) await accounts.click()
+    let iban = ''
+    await browser.waitUntil(async () => {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const all = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="(?:[^"]*?&#10;)?([A-Z]{2}\d{2}[ A-Z0-9]{10,})"/g)].map((m) => m[1].replace(/\s/g, ''))
+      iban = all.find((i) => i.startsWith(country)) || ''
+      return Boolean(iban)
+    }, { timeout: 15000, interval: 700, timeoutMsg: `TEST_PRECONDITION: Pay search lists no saved ${country} beneficiary IBAN (iOS)` }).catch(async (e) => { await this.dumpIOS('no beneficiary iban'); throw e })
+    console.log(`[payees iOS] saved beneficiary IBAN ${iban.slice(0, 6)}…${iban.slice(-4)}`)
+    const cancel = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Cancel"')
+    if (await cancel.isExisting().catch(() => false)) await cancel.click()
+    await browser.pause(1000)
+    // Hand back on Home: the add-beneficiary flow starts from there.
+    await $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Home"').click()
+    await $('~home_screen_view').waitForExist({ timeout: 20000, timeoutMsg: 'Home did not open after Pay search (iOS)' })
+    return iban
+  }
+
   async openPayeesSearchIOS() {
     if (await this.filterIOS('All').isExisting().catch(() => false)) return
     await $('~Pay').click()

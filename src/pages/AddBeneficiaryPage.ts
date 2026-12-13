@@ -3379,6 +3379,39 @@ export default class AddBeneficiaryPage extends BasePage {
   }
 
   /** Lead TC5372 (iOS 2.26): the own IBAN is refused without a message: Continue goes inactive and OTP never opens. */
+  /**
+   * Lead TC5812 (iOS 2.26): an IBAN that is already a saved beneficiary cannot be added again. The refusal is either
+   * Continue going inactive on the form (the iOS IBAN rule) or a message saying it already exists; it must never move
+   * on to the next step or OTP. Nothing is confirmed.
+   */
+  async verifyDuplicateIbanRejectedIOS(savedIban: string) {
+    await this.enterValidationField('iban', savedIban)
+    const control = this.validationContinue
+    await control.waitForExist({ timeout: 10000 })
+    if (await control.isEnabled().catch(() => false)) await this.tap(control)
+    const duplicateText = $('-ios predicate string:label CONTAINS[c] "already" OR label CONTAINS[c] "exist" OR label CONTAINS[c] "duplicate"')
+    let outcome = ''
+    await browser.waitUntil(async () => {
+      if (await duplicateText.isExisting().catch(() => false)) { outcome = `message "${await duplicateText.getAttribute('label').catch(() => '')}"`; return true }
+      const alert = String(await browser.getAlertText().catch(() => '') || '')
+      if (alert) { outcome = `alert "${alert.replace(/\n/g, ' ')}"`; return true }
+      if (await this.otpContainerIOS.isExisting().catch(() => false)) { outcome = 'otp'; return true }
+      if (!(await this.validationField('iban').isExisting().catch(() => false))) { outcome = 'left the form'; return true }
+      return false
+    }, { timeout: 10000, interval: 500 }).catch(() => {})
+    if (!outcome) {
+      await browser.pause(1500)
+      outcome = (await control.isEnabled().catch(() => true)) ? 'continue active' : 'continue inactive'
+    }
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?label="([^"]{2,80})"/g)].map((m) => m[1].replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>'))
+    console.log(`[TC5812] iOS duplicate IBAN outcome: ${outcome}; screen: ${[...new Set(texts)].slice(0, 30).join(' | ')}`)
+    if (outcome === 'otp') throw new Error('TC5812: a duplicate beneficiary IBAN reached OTP verification (iOS)')
+    if (outcome === 'left the form') throw new Error('TC5812: a duplicate beneficiary IBAN was accepted and the flow moved on (iOS)')
+    if (outcome === 'continue active') throw new Error('TC5812: Continue stayed active for an IBAN that is already a saved beneficiary (iOS)')
+    const alertOk = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Okay", "Close"}')
+    if (outcome.startsWith('alert') && await alertOk.isExisting().catch(() => false)) await alertOk.click()
+  }
+
   async verifyOwnIbanRejectedIOS(ownIban: string) {
     await this.enterValidationField('iban', ownIban)
     await this.validationContinue.waitForExist({ timeout: 10000 })
