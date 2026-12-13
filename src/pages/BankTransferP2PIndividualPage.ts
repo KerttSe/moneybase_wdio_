@@ -1366,6 +1366,52 @@ class BankTransferP2PIndividualPage extends BasePage {
     if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
   }
 
+  /**
+   * Lead TC5861 (iOS 2.26): a P2P payment can be paid from a non-EUR wallet: on the amount screen Pay from switches
+   * to the first of the given wallets that holds money, and Review Payment reaches slide-to-pay. The slider is never
+   * dragged; nothing is paid.
+   */
+  public async verifyP2PFromNonEurWalletIOS(currencies = ['USD', 'GBP']) {
+    if (!browser.isIOS) throw new Error('verifyP2PFromNonEurWalletIOS: iOS only')
+    await this.prepareSmokeP2PIOS('1')
+    const balanceLabel = async () => {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      return (src.match(/label="(Balance:[^"]*)"/) || [])[1] ?? ''
+    }
+    let chosen = ''
+    const seen: string[] = []
+    for (const currency of currencies) {
+      await this.tap($('-ios predicate string:name == "makePayment_button_currencyPicker" OR (type == "XCUIElementTypeStaticText" AND label BEGINSWITH "PAY FROM")'), 10000)
+      await $('~currencySelection_button_close').waitForExist({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: the Pay from wallet sheet did not open (iOS)' })
+      const item = $(`~currencyPicker_item_${currency}`)
+      if (!(await item.isExisting().catch(() => false))) { seen.push(`${currency}: not listed`); await this.tap($('~currencySelection_button_close')).catch(() => {}); continue }
+      await this.tap(item)
+      await $('~currencySelection_button_close').waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+      await $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "PAY FROM • ${currency}"`)
+        .waitForExist({ timeout: 10000, timeoutMsg: `TC5861: Pay from did not switch to ${currency} for a P2P payment (iOS)` })
+      await browser.pause(1500)
+      const balance = await balanceLabel()
+      seen.push(`${currency}: ${balance}`)
+      const amount = Number((balance.match(/Balance:\s*[^\d]*([\d.,]+)/) || [])[1]?.replace(/,/g, '') ?? 0)
+      if (amount >= 1) { chosen = currency; break }
+    }
+    console.log(`[P2P] TC5861 iOS non-EUR wallets: ${seen.join(' ; ')}`)
+    if (!chosen) throw new Error(`TEST_PRECONDITION: TC5861: no non-EUR wallet holds 1 or more (iOS): ${seen.join(' ; ')}`)
+    const amount = this.amountP2PIOS
+    if (!/[1-9]/.test(String(await amount.getAttribute('value').catch(() => '') || ''))) {
+      await this.tap(amount)
+      await amount.setValue('1')
+    }
+    await this.reviewSmokeP2PIOS('1')
+    const ready = (await this.slideTextIOS.isDisplayed().catch(() => false)) || (await this.sliderPayIconIOS.isDisplayed().catch(() => false))
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const labels = [...new Set([...src.matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?label="([^"]{2,80})"/g)].map((m) => m[1].replace(/\+?\d[\d ]{7,}\d/g, (n) => `${n.slice(0, 4)}…${n.slice(-2)}`)))]
+    console.log(`[P2P] TC5861 iOS review from ${chosen}: slider ready=${ready}; ${labels.slice(0, 22).join(' | ')}`)
+    if (!ready) throw new Error(`TC5861: a P2P payment from the ${chosen} wallet did not reach slide-to-pay (iOS)`)
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "modal_button_close" OR label IN {"Close", "close", "Back"})')
+    if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
+  }
+
   public async verifyP2PReviewHasNoFee() {
     if (browser.isAndroid) {
       await this.prepareSmokeP2PAndroid('1')
