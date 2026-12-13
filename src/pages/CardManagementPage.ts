@@ -1357,6 +1357,30 @@ class CardManagementPage extends BasePage {
     }
   }
 
+  /**
+   * Lead TC5904 (iOS 2.26): freezing the card keeps its transactions on the Cards screen. Counts the card's
+   * transaction rows, freezes, counts again, then unfreezes (and re-freezes only if the card started frozen).
+   */
+  public async verifyFrozenCardKeepsTransactionsIOS() {
+    const alreadyFrozen = await this.prepareSmokeCardFreeze()
+    const rows = async () => {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      return (src.match(/name="card_payments_transaction"/g) || []).length
+    }
+    await this.firstCardTransactionIOS.waitForExist({ timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: TC5904 needs a card with transactions (iOS)' })
+    const before = await rows()
+    await this.freezeSmokeCard()
+    await browser.pause(2000)
+    let after = 0
+    await browser.waitUntil(async () => { after = await rows(); return after > 0 }, { timeout: 20000, interval: 1000 }).catch(() => {})
+    const frozen = await this.isUnfreezeActionVisibleIOS()
+    console.log(`[CardManagement] TC5904 iOS transactions before freeze=${before}, while frozen=${after} (frozen=${frozen}); started frozen=${alreadyFrozen}`)
+    await this.unfreezeSmokeCard()
+    if (alreadyFrozen) await this.freezeSmokeCard()
+    if (!frozen) throw new Error('TC5904: the card did not show as frozen (iOS)')
+    if (after === 0 || after < Math.min(before, 1)) throw new Error(`TC5904: the frozen card shows no transactions (before ${before}, frozen ${after}) (iOS)`)
+  }
+
   public async verifyPrimaryIndicatorDisplayed() {
     await this.openCardsTab()
 
