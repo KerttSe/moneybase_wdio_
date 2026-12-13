@@ -1047,6 +1047,51 @@ export default class AuthenticationPage extends BasePage {
     if (onConfirm || !stillNew) throw new Error('TC5330: 0000 was accepted as the new passcode (the flow left New Passcode) (iOS)')
   }
 
+  /**
+   * Lead TC5324 (iOS 2.26, partial: checked on the Change Passcode "Create a new passcode" keypad, not inside Forgot
+   * Passcode): the keypad delete key is hidden while no digit is entered, appears after the first digit, and removes
+   * it (the key hides again). Left with Back; the passcode is not changed.
+   */
+  async verifyNewPasscodeDeleteKeyHiddenUntilDigitIOS(currentPin: string) {
+    await this.navigateToChangePasscodeViaSettings()
+    await this.waitForPasscodeScreen()
+    await this.enterPin(currentPin)
+    const newPasscode = $('-ios predicate string:label IN {"New Passcode", "Enter New Passcode", "Enter your new passcode", "Create a new passcode"} OR name == "New Passcode"')
+    await newPasscode.waitForDisplayed({ timeout: 20000, timeoutMsg: 'TC5324: the current passcode did not open New Passcode (iOS)' })
+    await browser.pause(1500)
+    // Keypad keys other than the ten digits (loginKeyPad_<word>), with their visibility.
+    const digitWords = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+    const extraKeys = async () => {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      return [...src.matchAll(/<XCUIElementType(\w+) ([^>]*?)name="(loginKeyPad_[^"]+|[^"]*(?:[Dd]elete|[Bb]ackspace|[Ee]rase)[^"]*)"([^>]*)>/g)]
+        .map((m) => ({ type: m[1], name: m[3], visible: /visible="true"/.test(m[2] + m[4]) }))
+        .filter((k) => !digitWords.some((w) => k.name === `loginKeyPad_${w}`) && !/^loginKeyPad_\d$/.test(k.name))
+    }
+    const shown = (keys: { name: string, visible: boolean }[]) => keys.filter((k) => k.visible).map((k) => k.name)
+    const before = await extraKeys()
+    await this.tapKeypadDigit('7')
+    await browser.pause(1200)
+    const after = await extraKeys()
+    console.log(`[Auth] TC5324 iOS keypad extra keys before a digit: ${JSON.stringify(before)}; after one digit: ${JSON.stringify(after)}`)
+    const appeared = shown(after).filter((n) => !shown(before).includes(n))
+    let cleared = false
+    if (appeared.length) {
+      const del = $(`-ios predicate string:name == "${appeared[0]}"`)
+      await this.tapElementCenterIOS(del).catch(async () => { await del.click().catch(() => {}) })
+      await browser.pause(1200)
+      cleared = !shown(await extraKeys()).includes(appeared[0])
+      console.log(`[Auth] TC5324 iOS tapped "${appeared[0]}": key hidden again=${cleared}`)
+    }
+    for (let i = 0; i < 3 && !(await this.changePasscodeItemIOS.isDisplayed().catch(() => false)); i++) {
+      const back = $('//XCUIElementTypeNavigationBar//XCUIElementTypeButton[@name="BackButton" or @label="Settings" or @label="Back"]')
+      if (!(await back.isExisting().catch(() => false))) break
+      await back.click().catch(() => {})
+      await browser.pause(1000)
+    }
+    if (!appeared.length) throw new Error('TC5324: no keypad key appeared after the first digit (delete key not found or shown from the start) (iOS)')
+    if (!cleared) throw new Error(`TC5324: "${appeared[0]}" did not remove the digit and hide again (iOS)`)
+  }
+
   async resendOtpAndVerifyCooldown() {
     await this.waitForOtpCountdownShown(10000)
     // The lock countdown after a recent code runs about two minutes.
