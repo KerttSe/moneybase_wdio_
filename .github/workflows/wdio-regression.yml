@@ -337,6 +337,7 @@ jobs:
                 'TC5636.authentication.partialPasscode.spec.ts',
                 'TC5653.authentication.changePasscodeCancel.spec.ts',
                 'TC5654.authentication.changePasscodeWrongCurrent.spec.ts',
+                'TC5330.authentication.changePasscodeTooEasy.spec.ts',
                 'TC5325.authentication.recoveryQuestions.spec.ts',
               ],
             },

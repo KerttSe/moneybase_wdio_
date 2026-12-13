@@ -1012,6 +1012,41 @@ export default class AuthenticationPage extends BasePage {
     await newPasscode.waitForDisplayed({ timeout: 10000 })
   }
 
+  /**
+   * Lead TC5330 (iOS 2.26, partial: the too-easy half): Change Passcode with the correct current passcode, then 0000 as
+   * the new passcode is not accepted: the flow stays on New Passcode and never reaches the confirm step. The iOS
+   * warning is a ~1 s alert that is not always caught, so the check is where the flow ends up. Left with Back; the
+   * passcode is not changed.
+   */
+  async verifyTooEasyNewPasscodeNotAcceptedIOS(currentPin: string) {
+    await this.navigateToChangePasscodeViaSettings()
+    await this.waitForPasscodeScreen()
+    await this.enterPin(currentPin)
+    const newPasscode = $('-ios predicate string:label IN {"New Passcode", "Enter New Passcode", "Enter your new passcode", "Create a new passcode"} OR name == "New Passcode"')
+    await newPasscode.waitForDisplayed({ timeout: 20000, timeoutMsg: 'TC5330: the current passcode did not open New Passcode (iOS)' })
+    await browser.pause(1000)
+    await this.enterPin('0000')
+    let alertText = ''
+    for (let i = 0; i < 8; i++) {
+      alertText = String(await browser.getAlertText().catch(() => '') || '')
+      if (alertText) { await browser.acceptAlert().catch(() => {}); break }
+      await browser.pause(500)
+    }
+    await browser.pause(1500)
+    const confirmStep = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "confirm" OR label CONTAINS[c] "re-enter" OR label CONTAINS[c] "repeat")')
+    const onConfirm = await confirmStep.isDisplayed().catch(() => false)
+    const stillNew = await newPasscode.isDisplayed().catch(() => false)
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|TextView) [^>]*?label="([^"]{2,90})"/g)].map((m) => m[1])
+    console.log(`[Auth] TC5330 iOS new passcode 0000: alert "${alertText}"; still on New Passcode=${stillNew}; confirm step=${onConfirm}; screen: ${[...new Set(texts)].slice(0, 10).join(' | ')}`)
+    for (let i = 0; i < 3 && !(await this.changePasscodeItemIOS.isDisplayed().catch(() => false)); i++) {
+      const back = $('//XCUIElementTypeNavigationBar//XCUIElementTypeButton[@name="BackButton" or @label="Settings" or @label="Back"]')
+      if (!(await back.isExisting().catch(() => false))) break
+      await back.click().catch(() => {})
+      await browser.pause(1000)
+    }
+    if (onConfirm || !stillNew) throw new Error('TC5330: 0000 was accepted as the new passcode (the flow left New Passcode) (iOS)')
+  }
+
   async resendOtpAndVerifyCooldown() {
     await this.waitForOtpCountdownShown(10000)
     // The lock countdown after a recent code runs about two minutes.
