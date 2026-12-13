@@ -18,7 +18,7 @@ The lead's workbook (`Test Automation Matrix - filled 2026-12-13 evening.xlsx`, 
 (the script now also reads spec names that contain `+`, such as `TC5309_TC5310_+7.onboarding.spec.ts`).
 
 **350 of 802 cases covered** (254 automated, 96 partially automated), up from 308 on 2026-12-12. By platform:
-211 on iOS and Android, 53 Android only, 56 iOS only, 30 with no platform set in the workbook.
+227 on iOS and Android, 67 Android only, 56 iOS only (283 on iOS, 294 on Android). The 30 rows that had no platform set were filled from the run logs; iOS was added only where an iOS log of the same spec has green steps.
 
 New on 2026-12-13, all on iOS 2.26 (BrowserStack iPhone 16), each green before it was committed:
 - 42 new cases: TC5330\*, TC5340\*, TC5380, TC5446, TC5448\*, TC5654, TC5679, TC5683, TC5687, TC5714, TC5716\*,

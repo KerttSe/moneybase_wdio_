@@ -39,7 +39,7 @@
    "title": "[LOW]{Native App}{Login}- Verify contact-us phone link opens the dialler",
    "section": "Authentication",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC5615.support.guestCallUs.spec.ts"
@@ -475,7 +475,7 @@
    "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify unsupported beneficiary country is rejected",
    "section": "Beneficiary (new)",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5374.beneficiary.unsupportedCountry.spec.ts"
@@ -497,7 +497,7 @@
    "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify IBAN and BIC from different countries are rejected",
    "section": "Beneficiary (new)",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5377.beneficiary.ibanBicMismatch.spec.ts"
@@ -1048,7 +1048,7 @@
    "title": "[MEDIUM]{Native App}{Show Card Details}- Verify cancelling the passcode prompt keeps the card details hidden",
    "section": "Cards Tab",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC5899.cardDetails.passcodeCancel.spec.ts"
@@ -1081,7 +1081,7 @@
    "title": "[MEDIUM]{Native App}{Freeze Card}- Verify freeze and unfreeze are blocked while offline",
    "section": "Cards Tab",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC5903.offline.freeze.spec.ts"
@@ -1125,7 +1125,7 @@
    "title": "[MEDIUM]{Native App}{View PIN}- Verify View Pin is blocked while offline",
    "section": "Cards Tab",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC5907.offline.viewPin.spec.ts"
@@ -1158,7 +1158,7 @@
    "title": "[MEDIUM]{Native App}{Card Security}- Verify security switch change fails cleanly while offline",
    "section": "Cards Tab",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC5910.offline.cardSecurity.spec.ts"
@@ -1477,7 +1477,7 @@
    "title": "[MEDIUM]{Native App}{Transaction Details}- Verify Help button on transaction details opens support",
    "section": "Transaction Details",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5747_TC5749.transactionDetails.helpNoSave.spec.ts"
@@ -1499,7 +1499,7 @@
    "title": "[MEDIUM]{Native App}{Transaction Details}- Verify Save beneficiary button is not shown",
    "section": "Transaction Details",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5747_TC5749.transactionDetails.helpNoSave.spec.ts"
@@ -1998,7 +1998,7 @@
    "title": "[LOW]{Native App}{Privacy}- Verify privacy screen is not shown when logged out",
    "section": "App-wide",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC5596.privacy.noCoverLoggedOut.spec.ts"
@@ -2009,7 +2009,7 @@
    "title": "[MEDIUM]{Native App}{Offline}- Verify offline banner appears and clears on any screen",
    "section": "App-wide",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5598_TC5717.offline.home.spec.ts"
@@ -2097,7 +2097,7 @@
    "title": "[LOW]{Native App}{Deep Links}- Verify web link with /invest/instrument/ path does not open Instrument details",
    "section": "Deep Links",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5601.deepLink.investInstrumentPath.spec.ts"
@@ -2108,7 +2108,7 @@
    "title": "[LOW]{Native App}{Deep Links}- Verify instrument link with an unknown code is handled",
    "section": "Deep Links",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
     "TC5602.deepLink.unknownInstrument.spec.ts"
@@ -2119,7 +2119,7 @@
    "title": "[LOW]{Native App}{Deep Links}- Verify external moneybase://portfolio link does nothing outside Storyly",
    "section": "Deep Links",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
     "TC5611.deepLink.externalPortfolio.spec.ts"
@@ -2130,7 +2130,7 @@
    "title": "[MEDIUM]{Android}{App Links}- Verify a Moneybase web link opens the app",
    "section": "Deep Links",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC6104.deepLink.webLinkOpensApp.spec.ts"
@@ -2141,7 +2141,7 @@
    "title": "[LOW]{Android}{App Links}- Verify a Moneybase web link with open supported links turned off",
    "section": "Deep Links",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC6105.deepLink.supportedLinksOff.spec.ts"
@@ -2427,7 +2427,7 @@
    "title": "[MEDIUM]{Native App}{Card Top-up}- Verify card deposit cannot start while offline",
    "section": "Add Funds | Deposit by Cards",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC5762.offline.addFunds.spec.ts"
@@ -2482,7 +2482,7 @@
    "title": "[LOW]{Native App}{Welcome}- Verify carousel tap navigation and hold to pause",
    "section": "Animated Welcome Screen",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Partially automated",
    "specs": [
     "TC5625.welcome.carouselTap.spec.ts"
@@ -2504,7 +2504,7 @@
    "title": "[LOW]{Native App}{Welcome}- Verify carousel pauses while the app is in the background",
    "section": "Animated Welcome Screen",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC5627.welcome.carouselBackground.spec.ts"
@@ -2526,7 +2526,7 @@
    "title": "[MEDIUM]{Native App}{Welcome}- Verify Terms and Privacy Policy links open in an in-app browser sheet",
    "section": "Animated Welcome Screen",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5629.welcome.termsLinks.spec.ts"
@@ -2559,7 +2559,7 @@
    "title": "[MEDIUM]{Native App}{Welcome}- Verify Welcome is skipped once a mobile number has been used on the device",
    "section": "Animated Welcome Screen",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5632.authentication.welcomeSkippedAfterLogin.spec.ts"
@@ -2592,7 +2592,7 @@
    "title": "[LOW]{Native App}{Pickers}- Verify new country list search and selection",
    "section": "Pickers",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5681.beneficiary.countrySearchSelect.spec.ts"
@@ -2768,7 +2768,7 @@
    "title": "[MEDIUM]{Native App}{Home}- Verify empty Recent Activity shows the placeholder and hides Show All",
    "section": "Home Screen",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5700.home.emptyRecentActivity.spec.ts"
@@ -2933,7 +2933,7 @@
    "title": "[MEDIUM]{Native App}{Home}- Verify Home shows cached content offline and recovers when back online",
    "section": "Home Screen",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5598_TC5717.offline.home.spec.ts"
@@ -3164,7 +3164,7 @@
    "title": "[MEDIUM]{Native App}{Transactions}- Verify transactions list stays available offline",
    "section": "Full Transactions",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5784.offline.transactions.spec.ts"
@@ -3787,7 +3787,7 @@
    "title": "[MEDIUM]{Android}{Notification Permission}- Verify the notification prompt on Android 13 and later",
    "section": "Device Settings - Permissions",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC6084.permissions.notificationsAllow.spec.ts"
@@ -3820,7 +3820,7 @@
    "title": "[LOW]{Native App}{Orientation}- Verify app stays in portrait when the device is rotated",
    "section": "Device Settings - Display & Accessibility",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC6019.settings.portraitOnly.spec.ts"
@@ -3842,7 +3842,7 @@
    "title": "[LOW]{Native App}{Language}- Verify app stays in English when the device language is not English",
    "section": "Device Settings - Region, Network & System",
    "module": null,
-   "os": null,
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC6020_TC6096.settings.nonEnglishDevice.spec.ts"
@@ -3853,7 +3853,7 @@
    "title": "[LOW]{Native App}{Network}- Verify turning on Airplane Mode while the app is in the background",
    "section": "Device Settings - Region, Network & System",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Partially automated",
    "specs": [
     "TC6027.offline.airplaneBackground.spec.ts"
@@ -3864,7 +3864,7 @@
    "title": "[LOW]{Android}{Language}- Verify the app stays in English with a non-English device language",
    "section": "Device Settings - Region, Network & System",
    "module": null,
-   "os": null,
+   "os": "Android",
    "status": "Automated",
    "specs": [
     "TC6020_TC6096.settings.nonEnglishDevice.spec.ts"
