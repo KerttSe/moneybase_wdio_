@@ -3120,6 +3120,46 @@ export default class OnboardingPage extends BasePage {
     await this.onboardingAddressScreen.waitForDisplayed({ reverse: true, timeout: 10000 })
   }
 
+  /**
+   * Lead TC5679 (iOS 2.26): the country picker of the onboarding address form opens with a search; "Germ" narrows the
+   * list to Germany (Malta is gone), picking Germany shows it on the country row, and the picker can switch back to
+   * Malta. Onboarding stays on the address screen; nothing is submitted.
+   */
+  async verifyAddressCountryPickerIOS() {
+    await this.openAddressForValidation()
+    const row = this.onboardingAddressCountryBtn
+    await row.waitForExist({ timeout: 15000, timeoutMsg: 'TC5679: the address form has no country row (iOS)' })
+    const rowText = async () => {
+      const own = String(await row.getAttribute('label').catch(() => '') || '')
+      const inner: string[] = []
+      for (const el of await row.$$('.//XCUIElementTypeStaticText')) inner.push(String(await el.getAttribute('label').catch(() => '') || ''))
+      return [own, ...inner].filter(Boolean).join(' ')
+    }
+    const before = await rowText()
+    await this.tap(row)
+    await this.addressCountrySearchInput.waitForExist({ timeout: 15000, timeoutMsg: 'TC5679: the country picker has no search field (iOS)' })
+    const country = (name: string) => $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${name}"`)
+    const maltaListed = await country('Malta').isExisting().catch(() => false)
+    await this.typeIntoSearchInput(this.addressCountrySearchInput, 'Germ')
+    await browser.pause(1500)
+    const germany = await country('Germany').isExisting().catch(() => false)
+    const maltaAfterSearch = await country('Malta').isExisting().catch(() => false)
+    console.log(`[Onboarding] TC5679 iOS country row before "${before}"; picker lists Malta=${maltaListed}; "Germ" -> Germany=${germany} Malta=${maltaAfterSearch}`)
+    if (!germany) throw new Error('TC5679: searching "Germ" does not list Germany (iOS)')
+    if (maltaAfterSearch) throw new Error('TC5679: searching "Germ" still lists Malta (iOS)')
+    await this.selectVisibleOption('Germany')
+    await this.waitForPickerClosed()
+    await browser.pause(800)
+    const picked = await rowText()
+    if (!/Germany/.test(picked) && !(await country('Germany').isExisting().catch(() => false))) throw new Error(`TC5679: after picking Germany the country row shows "${picked}" (iOS)`)
+    await this.tap(row)
+    await this.selectSearchOption(this.addressCountrySearchInput, 'Malta')
+    await browser.pause(800)
+    const back = await rowText()
+    console.log(`[Onboarding] TC5679 iOS after Germany "${picked}", after Malta "${back}"`)
+    if (!/Malta/.test(back) && !(await country('Malta').isExisting().catch(() => false))) throw new Error(`TC5679: switching back to Malta shows "${back}" (iOS)`)
+  }
+
   async verifyAddressLineTwoOptional(address: Omit<OnboardingAddress, 'addressLine2'>) {
     const { nextScreen } = await this.openAddressForValidation()
     await this.submitValidAddress(address, nextScreen)
