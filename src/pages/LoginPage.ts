@@ -1532,6 +1532,51 @@ private static usesApiOtp() {
 }
 
 /** The code to enter on the login OTP screen, read once that screen is up (the SMS was just sent). */
+/**
+ * Lead TC5687 (iOS 2.26): on the login SMS code screen each typed digit lands in the next box (OTP_entry_0..5), Delete
+ * clears the last filled box, and the next digit fills that box again. Only 1-2 digits are typed, so no code is
+ * submitted; the login is left unfinished on the SMS screen.
+ */
+async verifyOtpBoxesFollowTypingIOS(auth: AuthData) {
+  if (!browser.isIOS) throw new Error('verifyOtpBoxesFollowTypingIOS: iOS only')
+  await this.prepare()
+  if (await this.isHomeLoaded()) throw new Error('TEST_PRECONDITION: TC5687: the session is already logged in; this check needs the login screens')
+  await this.selectCountry(auth.country)
+  await this.enterMobile(auth.phone)
+  await this.continue()
+  await this.waitForLoginOutcome(async () => await this.isIOSPasscodeScreenShown()
+    || await this.otpContainerIOS.isExisting().catch(() => false),
+  { timeout: 45000, interval: 500, timeoutMsg: 'TC5687: neither the passcode nor the SMS code screen followed the mobile number (iOS)' })
+  if (await this.isIOSPasscodeScreenShown()) await this.enterPin(auth.pin)
+  await this.waitForOtpScreen()
+  const boxes = async () => {
+    const values: string[] = []
+    for (let i = 0; i < 6; i++) {
+      const v = await $(`~OTP_entry_${i}`).getAttribute('value').catch(() => null)
+      values.push(v && v !== 'null' ? String(v) : '_')
+    }
+    return values.join('')
+  }
+  await this.otpFirstSlotIOS.waitForExist({ timeout: 20000 })
+  const steps: string[] = [`empty ${await boxes()}`]
+  await this.otpFirstSlotIOS.click()
+  await this.otpFirstSlotIOS.addValue('1')
+  await browser.pause(600)
+  steps.push(`1 -> ${await boxes()}`)
+  await browser.keys(['2'])
+  await browser.pause(600)
+  steps.push(`2 -> ${await boxes()}`)
+  await $('-ios predicate string:type == "XCUIElementTypeKey" AND (name ==[c] "delete" OR label ==[c] "delete")').click()
+  await browser.pause(600)
+  steps.push(`Delete -> ${await boxes()}`)
+  await browser.keys(['7'])
+  await browser.pause(600)
+  steps.push(`7 -> ${await boxes()}`)
+  console.log(`[LoginPage] TC5687 iOS SMS code boxes: ${steps.join('; ')}`)
+  const expected = ['empty ______', '1 -> 1_____', '2 -> 12____', 'Delete -> 1_____', '7 -> 17____']
+  if (steps.join('; ') !== expected.join('; ')) throw new Error(`TC5687: the SMS code boxes did not follow typing and Delete: ${steps.join('; ')} (expected ${expected.join('; ')}) (iOS)`)
+}
+
 private async loginOtpFor(auth: AuthData) {
   // The QA login OTP bypass applies to the pool test accounts on both platforms.
   if (!LoginPage.usesApiOtp()) return '000000'
