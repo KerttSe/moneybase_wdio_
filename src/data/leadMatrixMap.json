@@ -1,5 +1,5 @@
 {
- "source": "Test Automation Matrix - filled 2026-12-13 afternoon.xlsx",
+ "source": "Test Automation Matrix - filled 2026-12-13 evening.xlsx",
  "cases": [
   {
    "id": "TC5309",
@@ -125,6 +125,17 @@
    ]
   },
   {
+   "id": "TC5687",
+   "title": "[LOW]{Native App}{OTP}- Verify SMS code boxes move focus while typing and deleting",
+   "section": "Authentication",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5687.authentication.otpBoxesFocus.spec.ts"
+   ]
+  },
+  {
    "id": "TC5325",
    "title": "[HIGH]{Native App}{Forgot Passcode}- Verify reset via security question using the last 4 IBAN digits",
    "section": "Authentication - Forgot/Change Passcode",
@@ -136,6 +147,17 @@
    ]
   },
   {
+   "id": "TC5330",
+   "title": "[MEDIUM]{Native App}{Change Passcode}- Verify change passcode rejects too-easy and easy passcodes",
+   "section": "Authentication - Forgot/Change Passcode",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5330.authentication.changePasscodeTooEasy.spec.ts"
+   ]
+  },
+  {
    "id": "TC5653",
    "title": "[HIGH]{Native App}{Change Passcode}- Verify change passcode from Settings",
    "section": "Authentication - Forgot/Change Passcode",
@@ -144,6 +166,17 @@
    "status": "Partially automated",
    "specs": [
     "TC5653.authentication.changePasscodeCancel.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5654",
+   "title": "[MEDIUM]{Native App}{Change Passcode}- Verify wrong current passcode when changing the passcode",
+   "section": "Authentication - Forgot/Change Passcode",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5654.authentication.changePasscodeWrongCurrent.spec.ts"
    ]
   },
   {
@@ -1052,6 +1085,17 @@
    "status": "Automated",
    "specs": [
     "TC5903.offline.freeze.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5904",
+   "title": "[LOW]{Native App}{Freeze Card}- Verify frozen card still shows its transactions",
+   "section": "Cards Tab",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5904.cardFreeze.keepsTransactions.spec.ts"
    ]
   },
   {
@@ -2027,6 +2071,17 @@
    ]
   },
   {
+   "id": "TC6071",
+   "title": "[MEDIUM]{Android}{Screenshots}- Verify other screens can be captured and previewed normally",
+   "section": "App-wide",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC6071.screenshots.homeCapture.spec.ts"
+   ]
+  },
+  {
    "id": "TC6077",
    "title": "[LOW]{Android}{Force Stop}- Verify force stop requires login on relaunch",
    "section": "App-wide",
@@ -2203,6 +2258,17 @@
    ]
   },
   {
+   "id": "TC5845",
+   "title": "[HIGH]{Native App}{SEPA Transfer}- Verify paying from a non-EUR wallet to a EUR beneficiary",
+   "section": "Bank Transfer - SEPA",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5845.sepa.usdWalletToEurPayee.spec.ts"
+   ]
+  },
+  {
    "id": "TC5847",
    "title": "[MEDIUM]{Native App}{SEPA Transfer}- Verify completed transfer appears in history",
    "section": "Bank Transfer - SEPA",
@@ -2332,6 +2398,28 @@
    "status": "Automated",
    "specs": [
     "TC5758.addfunds.validation.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5760",
+   "title": "[MEDIUM]{Native App}{Card Top-up}- Verify currency picker on card deposit changes the deposit currency",
+   "section": "Add Funds | Deposit by Cards",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5760.cardDeposit.currencyPicker.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5761",
+   "title": "[MEDIUM]{Native App}{Card Top-up}- Verify cancelling the card payment web page returns without charging",
+   "section": "Add Funds | Deposit by Cards",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5761.cardDeposit.cancelPaymentPage.spec.ts"
    ]
   },
   {
@@ -2489,6 +2577,17 @@
    ]
   },
   {
+   "id": "TC5679",
+   "title": "[MEDIUM]{Native App}{Pickers}- Verify country picker in address forms",
+   "section": "Pickers",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5679.onboarding.addressCountryPicker.spec.ts"
+   ]
+  },
+  {
    "id": "TC5681",
    "title": "[LOW]{Native App}{Pickers}- Verify new country list search and selection",
    "section": "Pickers",
@@ -2508,6 +2607,17 @@
    "status": "Automated",
    "specs": [
     "TC5682.beneficiary.currencyPickerSingleTap.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5683",
+   "title": "[LOW]{Native App}{Pickers}- Verify action list picker opens and closes",
+   "section": "Pickers",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5683.transactionDetails.uploadActionList.spec.ts"
    ]
   },
   {
@@ -2797,6 +2907,17 @@
    ]
   },
   {
+   "id": "TC5714",
+   "title": "[LOW]{Native App}{Home}- Verify More menu moved here tip is shown once",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5714.home.moreTipOnce.spec.ts"
+   ]
+  },
+  {
    "id": "TC5716",
    "title": "[HIGH]{Native App}{Home}- Verify pull to refresh updates balance and recent transactions",
    "section": "Home Screen",
@@ -2896,6 +3017,17 @@
    ]
   },
   {
+   "id": "TC5725",
+   "title": "[MEDIUM]{Native App}{Search}- Verify selected result is added to Recent searches and Clear All empties it",
+   "section": "Search",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5725.homeSearch.recentClearAll.spec.ts"
+   ]
+  },
+  {
    "id": "TC5726",
    "title": "[LOW]{Native App}{Search}- Verify search with no matches shows no result groups",
    "section": "Search",
@@ -2948,6 +3080,17 @@
    "status": "Automated",
    "specs": [
     "TC5730_TC5732.spendAnalytics.periods.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5731",
+   "title": "[MEDIUM]{Native App}{Spend Analytics}- Verify Select Period picker sets a custom month and Reset returns to today",
+   "section": "Spend Analytics",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5731.spendAnalytics.customMonthReset.spec.ts"
    ]
   },
   {
@@ -3153,6 +3296,28 @@
    ]
   },
   {
+   "id": "TC5789",
+   "title": "[LOW]{Native App}{Auto Top-Up}- Verify custom amount accepts at most 9 digits",
+   "section": "Auto TopUps",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5789.autoTopUp.customAmountDigits.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5790",
+   "title": "[MEDIUM]{Native App}{Auto Top-Up}- Verify Auto Top-Up can be opened from the card deposit screen",
+   "section": "Auto TopUps",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5790.cardDeposit.autoTopUpShortcut.spec.ts"
+   ]
+  },
+  {
    "id": "TC5791",
    "title": "[HIGH]{Native App}{Pay Tab}- Verify Pay tab loads recent payees and the Add Beneficiary button",
    "section": "Pay Tab",
@@ -3307,6 +3472,17 @@
    ]
   },
   {
+   "id": "TC5848",
+   "title": "[HIGH]{Native App}{SWIFT Beneficiary}- Verify adding a SWIFT beneficiary with address",
+   "section": "SWIFT",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5848.beneficiary.swiftWithAddress.spec.ts"
+   ]
+  },
+  {
    "id": "TC5849",
    "title": "[CRITICAL]{Native App}{SWIFT Transfer}- Verify SWIFT transfer with fee end to end",
    "section": "SWIFT",
@@ -3362,6 +3538,17 @@
    ]
   },
   {
+   "id": "TC5875",
+   "title": "[MEDIUM]{Native App}{SWIFT Beneficiary}- Verify IBAN beneficiary outside SEPA is paid by SWIFT",
+   "section": "SWIFT",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5875.beneficiary.nonSepaSwift.spec.ts"
+   ]
+  },
+  {
    "id": "TC5876",
    "title": "[LOW]{Native App}{SWIFT Fee}- Verify fee shows a loading state while calculating",
    "section": "SWIFT",
@@ -3392,6 +3579,17 @@
    "status": "Automated",
    "specs": [
     "TC5855.crossBorder.swift.retail.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5856",
+   "title": "[LOW]{Native App}{Cross Border}- Verify paying from a wallet in the beneficiary's currency avoids FX",
+   "section": "Cross Border Payments",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5856.crossBorder.sameCurrencyNoFx.spec.ts"
    ]
   },
   {
@@ -3458,6 +3656,17 @@
    "status": "Partially automated",
    "specs": [
     "TC5964_TC5965.businessCard.activeFilterDefault.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5966",
+   "title": "[MEDIUM]{Native App}{Manage Cards}- Verify card search by cardholder name and the no-results state",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5966.businessCard.cardholderSearch.spec.ts"
    ]
   },
   {
