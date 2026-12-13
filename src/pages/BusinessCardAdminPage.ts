@@ -406,6 +406,70 @@ class BusinessCardAdminPage extends BasePage {
       },
     )
   }
+  /**
+   * Lead TC5972 (iOS 2.26): on the employee's card (Manage Cards -> other user's card -> Security) the administrator
+   * can change each security option (Swipe Payments, Online Transactions, ATM Withdrawals, Contactless Payments).
+   * Every switch is flipped once and flipped straight back; the spec fails if any switch does not end as it started.
+   */
+  public async verifyAdminChangesEachEmployeeSecurityOptionIOS() {
+    const security = $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText", "XCUIElementTypeCell"} AND label == "Security"')
+    await security.waitForExist({ timeout: 15000, timeoutMsg: 'TC5972: the employee card has no Security action (iOS)' })
+    await this.tap(security)
+    await $('-ios predicate string:label == "Card Security" OR label ==[c] "SINGLE CARD SECURITY"').waitForExist({ timeout: 20000, timeoutMsg: 'TC5972: Card Security did not open for the employee card (iOS)' })
+    await browser.pause(2000)
+    const options = ['Swipe Payments', 'Online Transactions', 'ATM Withdrawals', 'Contactless Payments']
+    const switches = async () => {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      // Each option title is followed in the tree by its own switch.
+      const tokens = [...src.matchAll(/<XCUIElementType(StaticText|Switch) ([^>]*?)\/?>/g)].map((m) => {
+        const attr = (n: string) => (m[2].match(new RegExp(`\\b${n}="([^"]*)"`)) || [])[1] || ''
+        return { type: m[1], label: attr('label'), name: attr('name'), value: attr('value'), x: Number(attr('x')), y: Number(attr('y')), w: Number(attr('width')), h: Number(attr('height')) }
+      })
+      const found: { option: string, value: string, x: number, y: number }[] = []
+      let current = ''
+      for (const t of tokens) {
+        if (t.type === 'StaticText' && options.includes(t.label)) current = t.label
+        else if (t.type === 'Switch' && current && !found.some((f) => f.option === current)) {
+          found.push({ option: current, value: t.value, x: t.x + t.w / 2, y: t.y + t.h / 2 })
+          current = ''
+        }
+      }
+      return found
+    }
+    const tapAt = async (x: number, y: number) => {
+      await browser.action('pointer', { parameters: { pointerType: 'touch' } }).move({ x: Math.round(x), y: Math.round(y) }).down().pause(80).up().perform()
+    }
+    const valueOf = async (option: string) => ((await switches()).find((s) => s.option === option) || { value: '?' }).value
+    const changed: string[] = []
+    const problems: string[] = []
+    for (const option of options) {
+      let sw = (await switches()).find((s) => s.option === option)
+      if (!sw) {
+        await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+        await browser.pause(1000)
+        sw = (await switches()).find((s) => s.option === option)
+      }
+      if (!sw) { problems.push(`${option}: no switch`); continue }
+      const start = sw.value
+      await tapAt(sw.x, sw.y)
+      let flipped = ''
+      await browser.waitUntil(async () => { flipped = await valueOf(option); return flipped !== start && flipped !== '?' }, { timeout: 15000, interval: 700 }).catch(() => {})
+      const alert = String(await browser.getAlertText().catch(() => '') || '')
+      if (alert) { console.log(`[BusinessCardAdmin] TC5972 alert after ${option}: "${alert}"`); await browser.dismissAlert().catch(() => {}) }
+      if (flipped !== start && flipped !== '?') {
+        changed.push(`${option} ${start}->${flipped}`)
+        const now = (await switches()).find((s) => s.option === option)
+        if (now) await tapAt(now.x, now.y)
+      } else problems.push(`${option}: stayed ${start}`)
+      let end = ''
+      await browser.waitUntil(async () => { end = await valueOf(option); return end === start }, { timeout: 15000, interval: 700 }).catch(() => {})
+      if (end !== start) problems.push(`${option}: not restored (${start} -> ${end})`)
+      console.log(`[BusinessCardAdmin] TC5972 iOS ${option}: start=${start} flipped=${flipped} end=${end}`)
+    }
+    await $('//XCUIElementTypeNavigationBar//XCUIElementTypeButton[@label="Card Details" or @name="BackButton"]').click().catch(() => {})
+    if (problems.length) throw new Error(`TC5972: ${problems.join('; ')} (iOS)`)
+    if (changed.length !== options.length) throw new Error(`TC5972: only ${changed.length} of ${options.length} options could be changed (iOS)`)
+  }
 }
 
 export default new BusinessCardAdminPage()
