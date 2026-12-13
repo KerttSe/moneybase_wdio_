@@ -3124,6 +3124,40 @@ export default class AddBeneficiaryPage extends BasePage {
     await backToTypes('In my name')
   }
 
+  /**
+   * Lead TC5873 (iOS 2.26): a business beneficiary ("A Business") is named by its company: with Company Name, IBAN and
+   * BIC filled, the friendly name field (if shown) is logged, and Review Beneficiary shows the company name as the
+   * beneficiary name. Left with Back before the SMS code; nothing is saved.
+   */
+  async verifyBusinessBeneficiaryCompanyNameIOS(params: { company: string; country: string; iban: string; bic: string }) {
+    await this.startAddBeneficiaryIOS()
+    const business = $('-ios predicate string:name == "beneficiaryTypeSelection_button_business" OR (type == "XCUIElementTypeStaticText" AND label == "A Business")')
+    await business.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: no "A Business" beneficiary type (iOS)' })
+    await this.tap(business)
+    await this.continueFromCountrySelectionIOS(params.country)
+    const company = $('~addBeneficiary_textInput_companyName')
+    await company.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: business beneficiary details have no Company Name (iOS)' })
+    await this.type(company, params.company)
+    await this.type(this.ibanInputIOS, params.iban)
+    await this.setBicIOS(params.bic)
+    const friendly = this.friendNameInputIOS
+    const friendlyShown = await friendly.isExisting().catch(() => false)
+    const friendlyValue = friendlyShown ? String(await friendly.getAttribute('value').catch(() => '') || '') : ''
+    console.log(`[TC5873] iOS business details: friendly name field ${friendlyShown ? `"${friendlyValue}"` : 'not shown'}`)
+    await this.continueFromDetailsIOS()
+    await $('~Review Beneficiary').waitForExist({ timeout: 30000, timeoutMsg: 'TC5873: the business beneficiary did not reach Review Beneficiary (iOS)' })
+    await browser.pause(1500)
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const labels = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]{2,120})"/g)].map((m) => m[1].replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>'))
+    console.log(`[TC5873] iOS review: ${labels.slice(0, 22).join(' | ')}`)
+    const nameAt = labels.indexOf('Name')
+    const shownName = nameAt >= 0 ? labels[nameAt + 1] ?? '' : ''
+    if (shownName !== params.company && !labels.includes(params.company)) {
+      throw new Error(`TC5873: Review Beneficiary does not name the business by its company "${params.company}" (shows "${shownName}") (iOS)`)
+    }
+    await this.backOutToHomeIOS()
+  }
+
   /** Lead TC5806 (iOS): "A Business" → Company Name, IBAN and BIC; no first/last name. Form only. */
   async verifyBusinessBeneficiaryFieldsIOS() {
     await this.startAddBeneficiaryIOS()
