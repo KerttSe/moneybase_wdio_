@@ -463,6 +463,40 @@ class CrossBorderPaymentPage extends BasePage {
     await $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "PAY FROM • ${currency}"`).waitForExist({ timeout: 10000, timeoutMsg: `"Pay from" should show ${currency} (iOS)` })
   }
 
+  /**
+   * Lead TC5854 / TC5856 (iOS 2.26): on the SWIFT payment to the USD beneficiary, paying from a EUR wallet shows an
+   * FX estimate ("Est …") and still reaches Review Payment; paying from the USD wallet shows no estimate (no FX).
+   * Review is opened and closed; the slider is never dragged, nothing is paid.
+   */
+  public async verifySwiftWalletFxIOS(currency: 'EUR' | 'USD', expectFx: boolean, tag: string) {
+    await this.verifySwiftPaymentScreenIOS()
+    await this.switchWalletIOS(currency)
+    const amount = $('~makePayment_input_amount')
+    if (!/[1-9]/.test(String(await amount.getAttribute('value').catch(() => '') || ''))) {
+      await this.tap(amount)
+      await amount.setValue('11')
+    }
+    await browser.pause(3000)
+    const texts = async () => [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]{1,120})"/g)].map((m) => m[1])
+    let labels: string[] = []
+    let estimate = ''
+    await browser.waitUntil(async () => {
+      labels = await texts()
+      estimate = labels.find((l) => /\bEst\b/.test(l)) ?? ''
+      return expectFx ? estimate !== '' : labels.some((l) => /Balance:.*\d.*Fee:.*\d/.test(l))
+    }, { timeout: 15000, interval: 700 }).catch(() => {})
+    const balance = labels.find((l) => l.startsWith('Balance:')) ?? ''
+    console.log(`[CrossBorder] ${tag} iOS SWIFT from ${currency}: estimate "${estimate}"; ${balance}`)
+    if (expectFx && !estimate) throw new Error(`${tag}: paying the USD beneficiary from the ${currency} wallet shows no FX estimate (iOS)`)
+    if (!expectFx && estimate) throw new Error(`${tag}: paying the USD beneficiary from the USD wallet still shows an FX estimate "${estimate}" (iOS)`)
+    await browser.hideKeyboard().catch(() => {})
+    await this.openReviewAndVerifySwiftIOS()
+    const review = await texts()
+    console.log(`[CrossBorder] ${tag} iOS review: ${review.slice(0, 24).join(' | ')}`)
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "modal_button_close" OR label IN {"Close", "close"})')
+    if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
+  }
+
   public async verifyBalanceFeeIOS() {
     // e.g. "Balance: US$1,325.46  |  Fee: US$10.00"
     const line = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "Balance:" AND label CONTAINS "Fee:"')
