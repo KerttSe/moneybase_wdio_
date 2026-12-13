@@ -108,6 +108,51 @@ class PayeesSearchPage extends BasePage {
     }
   }
 
+  /**
+   * Lead TC5872 (iOS 2.26): a beneficiary saved with a friendly name is listed under that name in Pay search (Accounts),
+   * while its details show the full name. Read-only: details are opened and closed, Pay and Delete are never tapped.
+   */
+  async verifyFriendlyNameInPayeeListIOS() {
+    await this.openPayeesSearchIOS()
+    const accounts = this.filterIOS('Accounts')
+    if (await accounts.isExisting().catch(() => false)) await accounts.click()
+    const lines = $$('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "(?s)(sepa|swift|SEPA|SWIFT).*[A-Z0-9]{4}.*"')
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "(?s)(sepa|swift|SEPA|SWIFT).*[A-Z0-9]{4}.*"')
+      .waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: Pay search lists no bank account under Accounts (iOS)' })
+    const count = await lines.length
+    const seen: string[] = []
+    for (let i = 0; i < Math.min(count, 5); i++) {
+      const line = (await $$('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "(?s)(sepa|swift|SEPA|SWIFT).*[A-Z0-9]{4}.*"'))[i]
+      if (!line) break
+      const { y } = await line.getLocation()
+      // The row's listed name is the text just above its sepa/IBAN line.
+      const src = String(await browser.getPageSource())
+      const items = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]+)"[^>]*\sy="(\d+)"/g)].map((m) => ({ label: m[1], y: Number(m[2]) }))
+      const listed = items.filter((it) => it.y < y && it.y > y - 50 && !/^(EUR|USD|GBP)$/.test(it.label) && !/&#10;/.test(it.label)).map((it) => it.label).pop() || ''
+      await line.click()
+      const fullCaption = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Full Name"')
+      await fullCaption.waitForExist({ timeout: 15000, timeoutMsg: 'TC5872: the beneficiary details did not open (iOS)' })
+      const dsrc = String(await browser.getPageSource())
+      const dl = [...dsrc.matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]+)"/g)].map((m) => m[1])
+      const full = dl[dl.indexOf('Full Name') + 1] || ''
+      const title = (dsrc.match(/<XCUIElementTypeNavigationBar [^>]*name="([^"]+)"/) || [])[1] || ''
+      seen.push(`${listed} -> title "${title}", Full Name "${full}"`)
+      console.log(`[payees iOS] TC5872 listed "${listed}": details title "${title}", Full Name "${full}"`)
+      const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Back", "Pay", "Cancel"} OR name == "BackButton")')
+      if (await back.isExisting().catch(() => false)) await back.click()
+      else {
+        const { height } = await browser.getWindowSize()
+        await browser.execute('mobile: dragFromToForDuration', { fromX: 2, fromY: Math.round(height / 2), toX: 300, toY: Math.round(height / 2), duration: 0.3 })
+      }
+      await browser.pause(1500)
+      if (listed && full && listed !== full && title === listed) return
+      await this.openPayeesSearchIOS()
+      if (await accounts.isExisting().catch(() => false)) await accounts.click()
+      await browser.pause(1000)
+    }
+    throw new Error(`TEST_PRECONDITION: TC5872: no saved bank account is listed under a friendly name different from its full name (iOS): ${seen.join(' ; ')}`)
+  }
+
   async openPayeesSearchIOS() {
     if (await this.filterIOS('All').isExisting().catch(() => false)) return
     await $('~Pay').click()
