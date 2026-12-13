@@ -17,14 +17,14 @@ The lead's workbook (`Test Automation Matrix - filled 2026-12-13 evening.xlsx`, 
 `src/data/leadMatrixMap.json` is rebuilt from it with `python3 scripts/buildLeadMatrixMap.py "<workbook.xlsx>"`
 (the script now also reads spec names that contain `+`, such as `TC5309_TC5310_+7.onboarding.spec.ts`).
 
-**353 of 802 cases covered** (256 automated, 97 partially automated), up from 308 on 2026-12-12; 341 of the 527
+**355 of 802 cases covered** (256 automated, 99 partially automated), up from 308 on 2026-12-12; 343 of the 527
 automatable rows (the workbook's "Automatable today": 802 minus 93 "No" and 182 "Not now"). By platform:
-227 on iOS and Android, 67 Android only, 59 iOS only (286 on iOS, 294 on Android). The 30 rows that had no platform set were filled from the run logs; iOS was added only where an iOS log of the same spec has green steps.
+227 on iOS and Android, 67 Android only, 61 iOS only (288 on iOS, 294 on Android). The 30 rows that had no platform set were filled from the run logs; iOS was added only where an iOS log of the same spec has green steps.
 
 New on 2026-12-13, all on iOS 2.26 (BrowserStack iPhone 16), each green before it was committed:
-- 45 new cases: TC5324\*, TC5330\*, TC5340\*, TC5380, TC5446, TC5448\*, TC5654, TC5679, TC5683, TC5687, TC5714, TC5716\*,
-  TC5725, TC5731, TC5740\*, TC5742, TC5760, TC5761, TC5786, TC5789, TC5790, TC5798, TC5812, TC5813, TC5816, TC5817,
-  TC5822, TC5845\*, TC5848\*, TC5854\*, TC5856\*, TC5858, TC5870\*, TC5871\*, TC5872, TC5873\*, TC5875\*, TC5904,
+- 47 new cases: TC5324\*, TC5330\*, TC5340\*, TC5380, TC5446, TC5448\*, TC5654, TC5679, TC5683, TC5687, TC5714, TC5716\*,
+  TC5725, TC5731, TC5740\*, TC5741\*, TC5742, TC5760, TC5761, TC5786, TC5789, TC5790, TC5798, TC5812, TC5813, TC5816, TC5817,
+  TC5822, TC5845\*, TC5848\*, TC5854\*, TC5856\*, TC5858, TC5861\*, TC5870\*, TC5871\*, TC5872, TC5873\*, TC5875\*, TC5904,
   TC5935, TC5966, TC5971, TC5972, TC6015, TC6016, TC6071
   (\* partially automated: the flow stops before the SMS code or Review is not paid, a fixture is missing, or only
   part of the case is checked).

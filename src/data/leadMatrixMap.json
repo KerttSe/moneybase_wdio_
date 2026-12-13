@@ -868,6 +868,17 @@
    ]
   },
   {
+   "id": "TC5861",
+   "title": "[MEDIUM]{Native App}{P2P Send}- Verify P2P from a non-EUR wallet",
+   "section": "P2P",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5861.p2p.nonEurWallet.spec.ts"
+   ]
+  },
+  {
    "id": "TC5886",
    "title": "[LOW]{Native App}{P2P Send}- Verify P2P has no fee and no breakdown",
    "section": "P2P",
@@ -1448,6 +1459,17 @@
    "status": "Partially automated",
    "specs": [
     "TC5740.transactionDetails.outgoingTransfer.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5741",
+   "title": "[HIGH]{Native App}{Transaction Details}- Verify incoming bank transfer details show sender IBAN and received date",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5741.transactionDetails.incomingTransfer.spec.ts"
    ]
   },
   {
