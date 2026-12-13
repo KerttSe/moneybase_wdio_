@@ -136,6 +136,17 @@
    ]
   },
   {
+   "id": "TC5324",
+   "title": "[LOW]{Native App}{Forgot Passcode}- Verify delete key on the new passcode keypad is hidden until a digit is entered",
+   "section": "Authentication - Forgot/Change Passcode",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5324.authentication.newPasscodeDeleteKey.spec.ts"
+   ]
+  },
+  {
    "id": "TC5325",
    "title": "[HIGH]{Native App}{Forgot Passcode}- Verify reset via security question using the last 4 IBAN digits",
    "section": "Authentication - Forgot/Change Passcode",
@@ -3700,6 +3711,28 @@
    "status": "Automated",
    "specs": [
     "TC5970_TC5974.businessCard.terminate.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5971",
+   "title": "[LOW]{Native App}{Business Card Details}- Verify cancelling termination keeps the card",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5971.businessCard.cancelTerminate.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5972",
+   "title": "[HIGH]{Native App}{Business Card Security}- Verify administrator can change each security option of an employee card",
+   "section": "Cards for Business",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5972.businessCard.employeeSecurityOptions.spec.ts"
    ]
   },
   {

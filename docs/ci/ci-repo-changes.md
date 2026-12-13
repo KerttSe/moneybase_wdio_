@@ -59,6 +59,6 @@ The combined Allure report counted every `it` block (324 in one run), while the 
 - `scripts/allureMatrixReport.cjs` turns the run's `allure-results` into one Allure test per matrix row, using `src/data/leadMatrixMap.json`. A case's status is the worst status of the tests in the spec files the matrix names for it, on the platforms the row lists. A case with no test in the run is shown as skipped, so the total always equals the matrix's automated and partially automated rows (205 on 2026-12-04, 219 on 2026-12-07, 226 on 2026-12-08).
 - Pages shows only the matrix view. The per-test report is not on Pages; it is uploaded as the `allure-report-technical` artifact.
 - The Environment block of the matrix view shows `Matrix.Passed`, `Matrix.Failed`, `Matrix.NotRun` and `Run.Tests`.
-- When the lead's workbook changes, regenerate the map: `python3 scripts/buildLeadMatrixMap.py "<workbook.xlsx>"` (last rebuilt 2026-12-13 evening: 350 cases).
+- When the lead's workbook changes, regenerate the map: `python3 scripts/buildLeadMatrixMap.py "<workbook.xlsx>"` (last rebuilt 2026-12-13 evening: 353 cases).
 
 To copy into the CI repository: the `deploy-pages` job in `wdio-regression.yml` (Checkout, Setup Node and the report steps), plus `scripts/allureMatrixReport.cjs` and `src/data/leadMatrixMap.json` if CI does not check out this repository.
