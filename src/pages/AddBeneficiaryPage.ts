@@ -3448,6 +3448,61 @@ export default class AddBeneficiaryPage extends BasePage {
     if (outcome.startsWith('alert') && await alertOk.isExisting().catch(() => false)) await alertOk.click()
   }
 
+  /**
+   * Lead TC5813 (iOS 2.26): a US account number that is already a saved beneficiary is refused. Fills the US details
+   * (and the address when asked) and follows the flow until it refuses, or fails once the SMS code screen opens. No code
+   * is ever typed, so nothing is saved.
+   */
+  async verifyDuplicateAccountNumberRejectedIOS(details: { name: string; surname: string; account: string; bic: string; bankName: string }) {
+    await this.openAnotherPersonBeneficiaryIOS()
+    await this.selectUnitedStatesUsdIOS()
+    await this.setUsdDetailIOS('addBeneficiary_textInput_name', details.name)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_surname', details.surname)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_account', details.account)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_bic', details.bic)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_bankName', details.bankName)
+    await browser.hideKeyboard().catch(() => {})
+    const duplicateText = $('-ios predicate string:label CONTAINS[c] "already" OR label CONTAINS[c] "exist" OR label CONTAINS[c] "duplicate"')
+    const address = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Address Line 1"')
+    const review = $('~Review Beneficiary')
+    const outcomeNow = async () => {
+      if (await duplicateText.isExisting().catch(() => false)) return `message "${await duplicateText.getAttribute('label').catch(() => '')}"`
+      const alert = String(await browser.getAlertText().catch(() => '') || '')
+      if (alert) return `alert "${alert.replace(/\n/g, ' ')}"`
+      if (await this.otpContainerIOS.isExisting().catch(() => false)) return 'otp'
+      return ''
+    }
+    const steps: string[] = []
+    let outcome = ''
+    await this.tap(this.countryContinueBtnIOS)
+    for (let step = 0; step < 4 && !outcome; step++) {
+      await browser.waitUntil(async () => Boolean(outcome = await outcomeNow()) || (await address.isExisting().catch(() => false)) || (await review.isExisting().catch(() => false)), { timeout: 20000, interval: 700 }).catch(() => {})
+      if (outcome) break
+      if (await address.isExisting().catch(() => false) && !steps.includes('address')) {
+        steps.push('address')
+        await this.fillUsdBeneficiaryAddressIOS({ addressLine1: '270 Park Avenue', city: 'New York', postCode: '10017' })
+        continue
+      }
+      if (await review.isExisting().catch(() => false) && !steps.includes('review')) {
+        steps.push('review')
+        await this.confirmReviewBeneficiaryIOS().catch(() => {})
+        continue
+      }
+      break
+    }
+    if (!outcome) outcome = (await this.validationContinue.isExisting().catch(() => false)) ? 'stayed on the form' : 'no refusal seen'
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?label="([^"]{2,90})"/g)].map((m) => m[1].replace(/\+[\d ]{6,}(\d{4})$/, '+… $1'))
+    console.log(`[TC5813] iOS duplicate account outcome: ${outcome} after ${steps.join(' > ') || 'details'}; screen: ${[...new Set(texts)].slice(0, 25).join(' | ')}`)
+    const alertOk = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Okay", "Close"}')
+    if (outcome.startsWith('alert') && await alertOk.isExisting().catch(() => false)) await alertOk.click()
+    if (outcome === 'otp') {
+      const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Back", "Review Beneficiary"} OR name IN {"Back", "Review Beneficiary"})')
+      if (await back.isExisting().catch(() => false)) await back.click()
+      throw new Error(`TC5813: a US account number that is already saved (${details.account.slice(-4)}) reached SMS code verification (iOS)`)
+    }
+    if (!/^(message|alert)/.test(outcome)) throw new Error(`TC5813: no duplicate refusal for an already saved account number (iOS): ${outcome}`)
+  }
+
   async verifyOwnIbanRejectedIOS(ownIban: string) {
     await this.enterValidationField('iban', ownIban)
     await this.validationContinue.waitForExist({ timeout: 10000 })
