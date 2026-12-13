@@ -398,6 +398,28 @@ class PricePlanPage extends BasePage {
    * TC2991, offline case (Android 2.28): opening Moneybase Club from More with the network off shows an alert that
    * the connection is missing. The caller switches the network; the alert is closed with OK.
    */
+  /**
+   * Lead TC5420 (iOS 2.26): with the More sheet open and the network off, Moneybase Club shows a connection alert or
+   * error instead of tier data. The caller switches the network; the alert is closed.
+   */
+  public async verifyClubOfflineAlertIOS() {
+    await this.tapFirstExistingIOS([this.moneybaseClubMenuItemIOS, this.moneybaseClubMenuTextIOS, this.pricePlanMenuItemIOS, this.pricePlanMenuTextIOS], 'Moneybase Club menu item')
+    const errorText = $('-ios predicate string:label CONTAINS[c] "Wi-Fi" OR label CONTAINS[c] "went wrong" OR label CONTAINS[c] "connection" OR label CONTAINS[c] "try again"')
+    let outcome = ''
+    await browser.waitUntil(async () => {
+      const alert = String(await browser.getAlertText().catch(() => '') || '')
+      if (alert) { outcome = `alert "${alert.replace(/\n/g, ' ')}"`; return true }
+      if (await errorText.isExisting().catch(() => false)) { outcome = `text "${await errorText.getAttribute('label').catch(() => '')}"`; return true }
+      return false
+    }, { timeout: 25000, interval: 700 }).catch(() => {})
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const labels = [...src.matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?label="([^"]{2,120})"/g)].map((m) => m[1])
+    console.log(`[PricePlan] TC5420 iOS Club offline: ${outcome || 'nothing'}; screen: ${labels.slice(0, 15).join(' | ')}`)
+    if (!outcome) throw new Error('TC5420: opening Moneybase Club offline showed no connection alert (iOS)')
+    if (outcome.startsWith('alert')) await browser.acceptAlert().catch(() => {})
+    else await $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Close"}').click().catch(() => {})
+  }
+
   public async verifyClubOfflineAlertAndroid() {
     await this.moreScreenAndroid.waitForDisplayed({ timeout: 10000 })
     await this.moneybaseClubMenuItemAndroid.click()
