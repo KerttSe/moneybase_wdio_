@@ -2975,6 +2975,32 @@ class HomeScreenPage extends BasePage {
   }
 
 
+  /**
+   * Lead TC5714 (iOS 2.26): the "More menu moved here" tip is shown once. After login on a fresh install the tip has
+   * been up on Home (login closes it, counted by BasePage.iosMoreTipDismissals, or it is still up and closed here);
+   * after Cards -> Home and a trip to the background it does not come back. Read-only.
+   */
+  public async verifyMoreTipShownOnceIOS() {
+    const tip = $('-ios predicate string:name == "TipView" OR name == "More menu moved here" OR label == "More menu moved here"')
+    if (await tip.isExisting().catch(() => false)) await this.dismissIOSMoreMenuTipIfPresent()
+    const seen = BasePage.iosMoreTipDismissals
+    console.log(`[Home] TC5714 iOS "More menu moved here" tip closed ${seen} time(s) since login`)
+    if (seen < 1) throw new Error('TEST_PRECONDITION: TC5714: the "More menu moved here" tip never showed after login on this install (iOS)')
+    const checks: string[] = []
+    await this.tap(navTab('Cards'), 10000)
+    await browser.pause(2000)
+    await this.tap(navTab('Home'), 10000)
+    await $('~home_screen_view').waitForExist({ timeout: 15000 })
+    await browser.pause(2000)
+    checks.push(`after Cards -> Home: ${await tip.isExisting().catch(() => false) ? 'shown' : 'not shown'}`)
+    await browser.execute('mobile: backgroundApp', { seconds: 3 })
+    await $('~home_screen_view').waitForExist({ timeout: 15000 })
+    await browser.pause(2000)
+    checks.push(`after the background: ${await tip.isExisting().catch(() => false) ? 'shown' : 'not shown'}`)
+    console.log(`[Home] TC5714 iOS tip ${checks.join('; ')}`)
+    if (checks.some((c) => c.endsWith(': shown'))) throw new Error(`TC5714: the "More menu moved here" tip came back (${checks.join('; ')}) (iOS)`)
+  }
+
 }
 
 export default new HomeScreenPage()

@@ -835,11 +835,16 @@ export default class BasePage {
   // One-time "More menu moved here" tooltip shown on the More screen after a Capella app update.
   // Appears over the account picker button, blocking the Sub Accounts sheet from opening.
   // Safe to call from any iOS context; no-ops on Android or when tooltip is absent.
+  /** How many times this session closed the "More menu moved here" tip (read by the TC5714 check). */
+  static iosMoreTipDismissals = 0
+
   protected async dismissIOSMoreMenuTipIfPresent() {
     if (!browser.isIOS) return false
     const tip = $('-ios predicate string:name == "TipView" OR name == "More menu moved here" OR label == "More menu moved here"')
     const shown = await tip.isExisting().catch(() => false)
     if (!shown) return false
+    BasePage.iosMoreTipDismissals += 1
+    console.log(`[BasePage] closing the "More menu moved here" tip (${BasePage.iosMoreTipDismissals} this session)`)
     const closeBtn = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "xmark" OR name == "Close" OR label == "Close")')
     const closeBtnShown = await closeBtn.isExisting().catch(() => false)
     if (closeBtnShown) {
