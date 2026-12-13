@@ -815,6 +815,31 @@ export default class TransactionsPage extends BasePage {
     await this.backToTransactionsListIOS()
   }
 
+  /**
+   * Lead TC5741 (iOS 2.26, partial: the sender-IBAN half). The only incoming bank transfers on our logins (KER40014:
+   * "From SeDeKE", "From Dmytri Kertesz") are still in Home's Pending section, so they are opened from Home; their
+   * details show Incoming with the sender IBAN, bank and BIC but no received date yet. Read-only; back to Home.
+   */
+  async verifyPendingIncomingTransferSenderIbanIOS() {
+    const row = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "From "')
+    await row.waitForExist({ timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: TC5741: no "From …" row on Home (iOS)' })
+    const title = String(await row.getAttribute('label').catch(() => ''))
+    await this.tap(row)
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Incoming"').waitForExist({ timeout: 20000, timeoutMsg: `TC5741: "${title}" did not open incoming details (iOS)` })
+    await browser.pause(1500)
+    const labels = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]{1,90})"/g)].map((m) => m[1])
+    const ci = labels.indexOf('IBAN')
+    const iban = ([labels[ci - 1], labels[ci + 1]].find((v) => v && /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v.replace(/\s/g, ''))) || '').replace(/\s/g, '')
+    const bi = labels.indexOf('BIC / SWIFT')
+    const bic = [labels[bi - 1], labels[bi + 1]].find((v) => v && /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(v)) || ''
+    const date = labels.find((x) => /^(Received|Received Date|Date & Time|Value Date)$/.test(x)) || ''
+    console.log(`[TxDetails] TC5741 iOS "${title}": pending=${labels.includes('Pending')} IBAN=${iban.slice(0, 4)}…${iban.slice(-4)} BIC=${bic} date caption="${date}"; labels: ${labels.slice(0, 20).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    const home = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Home"')
+    if (await home.isExisting().catch(() => false)) await home.click().catch(() => {})
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) throw new Error(`TC5741: the sender IBAN is not shown on "${title}" (iOS, got "${iban}")`)
+    if (!bic) throw new Error(`TC5741: the sender BIC is not shown on "${title}" (iOS)`)
+  }
+
   /** Lead TC5741 (iOS 2.26): an incoming bank transfer shows the sender's IBAN and the received date. */
   async verifyIncomingBankTransferDetailsIOS() {
     const { title, labels } = await this.openFirstMatchingDetailsIOS('From ', (l) => l.includes('Incoming') && l.some((x) => /IBAN/.test(x)), 'TC5741')
