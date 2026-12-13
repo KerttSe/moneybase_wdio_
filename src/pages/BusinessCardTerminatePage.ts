@@ -1226,6 +1226,48 @@ class BusinessCardTerminatePage extends BasePage {
     }
   }
 
+  /**
+   * Lead TC5971 (iOS 2.26): on a frozen business card (the spec uses the employee card TC5969 freezes), Terminate
+   * opens the "Terminate Card" confirmation, and closing it without confirming keeps the card: the sheet goes away,
+   * Card Details and its Terminate action stay. The confirm button is never tapped; the spec unfreezes afterwards.
+   */
+  public async verifyCancelTerminateKeepsCardIOS() {
+    let el = (await this.terminateBtnIOS.isExisting().catch(() => false)) ? this.terminateBtnIOS : this.terminateLabelIOS
+    if (!(await el.isExisting().catch(() => false))) {
+      await browser.execute('mobile: scroll', { direction: 'down' })
+      await browser.pause(500)
+      el = (await this.terminateBtnIOS.isExisting().catch(() => false)) ? this.terminateBtnIOS : this.terminateLabelIOS
+    }
+    await el.waitForExist({ timeout: 15000, timeoutMsg: 'TC5971: Terminate action not found on Card Details (iOS)' })
+    await this.tap(el)
+    await this.terminateCardConfirmIOS.waitForExist({ timeout: 10000, timeoutMsg: 'TC5971: "Terminate Card" confirmation did not open (iOS)' })
+    const sheet = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|Button|Other) [^>]*?name="([^"]{2,70})"/g)]
+      .map((m) => m[1]).filter((n) => /terminat|cancel|close|dismiss|keep/i.test(n))
+    console.log(`[BusinessCard] TC5971 iOS confirmation: ${[...new Set(sheet)].join(' | ')}`)
+    const cancel = $('-ios predicate string:(type == "XCUIElementTypeButton" OR type == "XCUIElementTypeOther" OR type == "XCUIElementTypeStaticText") AND (label IN {"Cancel", "Keep Card", "Not now"} OR name == "modal_button_close" OR name ENDSWITH "_button_cancel")')
+    let how = ''
+    if (await cancel.isExisting().catch(() => false)) {
+      how = String(await cancel.getAttribute('name').catch(() => '') || 'cancel')
+      await cancel.click()
+    } else if (await $('~PopoverDismissRegion').isExisting().catch(() => false)) {
+      how = 'PopoverDismissRegion'
+      await $('~PopoverDismissRegion').click()
+    } else {
+      const { width, height } = await browser.getWindowRect()
+      how = 'tap above the sheet'
+      await browser.execute('mobile: tap', { x: Math.round(width / 2), y: Math.round(height * 0.15) })
+    }
+    await this.terminateCardConfirmIOS.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: `TC5971: the confirmation stayed open after ${how} (iOS)` })
+    await browser.pause(1500)
+    const terminated = await this.cardTerminatedSuccessIOS.isExisting().catch(() => false)
+    const details = await this.cardDetailsTitleIOS.isExisting().catch(() => false)
+    const action = (await this.terminateBtnIOS.isExisting().catch(() => false)) || (await this.terminateLabelIOS.isExisting().catch(() => false))
+    const frozen = await this.unfreezeBtnIOS.isExisting().catch(() => false)
+    console.log(`[BusinessCard] TC5971 iOS closed by ${how}: terminated=${terminated} details=${details} terminate action=${action} still frozen=${frozen}`)
+    if (terminated) throw new Error('TC5971: closing the confirmation terminated the card (iOS)')
+    if (!details || !action) throw new Error('TC5971: Card Details with its Terminate action is not back after cancelling (iOS)')
+  }
+
   public async terminateCard() {
     if (browser.isIOS) {
       // Try the accessibility-id button first, then fall back to static text label
