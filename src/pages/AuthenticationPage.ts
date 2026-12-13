@@ -967,6 +967,38 @@ export default class AuthenticationPage extends BasePage {
     await item.waitForDisplayed({ timeout: 15000 })
   }
 
+  /**
+   * Lead TC5654 (iOS 2.26): Settings -> Change Passcode, one wrong current passcode shows the wrong-passcode error and
+   * stays on the current-passcode step (no New Passcode). The correct passcode is then entered, which resets the
+   * attempt counter and opens New Passcode; the flow is left with Back, the passcode is not changed.
+   */
+  async verifyWrongCurrentPasscodeOnChangeIOS(currentPin: string) {
+    await this.navigateToChangePasscodeViaSettings()
+    await this.waitForPasscodeScreen()
+    const wrong = currentPin.split('').map((d) => String((Number(d) + 1) % 10)).join('')
+    await this.enterPin(wrong)
+    let error = ''
+    await browser.waitUntil(async () => {
+      if (!(await this.passcodeErrorIOS.isDisplayed().catch(() => false))) return false
+      error = String(await this.passcodeErrorIOS.getAttribute('label').catch(() => '') || '')
+      return error !== ''
+    }, { timeout: 30000, interval: 500, timeoutMsg: 'TC5654: no wrong-passcode error after a wrong current passcode (iOS)' })
+    const newPasscode = $('-ios predicate string:label IN {"New Passcode", "Enter New Passcode", "Enter your new passcode", "Create a new passcode"} OR name == "New Passcode"')
+    const advanced = await newPasscode.isDisplayed().catch(() => false)
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|TextView) [^>]*?label="([^"]{2,90})"/g)].map((m) => m[1])
+    console.log(`[Auth] TC5654 iOS wrong current passcode: error "${error}"; New Passcode shown=${advanced}; screen: ${[...new Set(texts)].slice(0, 12).join(' | ')}`)
+    if (advanced) throw new Error('TC5654: a wrong current passcode still opened New Passcode (iOS)')
+    await browser.pause(1500)
+    await this.enterPin(currentPin)
+    await newPasscode.waitForDisplayed({ timeout: 20000, timeoutMsg: 'TC5654: the correct current passcode did not open New Passcode after the error (iOS)' })
+    for (let i = 0; i < 3 && !(await this.changePasscodeItemIOS.isDisplayed().catch(() => false)); i++) {
+      const back = $('//XCUIElementTypeNavigationBar//XCUIElementTypeButton[@name="BackButton" or @label="Settings" or @label="Back"]')
+      if (!(await back.isExisting().catch(() => false))) break
+      await back.click().catch(() => {})
+      await browser.pause(1000)
+    }
+  }
+
   async verifyTooEasyNewPasscodeRejected(currentPin: string) {
     await this.openChangePasscodeFromSettings()
     await this.waitForPasscodeScreen()
