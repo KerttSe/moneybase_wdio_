@@ -694,6 +694,91 @@ export default class TransactionsPage extends BasePage {
     await browser.pause(1000)
   }
 
+  /**
+   * Opens Transactions rows whose title starts with `prefix` until one matches `accept` (by its details labels).
+   * Returns the labels of the accepted details screen and its title; the screen is left open.
+   */
+  private async openFirstMatchingDetailsIOS(prefix: string, accept: (labels: string[]) => boolean, tag: string) {
+    // A previous step may have stopped on a details screen or left a search typed in.
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Transactions"')
+    if (await back.isExisting().catch(() => false)) await this.tap(back)
+    const cancel = $('//XCUIElementTypeNavigationBar[@name="Transactions"]//XCUIElementTypeButton[@name="Cancel"]')
+    if (await cancel.isExisting().catch(() => false)) await this.tap(cancel)
+    await this.waitForTransactionRowsIOS()
+    let titles = [...new Set((await this.listedTransactionTitlesIOS()).filter((t) => t.startsWith(prefix)))]
+    if (!titles.length) {
+      // Older rows are not loaded yet: search for the prefix and read the filtered list.
+      await this.searchTransactionsIOS(prefix.trim())
+      await browser.waitUntil(async () => {
+        titles = [...new Set((await this.listedTransactionTitlesIOS()).filter((t) => t.startsWith(prefix)))]
+        return titles.length > 0
+      }, { timeout: 12000, interval: 1000 }).catch(() => {})
+      if (!titles.length) console.log(`[TxDetails] ${tag} iOS list after searching "${prefix.trim()}": ${(await this.listedTransactionTitlesIOS()).slice(0, 10).join(' | ')}`)
+    }
+    console.log(`[TxDetails] ${tag} iOS candidates: ${titles.join(' | ')}`)
+    for (const title of titles.slice(0, 6)) {
+      // Tap the row in the list as it stands (a search for the full title can drop it); fall back to a title search.
+      const row = $(`(//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="${title}"]])[1]`)
+      if (await row.isExisting().catch(() => false)) {
+        await this.tap(row)
+        await this.iosText('Details').waitForExist({ timeout: 15000, timeoutMsg: `"${title}" transaction details did not open (iOS)` })
+      } else await this.openTransactionDetailsIOS(title)
+      const labels = await this.detailsLabelsIOS()
+      if (accept(labels)) return { title, labels }
+      console.log(`[TxDetails] ${tag} iOS "${title}" does not fit: ${labels.slice(0, 25).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+      await this.backToTransactionsListIOS()
+      const search = $('-ios predicate string:type == "XCUIElementTypeSearchField"')
+      await search.clearValue().catch(() => {})
+      const cancel = $('//XCUIElementTypeNavigationBar[@name="Transactions"]//XCUIElementTypeButton[@name="Cancel"]')
+      if (await cancel.isExisting().catch(() => false)) await this.tap(cancel)
+    }
+    throw new Error(`TEST_PRECONDITION: ${tag}: no "${prefix}…" transaction in the list matches (iOS); candidates: ${titles.join(' | ')}`)
+  }
+
+  /**
+   * Lead TC5740 (iOS 2.26, partial): an outgoing bank transfer to an IBAN shows the beneficiary, the IBAN and the BIC;
+   * the Fees and Reference rows are checked when shown (a free SEPA transfer without a reference shows neither).
+   */
+  async verifyOutgoingBankTransferDetailsIOS() {
+    const { title, labels } = await this.openFirstMatchingDetailsIOS('To ', (l) => l.includes('Outgoing Transfer') && l.includes('IBAN'), 'TC5740')
+    // The value sits next to its caption (before it on SWIFT rows, after it on some SEPA rows): take the neighbour that fits.
+    const near = (caption: string, fits: RegExp) => {
+      const i = labels.indexOf(caption)
+      if (i < 0) return ''
+      return [labels[i - 1], labels[i + 1]].find((v) => v !== undefined && fits.test(v.replace(/\s/g, ''))) || ''
+    }
+    const iban = near('IBAN', /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/).replace(/\s/g, '')
+    const bic = near('BIC / SWIFT', /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/) || near('BIC', /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/)
+    const fees = near('Fees', /[€$£]\d|Free/i)
+    const refIdx = labels.findIndex((l) => /^(Reference|Payment reference)$/i.test(l))
+    const reference = refIdx >= 0 ? [labels[refIdx - 1], labels[refIdx + 1]].find((v) => v && !/^(Fees|Details|IBAN|BIC|Bank|Sent Date|Instruction Date)/.test(v)) || '' : ''
+    const payee = title.replace(/^To /, '')
+    console.log(`[TxDetails] TC5740 iOS "${title}": iban=${iban.slice(0, 4)}…${iban.slice(-4)} bic=${bic} fees=${fees} reference="${reference}" payeeShown=${labels.includes(payee)}; labels: ${labels.join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>').slice(0, 900)}`)
+    if (!labels.includes(payee)) throw new Error(`TC5740: the beneficiary "${payee}" is not shown on the transfer details (iOS)`)
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) throw new Error(`TC5740: the beneficiary IBAN is not shown (iOS, got "${iban}")`)
+    if (!/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)) throw new Error(`TC5740: the BIC is not shown (iOS, got "${bic}")`)
+    // A free SEPA transfer without a reference shows neither row on iOS 2.26; when a row is shown it must carry a value.
+    if (labels.includes('Fees') && !/[€$£]\s?\d|Free/i.test(fees)) throw new Error(`TC5740: the Fees row has no amount (iOS, got "${fees}")`)
+    if (refIdx >= 0 && !reference) throw new Error('TC5740: the Reference row has no value (iOS)')
+    if (!labels.includes('Fees') || refIdx < 0) console.log(`[TxDetails] TC5740 iOS: no ${!labels.includes('Fees') ? 'Fees ' : ''}${refIdx < 0 ? 'Reference ' : ''}row on "${title}" (partial check)`)
+    await this.backToTransactionsListIOS()
+  }
+
+  /** Lead TC5741 (iOS 2.26): an incoming bank transfer shows the sender's IBAN and the received date. */
+  async verifyIncomingBankTransferDetailsIOS() {
+    const { title, labels } = await this.openFirstMatchingDetailsIOS('From ', (l) => l.includes('Incoming') && l.some((x) => /IBAN/.test(x)), 'TC5741')
+    const ibanCaption = labels.find((x) => /IBAN/.test(x)) || 'IBAN'
+    const ci = labels.indexOf(ibanCaption)
+    const iban = ([labels[ci - 1], labels[ci + 1]].find((v) => v && /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v.replace(/\s/g, ''))) || '').replace(/\s/g, '')
+    const dateCaption = labels.find((x) => /^(Received|Received Date|Date & Time|Value Date)$/.test(x)) || ''
+    const di = labels.indexOf(dateCaption)
+    const date = dateCaption ? [labels[di - 1], labels[di + 1]].find((v) => v && /\d{4}|\d{1,2} [A-Z][a-z]{2}/.test(v)) || '' : ''
+    console.log(`[TxDetails] TC5741 iOS "${title}": ${ibanCaption}=${iban.slice(0, 4)}…${iban.slice(-4)} ${dateCaption}="${date}"; labels: ${labels.slice(0, 30).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) throw new Error(`TC5741: the sender IBAN is not shown (iOS, got "${iban}")`)
+    if (!/\d{4}|\d{1,2} [A-Z][a-z]{2}/.test(date)) throw new Error(`TC5741: the received date is not shown (iOS, caption "${dateCaption}", value "${date}")`)
+    await this.backToTransactionsListIOS()
+  }
+
   /** TC5744: an outgoing P2P (Instant Payment) offers Call and Pay again and shows the payee's mobile and date. */
   async verifyOutgoingP2PDetailsIOS(payee: string) {
     const { status, amount, direction } = await this.readDetailsHeaderIOS()
