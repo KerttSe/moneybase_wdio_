@@ -10,11 +10,13 @@ describe('[TC5852] PAY-009 [TC3280] SWIFT fee offline', function () {
   })
 
   it('[TC3280] Offline, a new amount shows a dash fee and the offline note', async function () {
-    // Android 2.28 bankTransfer_* ids; iOS is not mapped yet. Review is never opened, nothing is paid.
-    if (!browser.isAndroid) return this.skip()
+    // Android 2.28 bankTransfer_* ids, iOS 2.26 makePayment_* ids. Review is never opened, nothing is paid.
     await loginPage.loginFlow(AUTH)
-    await CrossBorderPaymentPage.openToPaymentScreenAndroid(11)
-    const changeAmountOffline = await CrossBorderPaymentPage.verifyFeeOfflineStateAndroid('12')
+    if (browser.isIOS) await CrossBorderPaymentPage.openToPaymentScreenIOS(11)
+    else await CrossBorderPaymentPage.openToPaymentScreenAndroid(11)
+    const changeAmountOffline = browser.isIOS
+      ? await CrossBorderPaymentPage.verifyFeeOfflineStateIOS('12')
+      : await CrossBorderPaymentPage.verifyFeeOfflineStateAndroid('12')
     await setBrowserStackNetwork('no-network')
     await changeAmountOffline()
   })

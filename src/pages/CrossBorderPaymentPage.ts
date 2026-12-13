@@ -95,6 +95,30 @@ class CrossBorderPaymentPage extends BasePage {
     }
   }
 
+  /**
+   * Lead TC5852 (iOS 2.26): on the SWIFT payment screen the online fee is calculated first ("Fee: $10.00"); the
+   * returned step, run after the caller switches the network off, types a new amount and expects "Fee: -" with the
+   * note "Fee cannot be calculated offline…". Review is never opened.
+   */
+  public async verifyFeeOfflineStateIOS(newAmount: string) {
+    const feeLabel = async () => (String(await browser.getPageSource()).match(/Fee:\s*([^"|<&]{0,20})/) || [])[1]?.trim() ?? ''
+    await browser.waitUntil(async () => /\d/.test(await feeLabel()), {
+      timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: the online fee was not calculated before going offline (iOS)',
+    })
+    return async () => {
+      const amount = $('~makePayment_input_amount')
+      const field = (await amount.isExisting().catch(() => false)) ? amount : $('-ios predicate string:type == "XCUIElementTypeTextField"')
+      await field.click()
+      await field.clearValue().catch(() => {})
+      await field.addValue(newAmount)
+      const note = $('-ios predicate string:label CONTAINS "cannot be calculated offline"')
+      await note.waitForExist({ timeout: 15000, timeoutMsg: 'TC5852: no "Fee cannot be calculated offline" note after changing the amount offline (iOS)' })
+      const label = await feeLabel()
+      console.log(`[CrossBorder] TC5852 iOS offline: Fee "${label}"; note "${await note.getAttribute('label').catch(() => '')}"`)
+      if (!/^[-–—]$/.test(label)) throw new Error(`TC5852: offline the fee label should be a dash, it reads "Fee: ${label}" (iOS)`)
+    }
+  }
+
   public async verifyBankTransferScreenLoaded() {
     await this.bankTransferScreenAndroid.waitForExist({ timeout: 15000 })
   }
