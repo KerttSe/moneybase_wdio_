@@ -139,6 +139,7 @@ jobs:
                 'TC6058.home.backClosePrompt.spec.ts',
                 'TC5704.home.ibanCopy.spec.ts',
                 'TC5791_TC5800.pay.tabLoads.spec.ts',
+                'TC5798.paySearch.accountOpensTransfer.spec.ts',
               ],
             },
             bank_transfers: {

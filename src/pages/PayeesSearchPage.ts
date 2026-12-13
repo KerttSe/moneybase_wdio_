@@ -68,6 +68,46 @@ class PayeesSearchPage extends BasePage {
     return iban
   }
 
+  /**
+   * Lead TC5798 (iOS 2.26): in Pay search, picking a bank account result (Accounts filter) leads to a bank transfer to it
+   * (the amount screen); iOS shows the beneficiary's details first and their Pay opens it. Nothing is entered or sent.
+   */
+  async verifyAccountResultOpensBankTransferIOS() {
+    await this.openPayeesSearchIOS()
+    const accounts = this.filterIOS('Accounts')
+    if (await accounts.isExisting().catch(() => false)) await accounts.click()
+    // A bank account result carries the bank-transfer icon and a "sepa / swift" line with its IBAN or account number.
+    const result = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "(?s)(sepa|swift|SEPA|SWIFT).*[A-Z0-9]{4}.*"')
+    await result.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: Pay search lists no bank account under Accounts (iOS)' }).catch(async (e) => { await this.dumpIOS('no account result'); throw e })
+    const line = String(await result.getAttribute('label').catch(() => ''))
+    const name = `${line.replace(/&#10;|\n/g, ' ').split(' ')[0]} …${line.replace(/\s/g, '').slice(-4)}`
+    await result.click()
+    const amount = $('~makePayment_input_amount')
+    // iOS 2.26 opens the beneficiary's details first (Pay / Delete); its Pay opens the transfer. Delete is never tapped.
+    const detailsPay = $('~beneficiaryDetails_button_pay')
+    await browser.waitUntil(async () => (await amount.isExisting().catch(() => false)) || (await detailsPay.isExisting().catch(() => false)), { timeout: 20000, interval: 700 }).catch(() => {})
+    const viaDetails = await detailsPay.isExisting().catch(() => false)
+    if (viaDetails) {
+      console.log('[payees iOS] TC5798 the account result opened Beneficiary Details; tapping its Pay')
+      await detailsPay.click()
+    }
+    const opened = await amount.waitForExist({ timeout: 20000 }).then(() => true).catch(() => false)
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const labels = [...src.matchAll(/<XCUIElementType(?:StaticText|Button|NavigationBar) [^>]*?(?:label|name)="([^"]{2,50})"/g)].map((m) => m[1]).slice(0, 30)
+    console.log(`[payees iOS] TC5798 picked "${name}": amount screen=${opened}; ${labels.join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    if (!opened) { await this.dumpIOS('account result did not open transfer'); throw new Error(`TC5798: picking the bank account "${name}" in Pay search did not open a bank transfer (iOS)`) }
+    // Leave without sending: back/close until the Pay tab shows again.
+    for (let i = 0; i < 3 && (await amount.isExisting().catch(() => false)); i++) {
+      const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Back", "Cancel", "Close", "close"} OR name IN {"Back", "close", "Cancel", "navigation_button_back"})')
+      if (await close.isExisting().catch(() => false)) await close.click()
+      else {
+        const { height } = await browser.getWindowSize()
+        await browser.execute('mobile: dragFromToForDuration', { fromX: 2, fromY: Math.round(height / 2), toX: 300, toY: Math.round(height / 2), duration: 0.3 })
+      }
+      await browser.pause(1500)
+    }
+  }
+
   async openPayeesSearchIOS() {
     if (await this.filterIOS('All').isExisting().catch(() => false)) return
     await $('~Pay').click()
