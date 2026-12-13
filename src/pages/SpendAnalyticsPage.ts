@@ -498,6 +498,42 @@ class SpendAnalyticsPage extends BasePage {
     return labels.find((t) => week.test(t)) ?? ''
   }
 
+  /**
+   * Lead TC5731 (iOS 2.26): the Select Period sheet (Monthly) sets a custom month: February 2026 is chosen and set,
+   * the period under Spent changes from This Month; Reset then brings back This Month. Read-only.
+   */
+  public async verifyCustomMonthAndResetIOS(month = 'Feb') {
+    if (!(await this.spendDetailsHeaderIOS.isExisting().catch(() => false))) await this.openDetails()
+    const row = $('(//XCUIElementTypeOther[XCUIElementTypeImage[@name="chevron.down"]][XCUIElementTypeStaticText])[1]')
+    const label = async () => String(await row.$('./XCUIElementTypeStaticText').getAttribute('label').catch(() => '') ?? '')
+    const sheet = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Select Period"')
+    const openSheet = async () => {
+      await this.tap(row, 10000)
+      await sheet.waitForExist({ timeout: 10000, timeoutMsg: 'TC5731: the Select Period sheet did not open (iOS)' })
+    }
+    const setPeriod = async () => {
+      await this.tap($('-ios predicate string:label == "Set Period" OR name == "Set Period"'))
+      await sheet.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'TC5731: Set Period did not close the sheet (iOS)' })
+      await browser.pause(1500)
+    }
+    const start = await label()
+    await openSheet()
+    await this.tap(this.periodOptionIOS('Monthly'))
+    await this.tap($(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${month}"`))
+    await setPeriod()
+    const custom = await label()
+    await openSheet()
+    await this.tap($('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Reset"'))
+    await browser.pause(1000)
+    if (await sheet.isExisting().catch(() => false)) await setPeriod()
+    let reset = ''
+    await browser.waitUntil(async () => { reset = await label(); return reset === 'This Month' }, { timeout: 10000, interval: 700 }).catch(() => {})
+    console.log(`[SpendAnalytics] TC5731 iOS period: start "${start}" -> ${month} set "${custom}" -> after Reset "${reset}"`)
+    if (start !== 'This Month') throw new Error(`TEST_PRECONDITION: TC5731: Analytics should open on This Month, shows "${start}" (iOS)`)
+    if (!custom || custom === start || !custom.startsWith(month)) throw new Error(`TC5731: choosing ${month} and Set Period should show that month, shows "${custom}" (iOS)`)
+    if (reset !== 'This Month') throw new Error(`TC5731: Reset should bring back This Month, shows "${reset}" (iOS)`)
+  }
+
   /** Lead TC5732 (iOS 2.26): a week without spending shows "No transactions in this period" and 0.00 spent. */
   public async verifyEmptyPeriodShowsNoTransactionsIOS() {
     if (!(await this.spendDetailsHeaderIOS.isExisting().catch(() => false))) await this.openDetails()
