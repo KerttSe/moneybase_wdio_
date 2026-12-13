@@ -3201,6 +3201,45 @@ export default class OnboardingPage extends BasePage {
     await this.onboardingDetailsScreen.waitForDisplayed({ timeout: 10000 })
   }
 
+  /**
+   * Lead TC5340 (iOS 2.26): on "Last few personal details", with employment filled but the PEP answer missing, Next
+   * stays on the screen; the tax country picker's starting value is logged (it can be prefilled). Then with PEP
+   * answered and the tax country set, Next moves on. Judged by the screen, not the enabled flag.
+   */
+  async verifyTaxCountryAndPepRequiredIOS() {
+    if (!browser.isIOS) throw new Error('verifyTaxCountryAndPepRequiredIOS: iOS only')
+    await this.onboardingDetailsScreen.waitForDisplayed({ timeout: 10000 })
+    // The picker button exposes no value; read the texts drawn inside it (a prefilled country shows there).
+    const taxTexts = await $$('//*[@name="taxDetails_button_taxCountryPicker"]//XCUIElementTypeStaticText').map((e) => e.getAttribute('label').catch(() => ''))
+    const taxValue = String(await this.onboardingTaxCountryBtn.getAttribute('value').catch(() => '') || taxTexts.filter(Boolean).join(' / ') || '')
+    const pepValue = String(await this.onboardingPoliticallyPersonBtn.getAttribute('value').catch(() => '') || await this.onboardingPoliticallyPersonBtn.getAttribute('label').catch(() => '') || '')
+    console.log(`[Onboarding] TC5340 iOS start: tax country "${taxValue}", PEP "${pepValue}"`)
+    await this.selectEmploymentStatus('Employed')
+    await this.typeElement(this.onboardingCompanyInput, 'Moneybase QA')
+    await this.typeElement(this.onboardingOccupationInput, 'Tester')
+    await browser.hideKeyboard().catch(() => {})
+    const stays = async (tag: string) => {
+      await this.onboardingDetailsNextBtn.click().catch(() => {})
+      await browser.pause(4000)
+      const still = await this.onboardingDetailsScreen.isDisplayed().catch(() => false)
+      console.log(`[Onboarding] TC5340 iOS Next with ${tag}: ${still ? 'stayed' : 'moved on'}`)
+      return still
+    }
+    if (!(await stays('the PEP answer missing'))) throw new Error('TC5340: Next moved on without the PEP answer (iOS)')
+    await this.tap(this.onboardingPoliticallyPersonBtn)
+    if (await this.politicallyPersonSearchInput.isDisplayed().catch(() => false)) await this.typeIntoSearchInput(this.politicallyPersonSearchInput, 'No')
+    await this.selectVisibleOption('No')
+    await this.waitForPickerClosed()
+    const taxPrefilled = /[A-Za-z]{3}/.test(taxValue) && !/^(select|choose)|^tax country$|^country$/i.test(taxValue.trim())
+    if (taxPrefilled) console.log(`[Onboarding] TC5340 iOS the tax country is prefilled ("${taxValue}"), so only the PEP answer can be left out`)
+    else {
+      if (!(await stays('the tax country missing'))) throw new Error('TC5340: Next moved on without a tax country (iOS)')
+      await this.tap(this.onboardingTaxCountryBtn)
+      await this.selectSearchOption(this.taxCountrySearchInput, 'Malta')
+    }
+    if (await stays('tax country and PEP answered')) throw new Error('TC5340: Next did not move on with the tax country and PEP answered (iOS)')
+  }
+
   async verifyPreviousEmploymentFields(status: 'Pensioner' | 'Homemaker') {
     await this.selectEmploymentStatus(status)
     await this.onboardingCompanyInput.waitForDisplayed({ reverse: true, timeout: 10000 })
