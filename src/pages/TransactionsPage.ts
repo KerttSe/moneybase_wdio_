@@ -663,35 +663,53 @@ export default class TransactionsPage extends BasePage {
   }
 
   /**
-   * Lead TC5448 (iOS 2.26): the SWIFT Fee row of an outgoing SWIFT transfer opens an information sheet explaining the
-   * charge type (Shared / Originator / Beneficiary). Opens the sheet from the row (or its info button) and closes it.
+   * Lead TC5448 (iOS 2.26): the SWIFT Fee row of an outgoing SWIFT transfer opens an information sheet for its charge
+   * type. Opens every SWIFT transfer to `title` (up to 4), opens the sheet of each charge type once and closes it.
+   * Returns the charge types seen with their sheet text.
    */
-  async verifySwiftFeeInfoSheetIOS(title: string) {
-    await this.openTransactionDetailsIOS(title)
-    const before = new Set(await this.detailsLabelsIOS())
-    const caption = this.iosText('SWIFT Fee')
-    if (!(await caption.isExisting().catch(() => false))) {
-      const { width, height } = await browser.getWindowSize()
-      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.75), toX: Math.round(width / 2), toY: Math.round(height * 0.35), duration: 0.4 })
-      await browser.pause(800)
+  async verifySwiftFeeInfoSheetIOS(title: string, minTypes = 2) {
+    await this.waitForTransactionRowsIOS()
+    const xp = `//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="${title}"]]`
+    const total = Number(await $$(xp).length)
+    const sheets: Record<string, string> = {}
+    for (let n = 1; n <= Math.min(total, 4); n++) {
+      const row = $(`(${xp})[${n}]`)
+      if (!(await row.isExisting().catch(() => false))) break
+      await this.tap(row)
+      await this.iosText('Details').waitForExist({ timeout: 15000, timeoutMsg: `TC5448: "${title}" details did not open (iOS)` })
+      const caption = this.iosText('SWIFT Fee')
+      if (!(await caption.isExisting().catch(() => false))) {
+        const { width, height } = await browser.getWindowSize()
+        await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.75), toX: Math.round(width / 2), toY: Math.round(height * 0.35), duration: 0.4 })
+        await browser.pause(800)
+      }
+      const labels = await this.detailsLabelsIOS()
+      const type = labels[labels.indexOf('SWIFT Fee') + 1] || ''
+      if (labels.indexOf('SWIFT Fee') < 0 || sheets[type] !== undefined) { await this.backToTransactionsListIOS(); continue }
+      const before = new Set(labels)
+      const info = $('//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="SWIFT Fee"]]//XCUIElementTypeButton')
+      if (await info.isExisting().catch(() => false)) await this.tap(info)
+      else await this.tap(caption)
+      await browser.pause(2000)
+      const added = (await this.detailsLabelsIOS()).filter((l) => !before.has(l))
+      sheets[type] = added.join(' | ')
+      console.log(`[TxDetails] TC5448 iOS "${title}" #${n} SWIFT Fee "${type}" sheet: ${sheets[type].slice(0, 400)}`)
+      const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Close", "close", "Done", "OK", "Got it"} OR name IN {"close", "Close"})')
+      if (await close.isExisting().catch(() => false)) await this.tap(close)
+      else {
+        const { width, height } = await browser.getWindowSize()
+        await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.45), toX: Math.round(width / 2), toY: Math.round(height * 0.95), duration: 0.2 })
+      }
+      await browser.pause(1000)
+      await this.backToTransactionsListIOS()
     }
-    await caption.waitForExist({ timeout: 10000, timeoutMsg: `TC5448: "${title}" details show no SWIFT Fee row (iOS)` })
-    const info = $('//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="SWIFT Fee"]]//XCUIElementTypeButton')
-    if (await info.isExisting().catch(() => false)) await this.tap(info)
-    else await this.tap(caption)
-    await browser.pause(2000)
-    const after = await this.detailsLabelsIOS()
-    const added = after.filter((l) => !before.has(l))
-    console.log(`[TxDetails] TC5448 iOS SWIFT Fee sheet: ${added.join(' | ').slice(0, 900)}`)
-    const explains = added.some((l) => /shared|originator|beneficiary|OUR|SHA|BEN|charge|fee/i.test(l))
-    if (!explains) throw new Error(`TC5448: tapping SWIFT Fee shows no fee information (iOS); new labels: ${added.slice(0, 15).join(' | ')}`)
-    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Close", "close", "Done", "OK", "Got it"} OR name IN {"close", "Close"})')
-    if (await close.isExisting().catch(() => false)) await this.tap(close)
-    else {
-      const { width, height } = await browser.getWindowSize()
-      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.45), toX: Math.round(width / 2), toY: Math.round(height * 0.95), duration: 0.2 })
+    const types = Object.keys(sheets)
+    console.log(`[TxDetails] TC5448 iOS charge types seen: ${types.join(', ')}`)
+    for (const t of types) {
+      if (!/shared|originator|beneficiary|OUR|SHA|BEN|charge|fee/i.test(sheets[t])) throw new Error(`TC5448: the SWIFT Fee "${t}" sheet shows no fee information (iOS): ${sheets[t].slice(0, 200)}`)
     }
-    await browser.pause(1000)
+    if (types.length < minTypes) throw new Error(`TEST_PRECONDITION: TC5448: only ${types.length} SWIFT charge type(s) found on "${title}" transfers (iOS): ${types.join(', ')}`)
+    return sheets
   }
 
   /**
