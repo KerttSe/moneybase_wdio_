@@ -556,8 +556,15 @@ if (browser.isIOS) {
   }
 
   /* =========================
-   * Lead TC5790 (iOS 2.26): Card Deposit Auto Top-Up shortcut. Nothing is paid.
+   * Lead TC5760 / TC5790 (iOS 2.26): Card Deposit currency picker and Auto Top-Up shortcut. Nothing is paid.
    * ========================= */
+
+  private async cardDepositCurrencyIOS() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const labels = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([A-Z]{3})"/g)].map((m) => m[1])
+    const field = String(await this.amountInput.getAttribute('value').catch(() => '') ?? '')
+    return { code: labels[0] ?? '', field }
+  }
 
   /** Back from Card Deposit to Home (nav-bar back to Add Funds, then its back to Home). */
   async leaveCardDepositToHomeIOS() {
@@ -566,6 +573,24 @@ if (browser.isIOS) {
       await $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]').click().catch(() => {})
       await browser.pause(1200)
     }
+  }
+
+  /** Lead TC5760 (iOS): Card Deposit starts in EUR; choosing US Dollar in "Select currency" switches the deposit to USD. */
+  async verifyCardDepositCurrencyPickerIOS() {
+    await this.amountInput.waitForExist({ timeout: 15000, timeoutMsg: 'Card Deposit has no amount field (iOS)' })
+    const before = await this.cardDepositCurrencyIOS()
+    if (before.code !== 'EUR' || !before.field.includes('€')) throw new Error(`TC5760: Card Deposit should start in EUR, shows ${before.code} "${before.field}" (iOS)`)
+    await this.tap($('~cardDeposit_button_currencyPicker'))
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Select currency"')
+      .waitForExist({ timeout: 10000, timeoutMsg: 'TC5760: "Select currency" did not open (iOS)' })
+    const options = [...String(await browser.getPageSource()).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([A-Z]{3})"/g)].map((m) => m[1])
+    await this.tap($('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "US Dollar"'))
+    await $('~currencySelection_button_close').waitForExist({ reverse: true, timeout: 10000 })
+    let after = { code: '', field: '' }
+    await browser.waitUntil(async () => { after = await this.cardDepositCurrencyIOS(); return after.code === 'USD' }, { timeout: 10000, interval: 700 }).catch(() => {})
+    console.log(`[AddFunds] TC5760 iOS picker lists ${options.join(', ')}; before ${before.code} "${before.field}", after US Dollar ${after.code} "${after.field}"`)
+    if (after.code !== 'USD') throw new Error(`TC5760: after choosing US Dollar the deposit currency is ${after.code || 'not shown'} (iOS)`)
+    if (!after.field.includes('$')) throw new Error(`TC5760: after choosing US Dollar the amount shows "${after.field}", not dollars (iOS)`)
   }
 
   /** Lead TC5790 (iOS): the clock button on Card Deposit opens Auto Top-Up. Nothing is saved. */
