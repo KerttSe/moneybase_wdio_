@@ -779,6 +779,42 @@ export default class TransactionsPage extends BasePage {
     await this.backToTransactionsListIOS()
   }
 
+  /**
+   * Opens, one by one, the Transactions rows that carry `title` (several rows can share a merchant name) until the details
+   * screen's labels satisfy `accept`. Returns those labels; the details screen is left open.
+   */
+  private async openNthMatchingRowIOS(title: string, accept: (labels: string[]) => boolean, tag: string, max = 8) {
+    await this.waitForTransactionRowsIOS()
+    const xp = `//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="${title}"]]`
+    const total = Number(await $$(xp).length)
+    for (let i = 1; i <= Math.min(total, max); i++) {
+      const row = $(`(${xp})[${i}]`)
+      if (!(await row.isExisting().catch(() => false))) break
+      await this.tap(row)
+      await this.iosText('Details').waitForExist({ timeout: 15000, timeoutMsg: `${tag}: "${title}" details did not open (iOS)` })
+      const labels = await this.detailsLabelsIOS()
+      if (accept(labels)) return labels
+      console.log(`[TxDetails] ${tag} iOS "${title}" #${i}: ${labels.slice(0, 4).join(' | ')} — not it`)
+      await this.backToTransactionsListIOS()
+    }
+    throw new Error(`TEST_PRECONDITION: ${tag}: none of the ${total} "${title}" rows matches (iOS)`)
+  }
+
+  /**
+   * Lead TC5786 / TC5935 (iOS 2.26): a card payment the merchant has not claimed yet shows the Pending status, the card
+   * used, and the note that the merchant has 30 days to claim or cancel it. Read-only.
+   */
+  async verifyPendingCardTransactionIOS(merchant: string) {
+    const labels = await this.openNthMatchingRowIOS(merchant, (l) => l[0] === 'Pending' || l.includes('Pending'), 'TC5786')
+    const card = labels.find((l) => /^\*{4} \*{4} \*{4} \d{4}$/.test(l)) || ''
+    const note = labels.find((l) => /30 days/i.test(l)) || ''
+    console.log(`[TxDetails] TC5786 iOS pending "${merchant}": status=${labels[0]} card=${card} note="${note}"`)
+    if (labels[0] !== 'Pending') throw new Error(`TC5786: the pending card payment's status reads "${labels[0]}" (iOS)`)
+    if (!labels.includes('Card used') || !card) throw new Error('TC5786: the pending card payment does not show the card used (iOS)')
+    if (!/merchant/i.test(note)) throw new Error('TC5935: the pending card payment shows no merchant 30-day note (iOS)')
+    await this.backToTransactionsListIOS()
+  }
+
   /** TC5744: an outgoing P2P (Instant Payment) offers Call and Pay again and shows the payee's mobile and date. */
   async verifyOutgoingP2PDetailsIOS(payee: string) {
     const { status, amount, direction } = await this.readDetailsHeaderIOS()
