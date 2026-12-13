@@ -3349,6 +3349,27 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.tap(cont)
   }
 
+  /**
+   * Lead TC5848 (iOS 2.26): a US (SWIFT) beneficiary with an account number takes the address step, and Review
+   * Beneficiary lists the account, BIC, bank and the entered address. Left with Back before the SMS code; nothing saved.
+   * Call after fillUsdBeneficiaryDetailsIOS (on the address step).
+   */
+  async verifySwiftBeneficiaryAddressOnReviewIOS(address = { addressLine1: '270 Park Avenue', city: 'New York', postCode: '10017' }) {
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Address Line 1"')
+      .waitForExist({ timeout: 25000, timeoutMsg: 'TC5848: the US beneficiary did not reach the address step (iOS)' })
+    await this.fillUsdBeneficiaryAddressIOS(address)
+    const review = $('~Review Beneficiary')
+    await review.waitForExist({ timeout: 30000, timeoutMsg: 'TC5848: the SWIFT beneficiary did not reach Review Beneficiary after the address (iOS)' })
+    await browser.pause(1500)
+    const labels = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]{2,120})"/g)].map((m) => m[1])
+    console.log(`[TC5848] iOS SWIFT review: ${labels.slice(0, 26).join(' | ')}`)
+    if (await this.otpContainerIOS.isExisting().catch(() => false)) throw new Error('TC5848: Review was skipped straight to the SMS code (iOS)')
+    const addressLine = labels.find((l) => l.includes(address.addressLine1)) ?? ''
+    if (!addressLine.includes(address.city) || !addressLine.includes(address.postCode)) throw new Error(`TC5848: Review Beneficiary does not show the entered address (got "${addressLine}") (iOS)`)
+    if (!labels.includes('CHASUS33')) throw new Error('TC5848: Review Beneficiary does not show the BIC/SWIFT (iOS)')
+    await this.backOutToHomeIOS()
+  }
+
   async confirmSmokeBeneficiaryIOS(params: {
     name: string
     surname: string
