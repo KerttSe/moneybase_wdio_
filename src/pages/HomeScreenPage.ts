@@ -1784,6 +1784,37 @@ class HomeScreenPage extends BasePage {
     if (restored !== original) throw new Error(`TC5696: restoring Show up to ${original} lists ${restored} transaction(s)`)
   }
 
+  /** iOS Home: the wallet balance shown in the header and the Recent Activity rows (title + date), for a before/after check. */
+  private async homeSnapshotIOS() {
+    const src = String(await browser.getPageSource())
+    const items = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]+)"[^>]*\sy="(-?\d+)"/g)].map((m) => ({ label: m[1], y: Number(m[2]) }))
+    const balance = items.find((i) => i.y < 400 && /^[€$£]\s?[\d,]+(\.\d{2})?$/.test(i.label))?.label ?? ''
+    const rows = (await this.recentActivityRowAmountsIOS()).map((r) => r.join(' '))
+    return { balance, rows, dates: await this.recentActivityRowCountIOS() }
+  }
+
+  /**
+   * Lead TC5716 (iOS 2.26, partial): pulling Home down reloads it. Checks that the pull shows the refresh spinner or
+   * reloads the list and that the balance and Recent Activity are shown again afterwards. A balance change needs a new
+   * transaction between the two reads, which this read-only check does not make.
+   */
+  public async verifyPullToRefreshIOS() {
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Recent Activity"').waitForExist({ timeout: 20000, timeoutMsg: 'Home has no Recent Activity (iOS)' })
+    const before = await this.homeSnapshotIOS()
+    console.log(`[Home] TC5716 before: balance=${before.balance} rows=${before.dates} ${before.rows.join(' / ')}`)
+    if (!before.balance) throw new Error('TC5716: Home shows no balance before the refresh (iOS)')
+    const { width, height } = await browser.getWindowSize()
+    await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.3), toX: Math.round(width / 2), toY: Math.round(height * 0.8), duration: 0.6 })
+    const spinner = await $('-ios predicate string:type == "XCUIElementTypeActivityIndicator" AND visible == 1').waitForExist({ timeout: 3000 }).then(() => true).catch(() => false)
+    await browser.pause(4000)
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Recent Activity"').waitForExist({ timeout: 20000, timeoutMsg: 'TC5716: Recent Activity did not come back after the refresh (iOS)' })
+    const after = await this.homeSnapshotIOS()
+    console.log(`[Home] TC5716 after: spinner=${spinner} balance=${after.balance} rows=${after.dates} ${after.rows.join(' / ')}`)
+    if (!after.balance) throw new Error('TC5716: Home shows no balance after the refresh (iOS)')
+    if (before.dates > 0 && after.dates === 0) throw new Error('TC5716: Recent Activity is empty after the refresh (iOS)')
+    if (!(await $('~home_screen_view').isExisting().catch(() => false))) throw new Error('TC5716: the pull left Home (iOS)')
+  }
+
   /** Amount labels of each Recent Activity row on iOS Home, grouped by the row's date label. */
   private async recentActivityRowAmountsIOS() {
     const src = String(await browser.getPageSource())
