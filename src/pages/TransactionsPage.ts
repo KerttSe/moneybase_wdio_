@@ -59,6 +59,39 @@ export default class TransactionsPage extends BasePage {
    * PUBLIC FLOW
    * ====================== */
 
+  /**
+   * Lead TC5683 (iOS 2.26): an action list picker opens and closes. On a Recent Activity transaction's details, Upload
+   * Files opens the list Photo Library / Take Photo / Choose File; a tap outside closes it without choosing. Read-only.
+   */
+  async verifyUploadFilesActionListIOS() {
+    await HomeScreenPage.ensureHomeBeforeSectionLookup()
+    const row = $('(//XCUIElementTypeCell[.//XCUIElementTypeStaticText[starts-with(@label,"-€") or starts-with(@label,"+€")]])[1]')
+    await row.waitForExist({ timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: TC5683: Home lists no Recent Activity transaction (iOS)' })
+    await this.tap(row)
+    const upload = $('-ios predicate string:label == "Upload Files" OR name == "Upload Files"')
+    await upload.waitForExist({ timeout: 15000, timeoutMsg: 'TC5683: the transaction details show no Upload Files (iOS)' })
+    await this.tap(upload)
+    const options = ['Photo Library', 'Take Photo', 'Choose File']
+    const option = (label: string) => $(`-ios predicate string:type == "XCUIElementTypeButton" AND label == "${label}"`)
+    await option(options[0]).waitForExist({ timeout: 10000, timeoutMsg: 'TC5683: Upload Files opened no action list (iOS)' })
+    const shown: string[] = []
+    for (const label of options) if (await option(label).isExisting().catch(() => false)) shown.push(label)
+    const dismissRegion = $('~PopoverDismissRegion')
+    if (await dismissRegion.isExisting().catch(() => false)) {
+      await dismissRegion.click().catch(() => {})
+    } else {
+      const { width, height } = await browser.getWindowRect()
+      await browser.execute('mobile: tap', { x: Math.round(width * 0.5), y: Math.round(height * 0.2) })
+    }
+    const closed = await option(options[0]).waitForExist({ reverse: true, timeout: 8000 }).then(() => true).catch(() => false)
+    const stillOnDetails = await upload.isExisting().catch(() => false)
+    console.log(`[Transactions] TC5683 iOS Upload Files list: ${shown.join(' | ')}; closed by a tap outside=${closed}; details still open=${stillOnDetails}`)
+    if (shown.length !== options.length) throw new Error(`TC5683: the Upload Files list should offer ${options.join(', ')}, showed ${shown.join(', ')} (iOS)`)
+    if (!closed) throw new Error('TC5683: a tap outside did not close the Upload Files list (iOS)')
+    if (!stillOnDetails) throw new Error('TC5683: closing the list left the transaction details (iOS)')
+    await this.tap($('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]')).catch(() => {})
+  }
+
   async verifyRecentActivityVisible() {
     await HomeScreenPage.ensureHomeBeforeSectionLookup()
 
