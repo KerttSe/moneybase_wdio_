@@ -1343,6 +1343,29 @@ class BankTransferP2PIndividualPage extends BasePage {
    * Lead TC5886: the P2P review sheet has no fee and no breakdown. Stops at the slide-to-pay sheet; the slider is
    * never dragged, so nothing is sent.
    */
+  /**
+   * Lead TC5858 (iOS 2.26): with an amount and the personal note left empty, the P2P payment reaches Review with the
+   * slide-to-pay control ready, so the note is optional. The slider is never dragged; nothing is paid.
+   */
+  public async verifyP2PNoteOptionalIOS() {
+    if (!browser.isIOS) throw new Error('verifyP2PNoteOptionalIOS: iOS only')
+    await this.prepareSmokeP2PIOS('1')
+    const note = $('-ios predicate string:type IN {"XCUIElementTypeTextField", "XCUIElementTypeTextView"} AND (name CONTAINS[c] "note" OR name CONTAINS[c] "reference" OR name CONTAINS[c] "message" OR placeholderValue CONTAINS[c] "note" OR value CONTAINS[c] "note")')
+    const noteShown = await note.isExisting().catch(() => false)
+    const noteName = noteShown ? String(await note.getAttribute('name').catch(() => '')) : ''
+    const noteValue = noteShown ? String(await note.getAttribute('value').catch(() => '') || '') : ''
+    console.log(`[P2P] TC5858 iOS note field: ${noteShown ? `${noteName} value="${noteValue}"` : 'not on the amount screen'}`)
+    if (!noteShown) throw new Error('TEST_PRECONDITION: TC5858: the P2P amount screen shows no personal note field (iOS)')
+    await this.reviewSmokeP2PIOS('1')
+    const ready = (await this.slideTextIOS.isDisplayed().catch(() => false)) || (await this.sliderPayIconIOS.isDisplayed().catch(() => false))
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const labels = [...new Set([...src.matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?label="([^"]{2,80})"/g)].map((m) => m[1].replace(/\+?\d[\d ]{7,}\d/g, (n) => `${n.slice(0, 4)}…${n.slice(-2)}`)))]
+    console.log(`[P2P] TC5858 iOS review with an empty note: slider ready=${ready}; ${labels.slice(0, 20).join(' | ')}`)
+    if (!ready) throw new Error('TC5858: with the personal note empty the P2P payment did not reach slide-to-pay (iOS)')
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "modal_button_close" OR label IN {"Close", "close", "Back"})')
+    if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
+  }
+
   public async verifyP2PReviewHasNoFee() {
     if (browser.isAndroid) {
       await this.prepareSmokeP2PAndroid('1')
