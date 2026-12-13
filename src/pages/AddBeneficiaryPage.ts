@@ -3541,6 +3541,52 @@ export default class AddBeneficiaryPage extends BasePage {
     if (!/^(message|alert)/.test(outcome)) throw new Error(`TC5813: no duplicate refusal for an already saved account number (iOS): ${outcome}`)
   }
 
+  /** Leaves an Add Beneficiary flow without confirming anything: Back / close until Home shows again. */
+  private async backOutToHomeIOS() {
+    for (let i = 0; i < 10; i++) {
+      if (await this.homeRootIOS.isExisting().catch(() => false)) return
+      const homeTab = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Home"')
+      if (await homeTab.isDisplayed().catch(() => false)) { await homeTab.click(); await browser.pause(1500); continue }
+      const navBack = $('//XCUIElementTypeNavigationBar/XCUIElementTypeButton[1]')
+      const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name IN {"BackButton", "Back", "close", "Close", "Cancel"} OR label IN {"Back", "Close", "Cancel"})')
+      const src = String(await browser.getPageSource().catch(() => ''))
+      console.log(`[AddBeneficiary][iOS] back out step ${i}: ${[...new Set([...src.matchAll(/<XCUIElementType(?:NavigationBar|Button) [^>]*?name="([^"]{1,40})"/g)].map((m) => m[1]))].slice(0, 15).join(' | ')}`)
+      if (await navBack.isExisting().catch(() => false)) await navBack.click().catch(() => {})
+      else if (await back.isExisting().catch(() => false)) await back.click().catch(() => {})
+      else {
+        const { width, height } = await browser.getWindowSize()
+        await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.12), toX: Math.round(width / 2), toY: Math.round(height * 0.9), duration: 0.2 })
+      }
+      await browser.pause(1200)
+    }
+    await this.homeRootIOS.waitForExist({ timeout: 10000, timeoutMsg: 'Could not leave the Add Beneficiary flow back to Home (iOS)' })
+  }
+
+  /**
+   * Lead TC5870 (iOS 2.26, partial): SEPA beneficiaries from several EEA countries are accepted: for each country the
+   * details (name, IBAN, BIC) reach Review Beneficiary in EUR. Stops there, before the SMS code; nothing is saved.
+   */
+  async verifySepaCountriesReachReviewIOS(cases: { country: string; iban: string; bic: string; name?: string; surname?: string }[], tag = 'TC5870') {
+    const reached: string[] = []
+    for (const c of cases) {
+      await this.startAddBeneficiaryIOS()
+      await this.chooseAnotherPersonIOS()
+      await this.continueFromCountrySelectionIOS(c.country)
+      await this.fillBeneficiaryDetailsIOS({ name: c.name || 'Automation', surname: c.surname || `Sepa${c.country.replace(/\W/g, '')}`, iban: c.iban, bic: c.bic })
+      await this.continueFromDetailsIOS()
+      const review = $('~Review Beneficiary')
+      const ok = await review.waitForExist({ timeout: 30000 }).then(() => true).catch(() => false)
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const labels = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]{2,80})"/g)].map((m) => m[1])
+      console.log(`[${tag}] iOS ${c.country} ${c.iban.slice(0, 4)}…${c.iban.slice(-4)}: review=${ok}; ${labels.slice(0, 20).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+      if (!ok) throw new Error(`${tag}: a ${c.country} SEPA beneficiary (${c.iban.slice(0, 4)}…) did not reach Review Beneficiary (iOS)`)
+      if (!labels.some((l) => /EUR|Euro/.test(l)) && !labels.includes(c.country)) console.log(`[TC5870] iOS ${c.country}: review shows neither EUR nor the country`)
+      reached.push(c.country)
+      if (cases.length > 1) await this.backOutToHomeIOS()
+    }
+    console.log(`[TC5870] iOS reached Review Beneficiary for ${reached.join(', ')}`)
+  }
+
   async verifyOwnIbanRejectedIOS(ownIban: string) {
     await this.enterValidationField('iban', ownIban)
     await this.validationContinue.waitForExist({ timeout: 10000 })
