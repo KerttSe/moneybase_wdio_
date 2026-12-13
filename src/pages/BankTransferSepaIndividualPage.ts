@@ -1370,6 +1370,39 @@ class BankTransferSepaIndividualPage extends BasePage {
   }
 
   /**
+   * Lead TC5845 (iOS 2.26): paying a EUR payee from the US Dollar wallet: "Pay from" switches to USD, the amount screen
+   * shows the FX estimate, and Review Payment opens (SEPA, the EUR amount). Review is closed; the slider is never
+   * dragged, nothing is paid.
+   */
+  public async verifyPayEurPayeeFromUsdWalletIOS(payee: string) {
+    await this.openMakePaymentForPayee(payee)
+    await this.pickPayFromWallet('US Dollar')
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "PAY FROM • USD"')
+      .waitForExist({ timeout: 10000, timeoutMsg: 'TC5845: Pay from did not change to USD (iOS)' })
+    await this.makePaymentAmount.click()
+    await browser.pause(800)
+    for (const k of ['1', '0']) await this.pressAmountKey(k)
+    let estimate = ''
+    await browser.waitUntil(async () => {
+      estimate = (await this.screenTexts()).map((i) => i.label).find((l) => /Est (?:US)?\$[\d.,]+/.test(l)) ?? ''
+      return estimate !== ''
+    }, { timeout: 30000, interval: 1500 }).catch(() => {})
+    const amount = await this.makePaymentAmountText()
+    console.log(`[SEPA] TC5845 iOS from USD: amount "${amount}", estimate "${estimate}"`)
+    if (!estimate) throw new Error('TC5845: paying the EUR payee from the USD wallet shows no FX estimate (iOS)')
+    if (await browser.isKeyboardShown().catch(() => false)) await browser.hideKeyboard().catch(() => {})
+    await this.tap(this.reviewPaymentBtnIOS)
+    await $('//XCUIElementTypeNavigationBar[@name="Review Payment"] | //XCUIElementTypeStaticText[@label="Review Payment"]')
+      .waitForExist({ timeout: 15000, timeoutMsg: 'TC5845: Review Payment did not open from the USD wallet (iOS)' })
+    await browser.pause(1500)
+    const review = (await this.screenTexts()).map((i) => i.label).filter((l) => !/\+?\d[\d ]{7,}\d/.test(l))
+    console.log(`[SEPA] TC5845 iOS review: ${review.slice(0, 24).join(' | ')}`)
+    if (!review.some((l) => /€\s?10(?:[.,]00)?$/.test(l))) throw new Error(`TC5845: Review Payment does not show the €10 amount (iOS): ${review.join(', ')}`)
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "modal_button_close" OR label IN {"Close", "close"})')
+    if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
+  }
+
+  /**
    * Lead TC5881 (iOS): paying a EUR payee from the USD wallet shows "You will send: Est US$…", and the estimate
    * follows the amount (EUR 1 -> EUR 10 multiplies it by about ten). Nothing is reviewed.
    */
