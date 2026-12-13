@@ -2982,6 +2982,44 @@ export default class AddBeneficiaryPage extends BasePage {
     await browser.pause(1500)
   }
 
+  /**
+   * Lead TC5816 (iOS 2.26): one wrong SMS code on the add-beneficiary code screen is refused with an error and the code
+   * screen stays open; the beneficiary is not saved. Exactly one wrong attempt is made (never more, to avoid a lock),
+   * then the flow is left with Back.
+   */
+  async verifyBeneficiaryWrongOtpIOS(params: { name: string; surname: string; iban: string; bic: string }, wrong = '111111') {
+    await this.selectSmokeBeneficiaryIOS(params)
+    await this.fillBeneficiaryDetailsIOS(params)
+    await this.continueFromDetailsIOS()
+    await this.confirmReviewBeneficiaryIOS()
+    await this.otpContainerIOS.waitForExist({ timeout: 90000, timeoutMsg: 'TC5816: the SMS code screen did not open after Review Beneficiary (iOS)' })
+    const texts = async () => [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?(?:label|name)="([^"]{2,120})"/g)]
+      .map((m) => m[1].replace(/\+[\d ]{6,}(\d{4})$/, '+… $1')).filter((t) => !/^OTP_entry/.test(t))
+    const before = new Set(await texts())
+    const first = $('//XCUIElementTypeTextField[@name="OTP_entry_0"]')
+    await first.waitForExist({ timeout: 15000, timeoutMsg: 'TC5816: the code input fields are missing (iOS)' })
+    await first.addValue(wrong)
+    let error = ''
+    await browser.waitUntil(async () => {
+      const now = await texts()
+      error = now.find((t) => !before.has(t) && /invalid|incorrect|wrong|not valid|try again|expired|attempt/i.test(t)) || ''
+      return Boolean(error)
+    }, { timeout: 20000, interval: 800 }).catch(() => {})
+    const alert = await browser.getAlertText().catch(() => '')
+    const added = (await texts()).filter((t) => !before.has(t))
+    console.log(`[TC5816] iOS after one wrong code: error="${error}" alert="${alert}"; new: ${added.slice(0, 15).join(' | ')}`)
+    if (alert) await browser.acceptAlert().catch(() => {})
+    const stillOnCode = await this.otpContainerIOS.isExisting().catch(() => false)
+    const ok = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Try again", "Close"}')
+    if (!stillOnCode && (await ok.isExisting().catch(() => false))) await ok.click()
+    const success = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "beneficiary added" OR label CONTAINS[c] "successfully added")')
+    if (await success.isExisting().catch(() => false)) throw new Error('TC5816: a wrong SMS code saved the beneficiary (iOS)')
+    if (!error && !/invalid|incorrect|wrong|try again/i.test(alert)) throw new Error(`TC5816: a wrong SMS code shows no error (iOS); new labels: ${added.slice(0, 12).join(' | ')}`)
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Back", "Review Beneficiary"} OR name IN {"Back", "Review Beneficiary"})')
+    if (await back.isExisting().catch(() => false)) await back.click()
+    await browser.pause(1500)
+  }
+
   async verifyCurrencyPickerSingleTapIOS() {
     await this.openAnotherPersonBeneficiaryIOS()
     const picker = $('~addBeneficiary_button_currencySelector')
