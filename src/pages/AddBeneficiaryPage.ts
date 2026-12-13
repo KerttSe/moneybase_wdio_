@@ -3158,6 +3158,36 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.backOutToHomeIOS()
   }
 
+  /**
+   * Lead TC5875 (iOS 2.26): an IBAN beneficiary from a country outside SEPA (published Turkish example IBAN) is
+   * handled as SWIFT: after the details (with Bank Name) the flow asks for the beneficiary's address, which a SEPA
+   * country (Germany, TC5870) skips, and then reaches Review Beneficiary. Left with Back before the SMS code; nothing
+   * is saved. The review texts are logged.
+   */
+  async verifyNonSepaIbanUsesSwiftIOS(params: { country: string; iban: string; bic: string; name: string; surname: string; bankName: string }) {
+    await this.startAddBeneficiaryIOS()
+    await this.chooseAnotherPersonIOS()
+    await this.continueFromCountrySelectionIOS(params.country)
+    await this.fillBeneficiaryDetailsIOS({ name: params.name, surname: params.surname, iban: params.iban, bic: params.bic })
+    const bankName = $('~addBeneficiary_textInput_bankName')
+    await bankName.waitForExist({ timeout: 10000, timeoutMsg: `TC5875: the ${params.country} beneficiary details ask for no Bank Name (iOS)` })
+    await this.setUsdDetailIOS('addBeneficiary_textInput_bankName', params.bankName)
+    await this.continueFromDetailsIOS()
+    const address = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Address Line 1"')
+    const review = $('~Review Beneficiary')
+    await browser.waitUntil(async () => (await address.isExisting().catch(() => false)) || (await review.isExisting().catch(() => false)), {
+      timeout: 25000, interval: 700, timeoutMsg: `TC5875: the ${params.country} IBAN beneficiary reached neither the address step nor Review (iOS)`,
+    })
+    if (await review.isExisting().catch(() => false)) throw new Error(`TC5875: the ${params.country} IBAN beneficiary skipped the SWIFT address step like a SEPA one (iOS)`)
+    await this.fillUsdBeneficiaryAddressIOS({ addressLine1: 'Istiklal Caddesi 1', city: 'Istanbul', postCode: '34433' })
+    await review.waitForExist({ timeout: 30000, timeoutMsg: `TC5875: the ${params.country} IBAN beneficiary did not reach Review Beneficiary after the address (iOS)` })
+    await browser.pause(1500)
+    const labels = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]{2,120})"/g)].map((m) => m[1].replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>'))
+    console.log(`[TC5875] iOS ${params.country} review: ${labels.slice(0, 26).join(' | ')}`)
+    if (await this.otpContainerIOS.isExisting().catch(() => false)) throw new Error('TC5875: Review was skipped straight to the SMS code (iOS)')
+    await this.backOutToHomeIOS()
+  }
+
   /** Lead TC5806 (iOS): "A Business" → Company Name, IBAN and BIC; no first/last name. Form only. */
   async verifyBusinessBeneficiaryFieldsIOS() {
     await this.startAddBeneficiaryIOS()
