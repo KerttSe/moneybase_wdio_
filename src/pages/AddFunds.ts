@@ -554,4 +554,29 @@ if (browser.isIOS) {
   private async ensureSingleAccountAndroid() {
     await this.ensureAndroidIndividualHomeReady(15000)
   }
+
+  /* =========================
+   * Lead TC5790 (iOS 2.26): Card Deposit Auto Top-Up shortcut. Nothing is paid.
+   * ========================= */
+
+  /** Back from Card Deposit to Home (nav-bar back to Add Funds, then its back to Home). */
+  async leaveCardDepositToHomeIOS() {
+    for (let i = 0; i < 4; i += 1) {
+      if (await $('~home_screen_view').isDisplayed().catch(() => false)) return
+      await $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]').click().catch(() => {})
+      await browser.pause(1200)
+    }
+  }
+
+  /** Lead TC5790 (iOS): the clock button on Card Deposit opens Auto Top-Up. Nothing is saved. */
+  async verifyCardDepositOpensAutoTopUpIOS() {
+    const button = $('~cardDeposit_button_autoTopup')
+    await button.waitForExist({ timeout: 15000, timeoutMsg: 'TC5790: Card Deposit has no Auto Top-Up button (iOS)' })
+    await this.tap(button)
+    const autoTopUp = $('-ios predicate string:(type == "XCUIElementTypeNavigationBar" AND name CONTAINS[c] "Auto Top") OR (type == "XCUIElementTypeStaticText" AND label IN {"Auto Top-Up", "Auto Top-Ups", "Add New"}) OR name BEGINSWITH "autoTopup"')
+    const opened = await autoTopUp.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false)
+    const labels = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]{1,60})"/g)].map((m) => m[1])
+    console.log(`[AddFunds] TC5790 iOS after the Auto Top-Up button: ${labels.slice(0, 15).join(' | ')}`)
+    if (!opened || labels.includes('Card Deposit')) throw new Error('TC5790: the Auto Top-Up button on Card Deposit did not open Auto Top-Up (iOS)')
+  }
 }
