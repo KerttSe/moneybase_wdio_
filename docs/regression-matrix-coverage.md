@@ -11,6 +11,27 @@ The initial expansion tracked 19 new specs and 41 named checks across 26 source 
 This is source-code coverage, not 26 passing device tests and not completion of
 all 519 cases. Repeated checkpoints for one source ID count as one matrix case.
 
+## Lead Test Automation Matrix (2026-12-13)
+
+The lead's workbook (`Test Automation Matrix - filled 2026-12-13 afternoon.xlsx`, 802 cases) is now the reference;
+`src/data/leadMatrixMap.json` is rebuilt from it with `python3 scripts/buildLeadMatrixMap.py "<workbook.xlsx>"`
+(the script now also reads spec names that contain `+`, such as `TC5309_TC5310_+7.onboarding.spec.ts`).
+
+**331 of 802 cases covered** (240 automated, 91 partially automated), up from 308 on 2026-12-12. By platform:
+211 on iOS and Android, 53 Android only, 37 iOS only, 30 with no platform set in the workbook.
+
+New on 2026-12-13, all on iOS 2.26 (BrowserStack iPhone 16), each green before it was committed:
+- 23 new cases: TC5340\*, TC5380, TC5446, TC5448\*, TC5716\*, TC5740\*, TC5742, TC5786, TC5798, TC5812, TC5813,
+  TC5816, TC5817, TC5822, TC5854\*, TC5858, TC5870\*, TC5871\*, TC5872, TC5873\*, TC5935, TC6015, TC6016
+  (\* partially automated: the flow stops before the SMS code or Review is not paid, or a fixture is missing).
+- 5 Android cases now also pass on iOS: TC5369, TC5420, TC5630, TC5852, TC5890.
+
+iOS findings recorded in the workbook (Notes and the Work Queue comment) instead of a spec: no way back from the SMS
+code screen (TC5638), Rename Card opens nothing (TC5912–TC5914), Club benefits do not expand (TC5962), the beneficiary
+currency follows the country so an unsupported or non-SEPA EUR pairing cannot be entered (TC5809, TC5375), no Add
+account in Wallet Manager (TC5364), no Help on the main tabs (TC5478); fixtures missing for TC5821 (a known Moneybase
+IBAN and holder name) and TC5861 (money in a non-EUR wallet of the login that has a P2P payee).
+
 ## iOS BrowserStack Verification (2026-11-27)
 
 New iOS build (BrowserStack iPhone 16, iOS 18; `bs://2441ccb7…`, then today's `bs://39c7cf07…`):

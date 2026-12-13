@@ -1,5 +1,5 @@
 {
- "source": "Test Automation Matrix - filled 2026-12-11.xlsx",
+ "source": "Test Automation Matrix - filled 2026-12-13 afternoon.xlsx",
  "cases": [
   {
    "id": "TC5309",
@@ -32,6 +32,17 @@
    "status": "Partially automated",
    "specs": [
     "TC5312.authentication.passcodeLockout.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5615",
+   "title": "[LOW]{Native App}{Login}- Verify contact-us phone link opens the dialler",
+   "section": "Authentication",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5615.support.guestCallUs.spec.ts"
    ]
   },
   {
@@ -96,7 +107,7 @@
    "title": "[MEDIUM]{Native App}{Login}- Verify wrong passcode shows remaining attempts and a correct passcode still works",
    "section": "Authentication",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5642_TC5643.authentication.incorrectPasscode.spec.ts"
@@ -107,7 +118,7 @@
    "title": "[LOW]{Native App}{Passcode}- Verify passcode keypad entry and delete",
    "section": "Authentication",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5642_TC5643.authentication.incorrectPasscode.spec.ts"
@@ -179,6 +190,17 @@
    "specs": [
     "TC5339.onboarding.employmentFields.spec.ts",
     "TC5339.onboarding.previousEmployment.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5340",
+   "title": "[MEDIUM]{Native App}{Onboarding}- Verify tax country and PEP answers are mandatory",
+   "section": "Onboarding",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5340.onboarding.taxPepRequired.spec.ts"
    ]
   },
   {
@@ -331,7 +353,7 @@
    "title": "[MEDIUM]{Native App}{Statement}- Verify statement cannot be generated offline",
    "section": "Wallets",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5369.walletDetails.statementOffline.spec.ts"
@@ -398,7 +420,7 @@
    "title": "[HIGH]{Native App}{Add Beneficiary}- Verify own Moneybase IBAN cannot be added as a beneficiary",
    "section": "Beneficiary (new)",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5372.beneficiary.ownIban.spec.ts"
@@ -409,10 +431,21 @@
    "title": "[HIGH]{Native App}{Add Beneficiary}- Verify IBAN must start with the selected bank country code",
    "section": "Beneficiary (new)",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5373.beneficiary.ibanCountry.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5374",
+   "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify unsupported beneficiary country is rejected",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5374.beneficiary.unsupportedCountry.spec.ts"
    ]
   },
   {
@@ -424,6 +457,17 @@
    "status": "Partially automated",
    "specs": [
     "TC5376.addbeneficiary.individual.usBicSwiftInvalid.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5377",
+   "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify IBAN and BIC from different countries are rejected",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5377.beneficiary.ibanBicMismatch.spec.ts"
    ]
   },
   {
@@ -449,11 +493,22 @@
    ]
   },
   {
+   "id": "TC5380",
+   "title": "[LOW]{Native App}{Add Beneficiary}- Verify beneficiary address field character limits",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5380.beneficiary.addressLimits.spec.ts"
+   ]
+  },
+  {
    "id": "TC5382",
    "title": "[LOW]{Native App}{Beneficiary Details}- Verify cancelling beneficiary deletion keeps the beneficiary",
    "section": "Beneficiary (new)",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5382_TC5801_TC5868.beneficiary.deleteConfirmation.spec.ts"
@@ -548,11 +603,33 @@
    ]
   },
   {
+   "id": "TC5812",
+   "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify duplicate IBAN is rejected",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5812.beneficiary.duplicateIban.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5813",
+   "title": "[LOW]{Native App}{Add Beneficiary}- Verify duplicate account number is rejected",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5813.beneficiary.duplicateAccount.spec.ts"
+   ]
+  },
+  {
    "id": "TC5814",
    "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify IBAN with a wrong check digit is rejected",
    "section": "Beneficiary (new)",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5814.beneficiary.ibanChecksum.spec.ts",
@@ -568,6 +645,28 @@
    "status": "Automated",
    "specs": [
     "TC5796_TC5803_+2.addbeneficiary.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5816",
+   "title": "[MEDIUM]{Native App}{Beneficiary OTP}- Verify wrong OTP when adding a beneficiary",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5816.beneficiary.wrongOtp.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5817",
+   "title": "[LOW]{Native App}{Beneficiary OTP}- Verify resend OTP when adding a beneficiary",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5817.beneficiary.otpResend.spec.ts"
    ]
   },
   {
@@ -615,6 +714,50 @@
    ]
   },
   {
+   "id": "TC5870",
+   "title": "[MEDIUM]{Native App}{Add Beneficiary}- Verify SEPA beneficiaries from different EEA countries",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5870.beneficiary.sepaCountries.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5871",
+   "title": "[LOW]{Native App}{Add Beneficiary}- Verify two beneficiaries with the same name but different IBANs",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5871.beneficiary.sameNameDifferentIban.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5872",
+   "title": "[LOW]{Native App}{Add Beneficiary}- Verify friendly name is shown in payee lists",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5872.paySearch.friendlyName.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5873",
+   "title": "[LOW]{Native App}{Add Beneficiary}- Verify business beneficiary uses a company friendly name",
+   "section": "Beneficiary (new)",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5873.beneficiary.businessCompanyName.spec.ts"
+   ]
+  },
+  {
    "id": "TC5874",
    "title": "[LOW]{Native App}{Add Beneficiary}- Verify back from bank details returns to country and currency",
    "section": "Beneficiary (new)",
@@ -630,7 +773,7 @@
    "title": "[MEDIUM]{Native App}{Pay Search}- Verify Pay search filters and section headers",
    "section": "P2P",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
     "TC5383_TC5385_+2.payees.search.spec.ts"
@@ -656,6 +799,17 @@
    "status": "Automated",
    "specs": [
     "TC5797_TC5857_+2.bankTransfer.p2p.individual.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5858",
+   "title": "[MEDIUM]{Native App}{P2P Send}- Verify P2P personal note is optional",
+   "section": "P2P",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5858.p2p.noteOptional.spec.ts"
    ]
   },
   {
@@ -806,7 +960,7 @@
    "title": "[HIGH]{Native App}{Create Card}- Verify 'Select a Card' shows physical, virtual and link options",
    "section": "Create Cards (Physical/Virtual) Link Anon Cards",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5937.cards.selectCardOptions.spec.ts"
@@ -857,6 +1011,17 @@
    ]
   },
   {
+   "id": "TC5899",
+   "title": "[MEDIUM]{Native App}{Show Card Details}- Verify cancelling the passcode prompt keeps the card details hidden",
+   "section": "Cards Tab",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5899.cardDetails.passcodeCancel.spec.ts"
+   ]
+  },
+  {
    "id": "TC5901",
    "title": "[HIGH]{Native App}{Freeze Card}- Verify user can freeze an active card",
    "section": "Cards Tab",
@@ -876,6 +1041,17 @@
    "status": "Automated",
    "specs": [
     "TC5901_TC5902.cardFreezeUnfreeze.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5903",
+   "title": "[MEDIUM]{Native App}{Freeze Card}- Verify freeze and unfreeze are blocked while offline",
+   "section": "Cards Tab",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5903.offline.freeze.spec.ts"
    ]
   },
   {
@@ -901,6 +1077,17 @@
    ]
   },
   {
+   "id": "TC5907",
+   "title": "[MEDIUM]{Native App}{View PIN}- Verify View Pin is blocked while offline",
+   "section": "Cards Tab",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5907.offline.viewPin.spec.ts"
+   ]
+  },
+  {
    "id": "TC5908",
    "title": "[HIGH]{Native App}{Card Security}- Verify card security screen shows each security option with its description",
    "section": "Cards Tab",
@@ -920,6 +1107,17 @@
    "status": "Partially automated",
    "specs": [
     "TC5892_TC5893_+6.cardManagement.joint.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5910",
+   "title": "[MEDIUM]{Native App}{Card Security}- Verify security switch change fails cleanly while offline",
+   "section": "Cards Tab",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5910.offline.cardSecurity.spec.ts"
    ]
   },
   {
@@ -1026,7 +1224,7 @@
    "title": "[MEDIUM]{Native App}{Moneybase Club}- Verify error state when tier data cannot load",
    "section": "Moneybase Club",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
     "TC5420.pricePlan.clubOffline.spec.ts"
@@ -1154,6 +1352,28 @@
    ]
   },
   {
+   "id": "TC5446",
+   "title": "[MEDIUM]{Native App}{Transaction Note}- Verify an empty note cannot be saved",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5446.transactions.emptyNote.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5448",
+   "title": "[LOW]{Native App}{SWIFT Fee}- Verify SWIFT fee information sheet for each charge type",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5448.transactionDetails.swiftFeeInfo.spec.ts"
+   ]
+  },
+  {
    "id": "TC5739",
    "title": "[HIGH]{Native App}{Transaction Details}- Verify card transaction details show merchant, amount, date, status and card",
    "section": "Transaction Details",
@@ -1162,6 +1382,28 @@
    "status": "Automated",
    "specs": [
     "TC5734_TC5739_TC5748.transactionDetails.card.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5740",
+   "title": "[HIGH]{Native App}{Transaction Details}- Verify outgoing bank transfer details show beneficiary IBAN, BIC, reference and fees",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5740.transactionDetails.outgoingTransfer.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5742",
+   "title": "[MEDIUM]{Native App}{Transaction Details}- Verify payment status timeline is shown for transfers with multiple steps",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5742.transactionDetails.statusTimeline.spec.ts"
    ]
   },
   {
@@ -1187,6 +1429,17 @@
    ]
   },
   {
+   "id": "TC5747",
+   "title": "[MEDIUM]{Native App}{Transaction Details}- Verify Help button on transaction details opens support",
+   "section": "Transaction Details",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5747_TC5749.transactionDetails.helpNoSave.spec.ts"
+   ]
+  },
+  {
    "id": "TC5748",
    "title": "[HIGH]{Native App}{Transaction Details}- Verify failed card transaction shows the decline reason",
    "section": "Transaction Details",
@@ -1195,6 +1448,28 @@
    "status": "Automated",
    "specs": [
     "TC5734_TC5739_TC5748.transactionDetails.card.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5749",
+   "title": "[MEDIUM]{Native App}{Transaction Details}- Verify Save beneficiary button is not shown",
+   "section": "Transaction Details",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5747_TC5749.transactionDetails.helpNoSave.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5786",
+   "title": "[MEDIUM]{Native App}{Transaction Details}- Verify pending card transaction shows a pending status",
+   "section": "Transaction Details",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5786_TC5935.transactions.pendingCard.spec.ts"
    ]
   },
   {
@@ -1370,7 +1645,7 @@
    "title": "[MEDIUM]{Native App}{Personal Details}- Verify changing the mobile number from Personal Details starts the change mobile flow",
    "section": "Personal Details",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5472.personalDetails.changeMobileEmpty.spec.ts"
@@ -1675,6 +1950,28 @@
    ]
   },
   {
+   "id": "TC5596",
+   "title": "[LOW]{Native App}{Privacy}- Verify privacy screen is not shown when logged out",
+   "section": "App-wide",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5596.privacy.noCoverLoggedOut.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5598",
+   "title": "[MEDIUM]{Native App}{Offline}- Verify offline banner appears and clears on any screen",
+   "section": "App-wide",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5598_TC5717.offline.home.spec.ts"
+   ]
+  },
+  {
    "id": "TC5670",
    "title": "[HIGH]{Native App}{Session}- Verify short background keeps the session open",
    "section": "App-wide",
@@ -1738,6 +2035,61 @@
    "status": "Automated",
    "specs": [
     "TC6077.lifecycle.forceStop.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5601",
+   "title": "[LOW]{Native App}{Deep Links}- Verify web link with /invest/instrument/ path does not open Instrument details",
+   "section": "Deep Links",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5601.deepLink.investInstrumentPath.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5602",
+   "title": "[LOW]{Native App}{Deep Links}- Verify instrument link with an unknown code is handled",
+   "section": "Deep Links",
+   "module": null,
+   "os": null,
+   "status": "Partially automated",
+   "specs": [
+    "TC5602.deepLink.unknownInstrument.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5611",
+   "title": "[LOW]{Native App}{Deep Links}- Verify external moneybase://portfolio link does nothing outside Storyly",
+   "section": "Deep Links",
+   "module": null,
+   "os": null,
+   "status": "Partially automated",
+   "specs": [
+    "TC5611.deepLink.externalPortfolio.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6104",
+   "title": "[MEDIUM]{Android}{App Links}- Verify a Moneybase web link opens the app",
+   "section": "Deep Links",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC6104.deepLink.webLinkOpensApp.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6105",
+   "title": "[LOW]{Android}{App Links}- Verify a Moneybase web link with open supported links turned off",
+   "section": "Deep Links",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC6105.deepLink.supportedLinksOff.spec.ts"
    ]
   },
   {
@@ -1983,6 +2335,17 @@
    ]
   },
   {
+   "id": "TC5762",
+   "title": "[MEDIUM]{Native App}{Card Top-up}- Verify card deposit cannot start while offline",
+   "section": "Add Funds | Deposit by Cards",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5762.offline.addFunds.spec.ts"
+   ]
+  },
+  {
    "id": "TC5933",
    "title": "[HIGH]{Native App}{Card Transactions}- Verify card transactions are listed by date for the selected card",
    "section": "Card Transactions",
@@ -2005,6 +2368,17 @@
    ]
   },
   {
+   "id": "TC5935",
+   "title": "[MEDIUM]{Native App}{Card Transactions}- Verify pending card payment shows the merchant 30-day note",
+   "section": "Card Transactions",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5786_TC5935.transactions.pendingCard.spec.ts"
+   ]
+  },
+  {
    "id": "TC5624",
    "title": "[MEDIUM]{Native App}{Welcome}- Verify welcome carousel shows all six pages in order on first launch",
    "section": "Animated Welcome Screen",
@@ -2013,6 +2387,17 @@
    "status": "Partially automated",
    "specs": [
     "TC5624.lifecycle.freshInstallWelcome.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5625",
+   "title": "[LOW]{Native App}{Welcome}- Verify carousel tap navigation and hold to pause",
+   "section": "Animated Welcome Screen",
+   "module": null,
+   "os": null,
+   "status": "Partially automated",
+   "specs": [
+    "TC5625.welcome.carouselTap.spec.ts"
    ]
   },
   {
@@ -2027,6 +2412,17 @@
    ]
   },
   {
+   "id": "TC5627",
+   "title": "[LOW]{Native App}{Welcome}- Verify carousel pauses while the app is in the background",
+   "section": "Animated Welcome Screen",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5627.welcome.carouselBackground.spec.ts"
+   ]
+  },
+  {
    "id": "TC5628",
    "title": "[LOW]{Native App}{Welcome}- Verify Trust page shows the three trust badges",
    "section": "Animated Welcome Screen",
@@ -2038,11 +2434,22 @@
    ]
   },
   {
+   "id": "TC5629",
+   "title": "[MEDIUM]{Native App}{Welcome}- Verify Terms and Privacy Policy links open in an in-app browser sheet",
+   "section": "Animated Welcome Screen",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5629.welcome.termsLinks.spec.ts"
+   ]
+  },
+  {
    "id": "TC5630",
    "title": "[LOW]{Native App}{Welcome}- Verify Welcome screen is always shown in dark style",
    "section": "Animated Welcome Screen",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5626_TC5630.welcome.carousel.spec.ts"
@@ -2060,6 +2467,17 @@
    ]
   },
   {
+   "id": "TC5632",
+   "title": "[MEDIUM]{Native App}{Welcome}- Verify Welcome is skipped once a mobile number has been used on the device",
+   "section": "Animated Welcome Screen",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5632.authentication.welcomeSkippedAfterLogin.spec.ts"
+   ]
+  },
+  {
    "id": "TC5678",
    "title": "[MEDIUM]{Native App}{Pickers}- Verify country code picker search by name and by dial code",
    "section": "Pickers",
@@ -2068,6 +2486,28 @@
    "status": "Automated",
    "specs": [
     "TC5678.authentication.countryCodeSearch.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5681",
+   "title": "[LOW]{Native App}{Pickers}- Verify new country list search and selection",
+   "section": "Pickers",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5681.beneficiary.countrySearchSelect.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5682",
+   "title": "[LOW]{Native App}{Pickers}- Verify basic list picker selection",
+   "section": "Pickers",
+   "module": null,
+   "os": "iOS & Android",
+   "status": "Automated",
+   "specs": [
+    "TC5682.beneficiary.currencyPickerSingleTap.spec.ts"
    ]
   },
   {
@@ -2214,6 +2654,17 @@
    ]
   },
   {
+   "id": "TC5700",
+   "title": "[MEDIUM]{Native App}{Home}- Verify empty Recent Activity shows the placeholder and hides Show All",
+   "section": "Home Screen",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5700.home.emptyRecentActivity.spec.ts"
+   ]
+  },
+  {
    "id": "TC5701",
    "title": "[HIGH]{Native App}{Home}- Verify Pending section lists pending transactions above Recent Activity",
    "section": "Home Screen",
@@ -2251,7 +2702,7 @@
    "title": "[HIGH]{Native App}{Home}- Verify IBAN in the Home header opens deposit details and long-press copies it",
    "section": "Home Screen",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Partially automated",
    "specs": [
     "TC5704.home.ibanCopy.spec.ts"
@@ -2346,6 +2797,28 @@
    ]
   },
   {
+   "id": "TC5716",
+   "title": "[HIGH]{Native App}{Home}- Verify pull to refresh updates balance and recent transactions",
+   "section": "Home Screen",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5716.home.pullToRefresh.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5717",
+   "title": "[MEDIUM]{Native App}{Home}- Verify Home shows cached content offline and recovers when back online",
+   "section": "Home Screen",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5598_TC5717.offline.home.spec.ts"
+   ]
+  },
+  {
    "id": "TC5719",
    "title": "[MEDIUM]{Native App}{Pay Tab}- Verify business account without business payments sees Coming soon on Pay",
    "section": "Home Screen",
@@ -2416,7 +2889,7 @@
    "title": "[MEDIUM]{Native App}{Search}- Verify Instruments and Crypto results load for queries of 3 or more characters with Show More",
    "section": "Search",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5723_TC5724_TC5727.homeSearch.spec.ts"
@@ -2482,7 +2955,7 @@
    "title": "[LOW]{Native App}{Spend Analytics}- Verify empty period shows No transactions in this period",
    "section": "Spend Analytics",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5730_TC5732.spendAnalytics.periods.spec.ts"
@@ -2541,6 +3014,17 @@
    "status": "Partially automated",
    "specs": [
     "TC5445_TC5738.transactions.personalNote.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5784",
+   "title": "[MEDIUM]{Native App}{Transactions}- Verify transactions list stays available offline",
+   "section": "Full Transactions",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC5784.offline.transactions.spec.ts"
    ]
   },
   {
@@ -2639,7 +3123,7 @@
    "title": "[MEDIUM]{Native App}{Auto Top-Up}- Verify card added less than 30 days ago is not selectable",
    "section": "Auto TopUps",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5776.autoTopUp.recentCard.spec.ts"
@@ -2673,7 +3157,7 @@
    "title": "[HIGH]{Native App}{Pay Tab}- Verify Pay tab loads recent payees and the Add Beneficiary button",
    "section": "Pay Tab",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5791_TC5800.pay.tabLoads.spec.ts"
@@ -2702,11 +3186,22 @@
    ]
   },
   {
+   "id": "TC5798",
+   "title": "[MEDIUM]{Native App}{Pay Search}- Verify selecting a bank account result opens a bank transfer",
+   "section": "Pay Tab",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5798.paySearch.accountOpensTransfer.spec.ts"
+   ]
+  },
+  {
    "id": "TC5799",
    "title": "[LOW]{Native App}{Pay Search}- Verify search with no matches shows no results",
    "section": "Pay Tab",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5383_TC5385_+2.payees.search.spec.ts"
@@ -2717,7 +3212,7 @@
    "title": "[MEDIUM]{Native App}{New Transfer}- Verify New Transfer screen lists recipients by group",
    "section": "Pay Tab",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5791_TC5800.pay.tabLoads.spec.ts"
@@ -2779,6 +3274,17 @@
    ]
   },
   {
+   "id": "TC5822",
+   "title": "[MEDIUM]{Native App}{Verification of Payee}- Verify an unverifiable payee shows Verification is Unavailable when adding a beneficiary",
+   "section": "VOP",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC5822.vop.unavailable.spec.ts"
+   ]
+  },
+  {
    "id": "TC5824",
    "title": "[MEDIUM]{Native App}{Verification of Payee}- Verify no name check for non-EEA or SWIFT beneficiaries",
    "section": "VOP",
@@ -2827,7 +3333,7 @@
    "title": "[MEDIUM]{Native App}{SWIFT Fee}- Verify fee cannot be calculated offline",
    "section": "SWIFT",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5852.crossBorder.feeOffline.spec.ts"
@@ -2842,6 +3348,17 @@
    "status": "Partially automated",
    "specs": [
     "TC5853.bankTransfer.swiftFeeDisclaimer.spec.ts"
+   ]
+  },
+  {
+   "id": "TC5854",
+   "title": "[MEDIUM]{Native App}{SWIFT Transfer}- Verify SWIFT payment from a EUR wallet to a USD beneficiary",
+   "section": "SWIFT",
+   "module": null,
+   "os": "iOS",
+   "status": "Partially automated",
+   "specs": [
+    "TC5854.crossBorder.eurWalletToUsd.spec.ts"
    ]
   },
   {
@@ -2915,7 +3432,7 @@
    "title": "[LOW]{Native App}{P2P Bank Transfer}- Verify P2P Bank Transfer review shows no fee",
    "section": "P2PBT",
    "module": null,
-   "os": "Android",
+   "os": "iOS & Android",
    "status": "Automated",
    "specs": [
     "TC5882_TC5890.bankTransfer.p2pReview.spec.ts"
@@ -3057,6 +3574,50 @@
    ]
   },
   {
+   "id": "TC6084",
+   "title": "[MEDIUM]{Android}{Notification Permission}- Verify the notification prompt on Android 13 and later",
+   "section": "Device Settings - Permissions",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC6084.permissions.notificationsAllow.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6015",
+   "title": "[MEDIUM]{Native App}{Appearance}- Verify app follows the device appearance when the in-app theme is System",
+   "section": "Device Settings - Display & Accessibility",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC6015_TC6016.settings.deviceAppearance.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6016",
+   "title": "[LOW]{Native App}{Appearance}- Verify in-app Light or Dark theme overrides the device appearance",
+   "section": "Device Settings - Display & Accessibility",
+   "module": null,
+   "os": "iOS",
+   "status": "Automated",
+   "specs": [
+    "TC6015_TC6016.settings.deviceAppearance.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6019",
+   "title": "[LOW]{Native App}{Orientation}- Verify app stays in portrait when the device is rotated",
+   "section": "Device Settings - Display & Accessibility",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC6019.settings.portraitOnly.spec.ts"
+   ]
+  },
+  {
    "id": "TC6092",
    "title": "[LOW]{Android}{Dark Theme}- Verify the app follows the Android dark theme",
    "section": "Device Settings - Display & Accessibility",
@@ -3065,6 +3626,39 @@
    "status": "Partially automated",
    "specs": [
     "TC5458_TC5462_+4.profile.appearance.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6020",
+   "title": "[LOW]{Native App}{Language}- Verify app stays in English when the device language is not English",
+   "section": "Device Settings - Region, Network & System",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC6020_TC6096.settings.nonEnglishDevice.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6027",
+   "title": "[LOW]{Native App}{Network}- Verify turning on Airplane Mode while the app is in the background",
+   "section": "Device Settings - Region, Network & System",
+   "module": null,
+   "os": null,
+   "status": "Partially automated",
+   "specs": [
+    "TC6027.offline.airplaneBackground.spec.ts"
+   ]
+  },
+  {
+   "id": "TC6096",
+   "title": "[LOW]{Android}{Language}- Verify the app stays in English with a non-English device language",
+   "section": "Device Settings - Region, Network & System",
+   "module": null,
+   "os": null,
+   "status": "Automated",
+   "specs": [
+    "TC6020_TC6096.settings.nonEnglishDevice.spec.ts"
    ]
   }
  ]

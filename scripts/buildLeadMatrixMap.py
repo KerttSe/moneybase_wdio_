@@ -30,7 +30,7 @@ def main(path):
     for row in ws.iter_rows(min_row=HEADER_ROW + 1, values_only=True):
         if not row[idx['Test ID']] or row[idx['Automation status']] not in COVERED:
             continue
-        specs = list(dict.fromkeys(re.findall(r'[\w.]+\.spec\.ts', str(row[idx['Notes']] or ''))))
+        specs = list(dict.fromkeys(re.findall(r'[\w.+]+\.spec\.ts', str(row[idx['Notes']] or ''))))
         if not specs:
             raise SystemExit(f"{row[idx['Test ID']]}: no spec named in Notes")
         missing.update(s for s in specs if s not in specs_in_repo)
