@@ -566,6 +566,43 @@ if (browser.isIOS) {
     return { code: labels[0] ?? '', field }
   }
 
+  /**
+   * Lead TC5761 (iOS 2.26): Card Deposit of 11 -> Continue opens the Shift4 payment page; closing it without paying
+   * returns to the app with no "Deposit by Card" result. "Pay Processing" is never tapped, so nothing is charged.
+   */
+  async verifyCancelCardPaymentPageIOS() {
+    await this.openFromHome()
+    await this.goToTopUp()
+    await this.enterAmount(11)
+    await this.continueBtn.waitForEnabled({ timeout: 20000, timeoutMsg: 'TC5761: Card Deposit Continue stayed disabled for 11 (iOS)' })
+    await this.tap(this.continueBtn)
+    const page = $('-ios predicate string:name == "Shift4 Payment Page"')
+    await page.waitForExist({ timeout: 40000, timeoutMsg: 'TC5761: Continue did not open the Shift4 payment page (iOS)' })
+    await browser.pause(2000)
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const buttons = [...src.matchAll(/<XCUIElementTypeButton [^>]*?name="([^"]{1,50})"/g)].map((m) => m[1])
+    console.log(`[AddFunds] TC5761 iOS payment page buttons: ${[...new Set(buttons)].join(' | ')}`)
+    // iOS 2.26: the page's only way out is the nav-bar back button titled "Card Deposit".
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name IN {"Card Deposit", "Close", "close", "Cancel", "BackButton", "modal_button_close", "xmark"} OR label IN {"Card Deposit", "Close", "Cancel", "Back"}) AND NOT (name == "Pay Processing")')
+    let how = ''
+    if (await close.isExisting().catch(() => false)) {
+      how = String(await close.getAttribute('name').catch(() => '') || 'close')
+      await close.click()
+    } else {
+      how = 'swipe down'
+      const { width, height } = await browser.getWindowRect()
+      await browser.execute('mobile: dragFromToForDuration', { duration: 0.3, fromX: width / 2, fromY: Math.round(height * 0.12), toX: width / 2, toY: Math.round(height * 0.85) })
+    }
+    await page.waitForExist({ reverse: true, timeout: 15000, timeoutMsg: `TC5761: the payment page stayed open after ${how} (iOS)` })
+    await browser.pause(3000)
+    const approved = await this.depositApprovedIOS.isExisting().catch(() => false)
+    const back = (await this.amountInput.isExisting().catch(() => false)) || (await this.addFundsScreenIOS.isExisting().catch(() => false)) || (await $('~home_screen_view').isExisting().catch(() => false))
+    const after = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]{2,80})"/g)].map((m) => m[1])
+    console.log(`[AddFunds] TC5761 iOS closed by ${how}: back in the app=${back}, deposit result=${approved}; ${[...new Set(after)].slice(0, 12).join(' | ')}`)
+    if (approved || after.some((l) => /successful|approved|declined|failed/i.test(l))) throw new Error('TC5761: closing the payment page showed a deposit result (iOS)')
+    if (!back) throw new Error('TC5761: closing the payment page did not return to Card Deposit, Add Funds or Home (iOS)')
+  }
+
   /** Back from Card Deposit to Home (nav-bar back to Add Funds, then its back to Home). */
   async leaveCardDepositToHomeIOS() {
     for (let i = 0; i < 4; i += 1) {
