@@ -469,6 +469,21 @@ class AppLifecyclePage {
     if (luminance > 110) throw new Error(`TC5630: the Welcome screen should be dark, mean luminance is ${luminance.toFixed(0)} of 255`)
   }
 
+  /** Lead TC5630 (iOS 2.26): with the device in light appearance, the Welcome screen is still dark. No login. */
+  async verifyWelcomeIsDarkIOS() {
+    if (!browser.isIOS) throw new Error('verifyWelcomeIsDarkIOS: iOS only')
+    await browser.switchContext('NATIVE_APP')
+    await browser.execute('mobile: setAppearance', { style: 'light' }).catch(() => {})
+    await $('~welcomeToMoneybase_screen').waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear (iOS)' })
+    await browser.pause(1500)
+    const appearance = await browser.execute('mobile: getAppearance').catch(() => ({})) as { style?: string }
+    const [r, g, b] = pngMeanRgb(Buffer.from(await browser.takeScreenshot(), 'base64'))
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    console.log(`[Welcome] TC5630 iOS device appearance ${appearance?.style ?? '?'}; mean RGB ${r.toFixed(0)}/${g.toFixed(0)}/${b.toFixed(0)}, luminance ${luminance.toFixed(0)}`)
+    if (appearance?.style && appearance.style !== 'light') throw new Error(`TEST_PRECONDITION: the device appearance is ${appearance.style}, not light (iOS)`)
+    if (luminance > 110) throw new Error(`TC5630: the Welcome screen should be dark on a light device, mean luminance is ${luminance.toFixed(0)} of 255 (iOS)`)
+  }
+
   // iOS Welcome rotates its pages on its own; wait for the Trust page and check its three badges.
   async verifyWelcomeTrustBadgesIOS() {
     if (!browser.isIOS) throw new Error('verifyWelcomeTrustBadgesIOS: iOS only')

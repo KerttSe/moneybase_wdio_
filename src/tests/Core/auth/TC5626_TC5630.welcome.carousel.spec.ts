@@ -7,16 +7,18 @@ describe('[TC5626] [TC5630] [TC5626/TC5630] Welcome carousel', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
   before(function () {
-    // iOS 2.26 has a single Welcome screen without a carousel.
-    if (!browser.isAndroid) return this.skip()
+    // iOS 2.26 has a single Welcome screen without a carousel, so only TC5630 runs there.
+    if (!(browser.isAndroid || browser.isIOS)) return this.skip()
     if (process.env.BROWSERSTACK !== 'true' && process.env.MB_FRESH_INSTALL_WELCOME !== 'true') return this.skip()
   })
 
   it('[TC5630] The Welcome screen is dark while the device is in light mode', async function () {
-    await page.verifyWelcomeIsDarkAndroid()
+    if (browser.isIOS) await page.verifyWelcomeIsDarkIOS()
+    else await page.verifyWelcomeIsDarkAndroid()
   })
 
   it('[TC5626] Next/Previous move one slide and Next on the last slide wraps to the first', async function () {
+    if (!browser.isAndroid) return this.skip()
     await page.verifyWelcomeCarouselWrapAndroid()
   })
 })
