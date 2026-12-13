@@ -1653,6 +1653,37 @@ class HomeScreenPage extends BasePage {
     await $('//*[@text="OK" or @text="Ok" or @resource-id="android:id/button1"]').click().catch(() => {})
   }
 
+  /** Texts of the current iOS screen (static texts, buttons and alert texts). */
+  private async iosScreenTexts() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...src.matchAll(/<XCUIElementType(?:StaticText|Button|Alert) [^>]*?label="([^"]{2,160})"/g)].map((m) => m[1])
+  }
+
+  /**
+   * Lead TC5369 (iOS 2.26): on the Statements screen with the default range and the network off, Generate Statement
+   * shows a connection error and does not complete (online, the sheet closes back to Home). The caller switches the
+   * network; the alert is closed.
+   */
+  public async verifyGenerateStatementOfflineIOS() {
+    const generate = $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText"} AND label == "Generate Statement"')
+    await generate.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: the Statements screen has no Generate Statement (iOS)' })
+    await this.tap(generate)
+    const errorText = $('-ios predicate string:label CONTAINS[c] "offline" OR label CONTAINS[c] "connection" OR label CONTAINS[c] "Wi-Fi" OR label CONTAINS[c] "internet" OR label CONTAINS[c] "went wrong" OR label CONTAINS[c] "try again"')
+    let outcome = ''
+    await browser.waitUntil(async () => {
+      const alert = String(await browser.getAlertText().catch(() => '') || '')
+      if (alert) { outcome = `alert "${alert.replace(/\n/g, ' ')}"`; return true }
+      if (await errorText.isExisting().catch(() => false)) { outcome = `text "${await errorText.getAttribute('label').catch(() => '')}"`; return true }
+      if (await $('~home_screen_view').isExisting().catch(() => false)) { outcome = 'back on Home'; return true }
+      return false
+    }, { timeout: 25000, interval: 700 }).catch(() => {})
+    console.log(`[Statement] TC5369 iOS Generate offline: ${outcome || 'nothing'}; screen: ${(await this.iosScreenTexts()).slice(0, 15).join(' | ')}`)
+    if (outcome === 'back on Home') throw new Error('TC5369: Generate Statement completed offline and closed the sheet (iOS)')
+    if (!outcome) throw new Error('TC5369: Generate Statement offline showed no connection error (iOS)')
+    if (outcome.startsWith('alert')) await browser.acceptAlert().catch(() => {})
+    else await $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Close", "Try again"}').click().catch(() => {})
+  }
+
   /**
    * TC2932 (Android counterpart): with the default range, Generate Statement completes and the app leaves the
    * Statement screen for Home or the wallet with no error. Screens seen on the way are logged.

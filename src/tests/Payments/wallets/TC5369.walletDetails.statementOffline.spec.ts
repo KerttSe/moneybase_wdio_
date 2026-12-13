@@ -10,13 +10,13 @@ describe('[TC5369] WALLET-029 [TC2938] Statement offline', function () {
   })
 
   it('[TC2938] Generate Statement offline shows the offline alert and sends no request', async function () {
-    // Android 2.28 Statement ids; iOS is not mapped yet.
-    if (!browser.isAndroid) return this.skip()
+    // Android 2.28 and iOS 2.26.
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
     await home.openCurrentWalletDetails()
     await home.verifyWalletStatementAction(true)
     await setBrowserStackNetwork('no-network')
-    await home.verifyGenerateStatementOfflineAndroid()
+    if (browser.isIOS) await home.verifyGenerateStatementOfflineIOS()
+    else await home.verifyGenerateStatementOfflineAndroid()
   })
 })
