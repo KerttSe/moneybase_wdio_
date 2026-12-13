@@ -604,6 +604,32 @@ export default class TransactionsPage extends BasePage {
     if (!card) throw new Error('TC5745: the card used is not shown')
   }
 
+  /** Labels of the open details screen, in page order. */
+  private async detailsLabelsIOS() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...src.matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&'))
+  }
+
+  /**
+   * Lead TC5742 (iOS 2.26): a bank transfer that went through several steps shows a "Payment status" timeline with
+   * each step and its date (e.g. Accepted by Moneybase, Processed, Sent to bank).
+   */
+  async verifyTransferStatusTimelineIOS(title: string) {
+    await this.openTransactionDetailsIOS(title)
+    const labels = await this.detailsLabelsIOS()
+    const start = labels.indexOf('Payment status')
+    const end = labels.indexOf('Details')
+    const timeline = start >= 0 ? labels.slice(start + 1, end > start ? end : start + 12) : []
+    const dateRe = /^\d{1,2} [A-Z][a-z]{2}, \d{2}:\d{2}$/
+    const steps = timeline.filter((l, i) => !dateRe.test(l) && timeline.slice(i + 1, i + 3).some((n) => dateRe.test(n)))
+    const known = ['Accepted by Moneybase', 'Processed', 'Sent to bank', 'Completed', 'Received', 'Pending']
+    console.log(`[TxDetails] TC5742 iOS "${title}" timeline: ${timeline.join(' | ')}; dated steps: ${steps.join(' / ')}`)
+    if (start < 0) throw new Error(`TC5742: "${title}" details show no Payment status timeline (iOS)`)
+    if (steps.length < 2) throw new Error(`TC5742: the Payment status timeline should list at least two dated steps (iOS): ${timeline.join(' | ')}`)
+    if (!steps.every((st) => known.includes(st))) console.log(`[TxDetails] TC5742 iOS: unfamiliar step names ${steps.filter((st) => !known.includes(st)).join(', ')}`)
+    await this.backToTransactionsListIOS()
+  }
+
   /** TC5744: an outgoing P2P (Instant Payment) offers Call and Pay again and shows the payee's mobile and date. */
   async verifyOutgoingP2PDetailsIOS(payee: string) {
     const { status, amount, direction } = await this.readDetailsHeaderIOS()
