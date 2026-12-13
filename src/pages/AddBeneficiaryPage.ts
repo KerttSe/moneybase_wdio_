@@ -3247,6 +3247,35 @@ export default class AddBeneficiaryPage extends BasePage {
     await browser.pause(300)
   }
 
+  /**
+   * Lead TC5380 (iOS 2.26): on the US beneficiary address screen, each address field keeps at most a fixed number of
+   * characters: a 120-character entry is cut short. Logs the length each field kept; nothing is submitted.
+   */
+  async verifyAddressFieldLimitsIOS(rows = ['Address Line 1', 'Address Line 2', 'City', 'Post Code']) {
+    const long = 'A'.repeat(120)
+    const kept: string[] = []
+    const overLimit: string[] = []
+    for (const label of rows) {
+      const row = `//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@name="${label}"]]`
+      const caption = $(`${row}//XCUIElementTypeStaticText[@name="${label}"]`)
+      if (!(await caption.isExisting().catch(() => false))) { kept.push(`${label}: not shown`); continue }
+      await this.tap(caption)
+      await browser.pause(500)
+      const field = $(`(${row}//XCUIElementTypeTextField | ${row}/following-sibling::XCUIElementTypeCell[1]//XCUIElementTypeTextField)[1]`)
+      if (!(await field.isExisting().catch(() => false))) { kept.push(`${label}: no field`); continue }
+      await field.addValue(long)
+      await browser.pause(400)
+      const value = String(await field.getAttribute('value').catch(() => '') || '')
+      const length = value.replace(/[^A]/g, '').length
+      kept.push(`${label}: ${length}`)
+      if (length >= long.length) overLimit.push(label)
+    }
+    await browser.hideKeyboard().catch(() => {})
+    console.log(`[TC5380] iOS address field lengths kept from 120 characters: ${kept.join(', ')}`)
+    if (!kept.some((k) => /: \d+$/.test(k))) throw new Error(`TEST_PRECONDITION: TC5380: no address field could be typed into (iOS): ${kept.join(', ')}`)
+    if (overLimit.length) throw new Error(`TC5380: address fields accept 120 characters with no limit (iOS): ${overLimit.join(', ')}`)
+  }
+
   async fillUsdBeneficiaryAddressIOS(address: { addressLine1: string; city: string; postCode: string }) {
     await this.setAddressRowIOS('Address Line 1', address.addressLine1)
     await this.setAddressRowIOS('City', address.city)
