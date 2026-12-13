@@ -346,6 +346,42 @@ class HomeSearchPage extends BasePage {
     await this.closeAppSearch()
     await HomeScreenPage.ensureIndividualAccount()
   }
+
+  /**
+   * Lead TC5725 (iOS 2.26): a result picked from Home search is added to "Recent" (shown when the search field is
+   * emptied), and Clear All empties it ("Empty list"). Only the app's local search history changes.
+   */
+  public async verifyRecentSearchesIOS(query: string) {
+    await this.revealSearchInput()
+    await this.typeIntoSearch(query)
+    await browser.pause(3000)
+    const hit = $(`-ios predicate string:(type == "XCUIElementTypeCell" AND label CONTAINS "${query}") OR (type == "XCUIElementTypeStaticText" AND label CONTAINS "${query}" AND NOT (label BEGINSWITH "To ") AND NOT (label BEGINSWITH "From "))`)
+    const row = (await hit.isExisting().catch(() => false)) ? hit : $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label CONTAINS "${query}"`)
+    await row.waitForExist({ timeout: 15000, timeoutMsg: `TEST_PRECONDITION: TC5725: searching "${query}" found nothing to pick (iOS)` })
+    await this.tap(row)
+    await $('//XCUIElementTypeNavigationBar').waitForExist({ timeout: 15000 })
+    await browser.pause(2000)
+    await this.tap($('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]'))
+    await browser.pause(2500)
+    const field = $('-ios predicate string:type == "XCUIElementTypeSearchField"')
+    await field.waitForExist({ timeout: 10000, timeoutMsg: 'TC5725: back from the result did not return to the search (iOS)' })
+    await field.clearValue().catch(() => {})
+    await browser.pause(2000)
+    const recent = this.searchSection('Recent')
+    const clearAll = $('-ios predicate string:label ==[c] "Clear All" OR name ==[c] "Clear All"')
+    const recentShown = await recent.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)
+    const clearShown = await clearAll.isExisting().catch(() => false)
+    console.log(`[Home Search] TC5725 iOS after picking a "${query}" result and emptying the search: Recent=${recentShown} Clear All=${clearShown}`)
+    if (!recentShown || !clearShown) throw new Error(`TC5725: the picked "${query}" result did not appear under Recent with Clear All (iOS)`)
+    await this.tap(clearAll)
+    const emptied = await browser.waitUntil(async () =>
+      (await $('-ios predicate string:label == "Empty list"').isExisting().catch(() => false)) || !(await clearAll.isExisting().catch(() => false)),
+    { timeout: 10000, interval: 500 }).then(() => true).catch(() => false)
+    const recentAfter = await recent.isExisting().catch(() => false)
+    console.log(`[Home Search] TC5725 iOS after Clear All: emptied=${emptied} Recent header=${recentAfter}`)
+    if (!emptied) throw new Error('TC5725: Clear All did not empty Recent (iOS)')
+    await this.dismissSearch().catch(() => {})
+  }
 }
 
 export default HomeSearchPage
