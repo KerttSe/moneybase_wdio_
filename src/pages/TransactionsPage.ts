@@ -72,6 +72,38 @@ export default class TransactionsPage extends BasePage {
     await this.recentActivitySectionAndroid.waitForExist({ timeout: 20000 })
   }
 
+  /**
+   * Lead TC5446 (iOS 2.26): an empty personal note cannot be saved. iOS keeps the note's save button (the unlabelled
+   * 22x22 button at the end of the "Add personal note" row) enabled at all times, so the check is behavioural: tapping
+   * it with an empty note saves nothing (no confirmation, the field keeps its placeholder) and the note is still empty
+   * after leaving and reopening the transaction. Nothing is typed, so no note can be saved.
+   */
+  async verifyEmptyPersonalNoteCannotBeSavedIOS(title: string) {
+    await this.tapShowAll()
+    await this.verifyTransactionsScreen()
+    await this.openTransactionDetailsIOS(title)
+    const emptyField = $('-ios predicate string:type == "XCUIElementTypeTextField" AND placeholderValue == "Add personal note" AND (value == "Add personal note" OR value == "" OR value == nil)')
+    if (!(await emptyField.isExisting().catch(() => false))) await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+    await emptyField.waitForExist({ timeout: 15000, timeoutMsg: 'TC5446: no empty personal note field (Add personal note) on the details (iOS); the transaction may already have a note' })
+    const save = $('//XCUIElementTypeCell[.//XCUIElementTypeTextField[@placeholderValue="Add personal note"]]/XCUIElementTypeButton')
+    await save.waitForExist({ timeout: 5000, timeoutMsg: 'TC5446: the personal note row has no save button (iOS)' })
+    await this.tap(save)
+    await browser.pause(2500)
+    const confirmation = $('-ios predicate string:label CONTAINS[c] "saved" OR label CONTAINS[c] "updated" OR label CONTAINS[c] "note added"')
+    const confirmed = await confirmation.isExisting().catch(() => false)
+    const stillEmpty = await emptyField.isExisting().catch(() => false)
+    console.log(`[Transactions] TC5446 iOS save tapped on an empty note: confirmation=${confirmed}, field still empty=${stillEmpty}`)
+    if (confirmed) throw new Error(`TC5446: tapping save on an empty note showed "${await confirmation.getAttribute('label').catch(() => '')}" (iOS)`)
+    if (!stillEmpty) throw new Error('TC5446: after tapping save on an empty note the field no longer shows the empty placeholder (iOS)')
+    await this.backToTransactionsListIOS()
+    await this.openTransactionDetailsIOS(title)
+    if (!(await emptyField.isExisting().catch(() => false))) await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+    const reopenedEmpty = await emptyField.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)
+    console.log(`[Transactions] TC5446 iOS reopened details: note still empty=${reopenedEmpty}`)
+    await this.backToTransactionsListIOS().catch(() => {})
+    if (!reopenedEmpty) throw new Error('TC5446: after reopening the transaction the personal note is no longer empty (iOS)')
+  }
+
   /** Opens the first dated Recent Activity row from Home (Android 2.28) and waits for its personal note field. */
   async openFirstRecentTransactionAndroid() {
     await HomeScreenPage.ensureHomeBeforeSectionLookup()
