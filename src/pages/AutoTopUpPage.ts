@@ -452,6 +452,23 @@ export default class AutoTopUpPage extends BasePage {
     }
   }
 
+  /** Lead TC5789: the Auto Top-Up custom amount takes at most 9 digits; extra digits are not added. Nothing is saved. */
+  async verifyCustomAmountMaxDigits() {
+    const { input } = await this.validationAmountControls()
+    await input.waitForDisplayed({ timeout: 10000 })
+    await input.clearValue()
+    const typed = '123456789012'
+    await input.setValue(typed)
+    await browser.pause(500)
+    const shown = String(browser.isIOS ? await input.getAttribute('value') : await input.getText())
+    const whole = shown.replace(/EUR|€|\s/gi, '').split(/[.](?=\d{1,2}$)/)[0].replace(/\D/g, '')
+    console.log(`[AutoTopUp] TC5789 typed ${typed}, field shows "${shown}" (${whole.length} digits)`)
+    await input.clearValue().catch(() => {})
+    if (!whole.length) throw new Error(`TC5789: the custom amount field shows no digits after typing ${typed} ("${shown}")`)
+    if (whole.length > 9) throw new Error(`TC5789: the custom amount should keep at most 9 digits, it shows ${whole.length} ("${shown}")`)
+    if (!typed.startsWith(whole)) throw new Error(`TC5789: the kept digits should be the first ones typed, got "${shown}"`)
+  }
+
   async verifyValidationAmountDoneEnabled(enabled: boolean) {
     const { input, done } = await this.validationAmountControls()
     await input.waitForDisplayed({ timeout: 10000 })
