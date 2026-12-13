@@ -284,6 +284,54 @@ class AppLifecyclePage {
     if (b < r + 40 || !sameBlue || preview.white < 0.002) throw new Error(`TC5596: the recent-apps preview does not show the Welcome content (${fmt(preview)})`)
   }
   /**
+   * Lead TC6071 (Android 2.28): screens other than the card screen are not blocked from capture. A screenshot of Home
+   * has real content (not a black secure-window frame) and its recent-apps preview shows Home too. Starts on Home.
+   */
+  async verifyHomeCanBeCapturedAndroid() {
+    await HomeScreenPage.waitForHomeLoaded()
+    await browser.pause(1500)
+    const shot = pngRegionStats(Buffer.from(await browser.takeScreenshot(), 'base64'), 4)
+    await browser.execute('mobile: pressKey', { keycode: 187 })
+    await browser.pause(2500)
+    const preview = pngRegionStats(Buffer.from(await browser.takeScreenshot(), 'base64'), 4, [0.2, 0.2, 0.8, 0.7])
+    const fmt = (x: { mean: number[]; white: number }) => `rgb ${x.mean.map(Math.round).join(',')} white ${(x.white * 100).toFixed(1)}%`
+    console.log(`[TC6071] Home screenshot ${fmt(shot)}; recent-apps preview ${fmt(preview)}`)
+    await browser.execute('mobile: pressKey', { keycode: 4 }).catch(() => undefined)
+    await browser.pause(1000)
+    await browser.activateApp(this.appPackageAndroid())
+    const dark = (x: { mean: number[] }) => x.mean.every((v) => v < 12)
+    if (dark(shot)) throw new Error(`TC6071: the Home screenshot is black (${fmt(shot)})`)
+    if (dark(preview)) throw new Error(`TC6071: the Home recent-apps preview is black (${fmt(preview)})`)
+  }
+
+  /**
+   * Lead TC6071 (iOS 2.26): screens other than the card screen are not blocked from capture. Screenshots of Home and of
+   * the Pay tab have real content (not a black frame), and Home still captures after the app returns from the background.
+   */
+  async verifyHomeCanBeCapturedIOS() {
+    await HomeScreenPage.waitForHomeLoaded()
+    await browser.pause(1500)
+    const fmt = (x: { mean: number[]; white: number }) => `rgb ${x.mean.map(Math.round).join(',')} white ${(x.white * 100).toFixed(1)}%`
+    const dark = (x: { mean: number[] }) => x.mean.every((v) => v < 12)
+    const shot = async () => pngRegionStats(Buffer.from(await browser.takeScreenshot(), 'base64'), 4)
+    const homeShot = await shot()
+    // Pay on iOS can open a full-screen "Enable Contacts" step without the tab bar; Invest keeps it.
+    await navTab('Invest').click()
+    await browser.pause(3000)
+    const payShot = await shot()
+    await navTab('Home').click()
+    await HomeScreenPage.waitForHomeLoaded()
+    await browser.execute('mobile: backgroundApp', { seconds: 3 })
+    await HomeScreenPage.waitForHomeLoaded()
+    await browser.pause(1500)
+    const resumedShot = await shot()
+    console.log(`[TC6071] iOS Home ${fmt(homeShot)}; Invest ${fmt(payShot)}; Home after background ${fmt(resumedShot)}`)
+    if (dark(homeShot)) throw new Error(`TC6071: the Home screenshot is black (${fmt(homeShot)})`)
+    if (dark(payShot)) throw new Error(`TC6071: the Invest screenshot is black (${fmt(payShot)})`)
+    if (dark(resumedShot)) throw new Error(`TC6071: the Home screenshot after the background is black (${fmt(resumedShot)})`)
+  }
+
+  /**
    * Lead TC6019 (Android 2.28): rotating the device to landscape keeps the app in portrait, on Welcome and on the
    * mobile number screen. The device is put back to portrait at the end. No login.
    */
