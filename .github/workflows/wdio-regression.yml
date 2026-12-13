@@ -188,6 +188,7 @@ jobs:
                 'TC5373.beneficiary.ibanCountry.spec.ts',
                 'TC5372.beneficiary.ownIban.spec.ts',
                 'TC5812.beneficiary.duplicateIban.spec.ts',
+                'TC5817.beneficiary.otpResend.spec.ts',
                 'TC5811.beneficiary.nonIbanFields.spec.ts',
                 'TC5806.beneficiary.businessFields.spec.ts',
                 'TC5810.beneficiary.ibanFields.spec.ts',

@@ -2946,6 +2946,42 @@ export default class AddBeneficiaryPage extends BasePage {
    * picker and applies the currency — there is no Done/Confirm button in the picker. Nothing is saved.
    */
   /** Lead TC5682 / TC3339 (iOS 2.26): one tap on US Dollar picks it and closes the currency picker; no separate confirm. */
+  /**
+   * Lead TC5817 (iOS 2.26): the add-beneficiary SMS code screen counts down, then offers Resend; tapping it starts a new
+   * countdown on the same screen. No code is typed, so the beneficiary is never saved; the flow is left with Back.
+   */
+  async verifyBeneficiaryOtpResendIOS(params: { name: string; surname: string; iban: string; bic: string }) {
+    await this.selectSmokeBeneficiaryIOS(params)
+    await this.fillBeneficiaryDetailsIOS(params)
+    await this.continueFromDetailsIOS()
+    await this.confirmReviewBeneficiaryIOS()
+    await this.otpContainerIOS.waitForExist({ timeout: 90000, timeoutMsg: 'TC5817: the SMS code screen did not open after Review Beneficiary (iOS)' })
+    // Phone numbers on the screen are masked to their last four digits in the log.
+    const texts = async () => [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?(?:label|name)="([^"]{2,80})"/g)]
+      .map((m) => m[1].replace(/\+[\d ]{6,}(\d{4})$/, '+… $1'))
+    const countdown = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label BEGINSWITH[c] "You can resend" OR label BEGINSWITH[c] "Resend in" OR label CONTAINS[c] "seconds" OR label MATCHES ".*[0-9]:[0-9]{2}.*")')
+    const resend = $('-ios predicate string:name == "otp_resendButton" OR (type IN {"XCUIElementTypeButton","XCUIElementTypeStaticText"} AND label BEGINSWITH[c] "Resend" AND NOT (label CONTAINS[c] " in "))')
+    const first = (await texts()).filter((t) => !/^OTP_entry/.test(t))
+    console.log(`[TC5817] iOS code screen: ${first.slice(0, 25).join(' | ')}`)
+    const hadCountdown = await countdown.isExisting().catch(() => false)
+    // The resend cooldown runs about a minute.
+    await browser.waitUntil(async () => {
+      if (!(await resend.isExisting().catch(() => false))) return false
+      return String(await resend.getAttribute('enabled').catch(() => 'true')) !== 'false' && !(await countdown.isExisting().catch(() => false))
+    }, { timeout: 130000, interval: 2000, timeoutMsg: `TC5817: Resend did not become available on the SMS code screen (iOS); countdown at start=${hadCountdown}` })
+    console.log(`[TC5817] iOS resend offered: ${(await texts()).filter((t) => /resend|code|sent/i.test(t)).join(' | ')}`)
+    await resend.click()
+    const restarted = await countdown.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false)
+    const after = await texts()
+    console.log(`[TC5817] iOS after Resend: countdown=${restarted}; ${after.filter((t) => !/^OTP_entry/.test(t)).slice(0, 25).join(' | ')}`)
+    if (!(await this.otpContainerIOS.isExisting().catch(() => false))) throw new Error('TC5817: Resend left the SMS code screen (iOS)')
+    const sentNote = after.some((t) => /sent|new code|resent/i.test(t))
+    if (!restarted && !sentNote) throw new Error('TC5817: Resend shows neither a new countdown nor a code-sent message (iOS)')
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Back", "Review Beneficiary"} OR name IN {"Back", "Review Beneficiary"})')
+    if (await back.isExisting().catch(() => false)) await back.click()
+    await browser.pause(1500)
+  }
+
   async verifyCurrencyPickerSingleTapIOS() {
     await this.openAnotherPersonBeneficiaryIOS()
     const picker = $('~addBeneficiary_button_currencySelector')
