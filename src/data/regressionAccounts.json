@@ -50,7 +50,8 @@
       "TC5685_TC6060.bankTransfer.swiftWalletCancel",
       "TC5853.bankTransfer.swiftFeeDisclaimer",
       "TC5687.authentication.otpBoxesFocus",
-      "TC5904.cardFreeze.keepsTransactions"
+      "TC5904.cardFreeze.keepsTransactions",
+      "TC5820.vop.closeMatch"
     ],
     "secondary": [
       "TC5706.addfunds",
@@ -191,7 +192,8 @@
       "TC5866.bankTransfer.p2pLimit",
       "TC5882_TC5890.bankTransfer.p2pReview",
       "TC5829_TC5831.beneficiary.detailsPay",
-      "TC5891.crossBorder.insufficientFunds"
+      "TC5891.crossBorder.insufficientFunds",
+      "TC5821.vop.noMatch"
     ],
     "pop": [
       "TC5726.homeSearch.noMatch",

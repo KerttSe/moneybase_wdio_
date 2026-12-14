@@ -186,6 +186,8 @@ jobs:
                 'TC5685_TC6060.bankTransfer.swiftWalletCancel.spec.ts',
                 'TC5819.vop.beneficiary.spec.ts',
                 'TC5822.vop.unavailable.spec.ts',
+                'TC5820.vop.closeMatch.spec.ts',
+                'TC5821.vop.noMatch.spec.ts',
                 'TC5380.beneficiary.addressLimits.spec.ts',
                 'TC5873.beneficiary.businessCompanyName.spec.ts',
                 'TC5875.beneficiary.nonSepaSwift.spec.ts',
@@ -505,6 +507,8 @@ jobs:
       AUTH_SECURITY_OTP_PHONE: ${{ secrets.AUTH_SECURITY_OTP_PHONE }}
       AUTH_RECOVERY_MB_PHONE: ${{ secrets.AUTH_RECOVERY_MB_PHONE }}
       PD_MB_PHONE: ${{ secrets.PD_MB_PHONE }}
+      VOP_KNOWN_IBAN: ${{ secrets.VOP_KNOWN_IBAN }}
+      VOP_KNOWN_NAME: ${{ secrets.VOP_KNOWN_NAME }}
       PD_MB_PIN: ${{ secrets.PD_MB_PIN }}
       PD_OTP_PHONE: ${{ secrets.PD_OTP_PHONE }}
       BH_MB_COUNTRY: ${{ secrets.BH_MB_COUNTRY }}
@@ -618,6 +622,8 @@ jobs:
       AUTH_SECURITY_OTP_PHONE: ${{ secrets.AUTH_SECURITY_OTP_PHONE }}
       AUTH_RECOVERY_MB_PHONE: ${{ secrets.AUTH_RECOVERY_MB_PHONE }}
       PD_MB_PHONE: ${{ secrets.PD_MB_PHONE }}
+      VOP_KNOWN_IBAN: ${{ secrets.VOP_KNOWN_IBAN }}
+      VOP_KNOWN_NAME: ${{ secrets.VOP_KNOWN_NAME }}
       PD_MB_PIN: ${{ secrets.PD_MB_PIN }}
       PD_OTP_PHONE: ${{ secrets.PD_OTP_PHONE }}
       BH_MB_COUNTRY: ${{ secrets.BH_MB_COUNTRY }}
