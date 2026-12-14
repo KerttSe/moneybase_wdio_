@@ -2305,6 +2305,37 @@ class HomeScreenPage extends BasePage {
     await browser.activateApp('com.moneybase.qa')
     await browser.pause(2000)
   }
+  /**
+   * Lead TC5615 (iOS 2.26): signed out, on the mobile number screen, Support's Call Us hands the phone number to iOS,
+   * which asks to place the call (a system "Call" alert) or opens the Phone app. The call is never placed: the alert is
+   * cancelled, or the app is brought back.
+   */
+  public async verifyGuestCallUsOpensDialerIOS() {
+    await this.verifyGuestSupportOptions()
+    await this.tap(this.supportOption('Call Us'), 10000)
+    let alert = ''
+    let bundle = ''
+    await browser.waitUntil(async () => {
+      alert = String(await browser.getAlertText().catch(() => ''))
+      if (alert) return true
+      const info = (await browser.execute('mobile: activeAppInfo').catch(() => ({}))) as { bundleId?: string }
+      bundle = String(info?.bundleId || '')
+      return !!bundle && bundle !== 'com.moneybase.quality'
+    }, { timeout: 15000, interval: 500, timeoutMsg: 'TC5615: Call Us neither asked to call nor left the app (iOS)' })
+    const masked = alert.replace(/\+?\d[\d ()-]{6,}\d/g, (n) => `${n.slice(0, 4)}…${n.slice(-3)}`)
+    console.log(`[TC5615] iOS Call Us: alert="${masked}" app=${bundle || 'moneybase'}`)
+    if (alert) {
+      if (!/call|\d{3}/i.test(alert)) throw new Error(`TC5615: Call Us showed an alert that is not a call prompt (iOS): ${masked}`)
+      const cancel = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Cancel"')
+      if (await cancel.isExisting().catch(() => false)) await cancel.click()
+      else await browser.dismissAlert().catch(() => {})
+    } else {
+      if (!/mobilephone|telephony|InCallService|facetime/i.test(bundle)) throw new Error(`TC5615: Call Us opened ${bundle}, not the phone (iOS)`)
+      await browser.execute('mobile: activateApp', { bundleId: 'com.moneybase.quality' })
+    }
+    await browser.pause(2000)
+  }
+
   public async verifySupportClosesToHome() {
     await this.openSupport()
     await this.closeSupport()
