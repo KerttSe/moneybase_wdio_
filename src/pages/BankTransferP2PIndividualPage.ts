@@ -1423,8 +1423,13 @@ class BankTransferP2PIndividualPage extends BasePage {
     await browser.pause(1500)
     const src = String(await browser.getPageSource())
     const texts = [...src.matchAll(browser.isIOS ? /label="([^"]*)"/g : /text="([^"]*)"/g)].map(m => m[1].trim()).filter(Boolean)
-    console.log(`[P2P] review sheet: ${[...new Set(texts)].join(' | ').slice(0, 800)}`)
-    const feeRows = texts.filter(t => /\bfees?\b|breakdown|commission/i.test(t) && !/^no fees?$/i.test(t))
+    console.log(`[P2P] review sheet: ${[...new Set(texts)].join(' | ').replace(/\+?\d[\d ]{7,}\d/g, (n) => `${n.slice(0, 4)}…${n.slice(-4)}`).slice(0, 800)}`)
+    // iOS 2.26 puts "Fee: 0,00 €" in the balance line; a zero fee is no fee.
+    const zeroFee = /fee:\s*(?:[€$£]\s*|US\$\s*)?0(?:[.,]00)?\s*(?:€|\$|£)?\s*$/i
+    const feeRows = texts
+      .flatMap(t => t.split(/\s{2,}\|\s{2,}|\s\|\s/))
+      .map(t => t.trim())
+      .filter(t => /\bfees?\b|breakdown|commission/i.test(t) && !/^no fees?$/i.test(t) && !zeroFee.test(t))
     if (feeRows.length) throw new Error(`TC5886: the P2P review should show no fee or breakdown, found: ${feeRows.join(', ')}`)
   }
 

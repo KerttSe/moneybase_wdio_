@@ -8,10 +8,6 @@ import p2p from '../../../pages/BankTransferP2PIndividualPage'
 describe('[TC5886] P2P review has no fee', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 300000))
 
-  before(function () {
-    if (!browser.isAndroid) this.skip()
-  })
-
   it('[TC5886] The P2P review shows no fee and no breakdown', async function () {
     await loginPage.loginFlow(AUTH)
     await p2p.verifyP2PReviewHasNoFee()
