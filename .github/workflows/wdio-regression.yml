@@ -508,6 +508,8 @@ jobs:
       AUTH_SECURITY_OTP_PHONE: ${{ secrets.AUTH_SECURITY_OTP_PHONE }}
       AUTH_RECOVERY_MB_PHONE: ${{ secrets.AUTH_RECOVERY_MB_PHONE }}
       PD_MB_PHONE: ${{ secrets.PD_MB_PHONE }}
+      MB_ALT_PHONE: ${{ secrets.MB_ALT_PHONE }}
+      MB_ALT_PIN: ${{ secrets.MB_ALT_PIN }}
       VOP_KNOWN_IBAN: ${{ secrets.VOP_KNOWN_IBAN }}
       VOP_KNOWN_NAME: ${{ secrets.VOP_KNOWN_NAME }}
       PD_MB_PIN: ${{ secrets.PD_MB_PIN }}
@@ -623,6 +625,8 @@ jobs:
       AUTH_SECURITY_OTP_PHONE: ${{ secrets.AUTH_SECURITY_OTP_PHONE }}
       AUTH_RECOVERY_MB_PHONE: ${{ secrets.AUTH_RECOVERY_MB_PHONE }}
       PD_MB_PHONE: ${{ secrets.PD_MB_PHONE }}
+      MB_ALT_PHONE: ${{ secrets.MB_ALT_PHONE }}
+      MB_ALT_PIN: ${{ secrets.MB_ALT_PIN }}
       VOP_KNOWN_IBAN: ${{ secrets.VOP_KNOWN_IBAN }}
       VOP_KNOWN_NAME: ${{ secrets.VOP_KNOWN_NAME }}
       PD_MB_PIN: ${{ secrets.PD_MB_PIN }}
