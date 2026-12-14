@@ -195,7 +195,8 @@ class BusinessCardRelinkPage extends BasePage {
   // Excludes the IBAN line (contains "·") and balance line
   private get walletNameRowsAndroid() {
     return $$(
-      '(//*[@resource-id="businessWalletSelection_screen"]//android.view.View[@clickable="true"]/android.widget.TextView[1] | //*[@resource-id="businessWalletSelection_screen"]//android.view.View[@clickable="true"]/*[@content-desc and string-length(@content-desc) > 2 and not(contains(@content-desc,"Navigate")) and not(contains(@content-desc,"Back")) and not(contains(@content-desc,"Close"))])',
+      // 2.28 draws the sheet without resource-ids: anchor on its "Select Wallet" title; each wallet row's first text is its name.
+      '(//*[@resource-id="businessWalletSelection_screen"]//android.view.View[@clickable="true"]/android.widget.TextView[1] | //*[@resource-id="businessWalletSelection_screen"]//android.view.View[@clickable="true"]/*[@content-desc and string-length(@content-desc) > 2 and not(contains(@content-desc,"Navigate")) and not(contains(@content-desc,"Back")) and not(contains(@content-desc,"Close"))] | //android.widget.TextView[@text="Select Wallet"]/..//android.view.View[@clickable="true"]/android.widget.TextView[1])',
     )
   }
 
@@ -349,29 +350,39 @@ class BusinessCardRelinkPage extends BasePage {
 
   public async selectRandomExistingWallet() {
     if (browser.isIOS) {
-      const nameEls = await this.walletNameRowsIOS
-      const names: string[] = []
-      for (const el of nameEls) {
-        if (!el) continue
-        const text = await el.getText().catch(() => '')
-        if (this.isUsableWalletName(text)) {
-          names.push(text)
+      // iOS 2.26: the sheet opens with only "Add New Wallet" and loads the wallets a few seconds later.
+      let names: string[] = []
+      await browser.waitUntil(async () => {
+        names = []
+        for (const el of await this.walletNameRowsIOS) {
+          if (!el) continue
+          const text = await el.getText().catch(() => '')
+          if (this.isUsableWalletName(text)) names.push(text)
         }
-      }
+        return names.length > 0
+      }, { timeout: 20000, interval: 1000 }).catch(() => {})
       if (names.length === 0) throw new Error(`No alternative wallet found (current: "${this._currentWallet}")`)
       this._targetWallet = names[Math.floor(Math.random() * names.length)]
       await this.tap(this.walletRowIOS(this._targetWallet))
     } else {
-      const nameEls = await this.walletNameRowsAndroid
-      const names: string[] = []
-      for (const el of nameEls) {
-        if (!el) continue
-        const text = (await el.getText().catch(() => ''))
-          || (await el.getAttribute('content-desc').catch(() => ''))
-        const name = text.split('\n')[0].trim()
-        if (this.isUsableWalletName(name)) names.push(name)
+      // Android 2.28 also fills the sheet a few seconds after it opens.
+      let names: string[] = []
+      await browser.waitUntil(async () => {
+        names = []
+        for (const el of await this.walletNameRowsAndroid) {
+          if (!el) continue
+          const text = (await el.getText().catch(() => ''))
+            || (await el.getAttribute('content-desc').catch(() => ''))
+          const name = text.split('\n')[0].trim()
+          if (this.isUsableWalletName(name)) names.push(name)
+        }
+        return names.length > 0
+      }, { timeout: 20000, interval: 1000 }).catch(() => {})
+      if (names.length === 0) {
+        const shown = [...String(await browser.getPageSource()).matchAll(/(?:text|content-desc|resource-id)="([^"]+)"/g)].map((m) => m[1]).slice(0, 40).join(' | ')
+        // Seen 2026-12-09/10: the sheet listed only the card's own wallet ("DAS"), so there is nothing to relink to.
+        throw new Error(`TEST_PRECONDITION: No alternative wallet found (current: "${this._currentWallet}"); screen: ${shown}`)
       }
-      if (names.length === 0) throw new Error(`No alternative wallet found (current: "${this._currentWallet}")`)
       this._targetWallet = names[Math.floor(Math.random() * names.length)]
       await this.tap(this.walletRowAndroid(this._targetWallet))
     }

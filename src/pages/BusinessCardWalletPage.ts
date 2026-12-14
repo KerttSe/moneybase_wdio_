@@ -331,6 +331,12 @@ class BusinessCardWalletPage extends BasePage {
   }
 
   public async verifySelectWalletSheet() {
+    // 2.28 goes from Spend From straight to the New Wallet form when the company has no wallet to offer
+    // (openWalletPickerFromSpendFrom accepts that too); the flow then continues on that form.
+    if (browser.isAndroid && await this.newWalletScreenTitleAndroid.isExisting().catch(() => false)) {
+      console.log('[BusinessCardWallet] Spend From opened New Wallet directly (no Select Wallet sheet on 2.28)')
+      return
+    }
     const title = browser.isIOS ? this.selectWalletTitleIOS : this.selectWalletTitleAndroid
     await title.waitForExist({ timeout: 10000, timeoutMsg: '"Select Wallet" sheet did not open' })
   }
@@ -520,15 +526,22 @@ class BusinessCardWalletPage extends BasePage {
    * "No results found" while Add New Wallet stays available; clearing the search brings the wallets back.
    */
   public async verifyWalletPickerNoResultsAndroid() {
-    const search = $('//*[contains(@resource-id,"businessWalletSelection_input_search")]')
+    // 2.28 can skip the picker and open the New Wallet form when the company has no wallet to offer.
+    if (await this.newWalletScreenTitleAndroid.isExisting().catch(() => false)) {
+      throw new Error('TEST_PRECONDITION: TC2930: Spend From opened the New Wallet form directly (no wallet to pick, so no picker to search)')
+    }
+    // The 2.28 sheet has no resource-ids: the search is the EditText holding the "Search" hint, the wallets are the
+    // clickable rows under it (wallet name, optional badge, currency code), and Add New Wallet is the last row.
+    const sheet = '//android.widget.TextView[@text="Select Wallet"]/..'
+    const search = $(`(//*[contains(@resource-id,"businessWalletSelection_input_search")] | ${sheet}//android.widget.EditText)[1]`)
     await search.waitForDisplayed({ timeout: 10000, timeoutMsg: 'Select Wallet has no search field' })
-    const rows = '//*[contains(@resource-id,"businessWalletSelection_screen")]//android.widget.TextView[contains(@text," · ") or starts-with(@text,"EUR") or starts-with(@text,"USD")]'
+    const rows = `${sheet}//android.view.View[@clickable="true"][.//android.widget.TextView[string-length(@text)=3 and translate(@text,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","")=""]]`
     await $(rows).waitForExist({ timeout: 10000, timeoutMsg: 'Select Wallet lists no wallets before searching' })
     await this.tap(search)
     await search.setValue('zzqx')
-    await $('//*[@text="No results found"]').waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC2930: a search with no match should show "No results found"' })
+    await $('//*[@text="No results found" or @text="No results" or @text="No wallets found"]').waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC2930: a search with no match should show "No results found"' })
     if (await $(rows).isExisting().catch(() => false)) throw new Error('TC2930: wallets are still listed for a search with no match')
-    await $('//*[contains(@resource-id,"businessWalletSelection_button_addNewWallet")]').waitForDisplayed({ timeout: 5000, timeoutMsg: 'TC2930: Add New Wallet should stay available with no results' })
+    await $(`(//*[contains(@resource-id,"businessWalletSelection_button_addNewWallet")] | //*[@text="Add New Wallet" or @content-desc="Add New Wallet"])[1]`).waitForDisplayed({ timeout: 5000, timeoutMsg: 'TC2930: Add New Wallet should stay available with no results' })
     await search.clearValue()
     await browser.hideKeyboard().catch(() => {})
     await $(rows).waitForExist({ timeout: 10000, timeoutMsg: 'TC2930: clearing the search should list the wallets again' })

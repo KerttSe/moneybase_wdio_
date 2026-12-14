@@ -358,11 +358,26 @@ class BusinessCardTerminatePage extends BasePage {
     await search.waitForDisplayed({ timeout: 10000 })
     await search.setValue(`${first} ${second}`)
     await card.waitForDisplayed({ timeout: 10000, timeoutMsg: `"${first} ${second}" did not find ${holder}` })
+    await search.clearValue().catch(() => {})
     await search.setValue(`${second} zz-unmatched-token`)
-    await card.waitForDisplayed({ reverse: true, timeout: 10000, timeoutMsg: 'A search with one unmatched word still showed the card' })
+    // 2.28 empties the list while it searches, then redraws it: check again once the redraw has settled.
+    let hidden = await card.waitForDisplayed({ reverse: true, timeout: 10000 }).then(() => true).catch(() => false)
+    if (hidden) {
+      await browser.pause(3000)
+      hidden = !await card.isDisplayed().catch(() => false)
+    }
+    if (!hidden) {
+      const typed = await search.getText().catch(() => '?')
+      const rows = await $$('//*[contains(@resource-id,"manageBusinessCards_screen")]//android.widget.TextView').map((el) => el.getText().catch(() => ''))
+      throw new Error(`A search with one unmatched word still showed the card (search field "${typed}", list: ${rows.join(' | ').slice(0, 300)})`)
+    }
 
-    const noResults = $('//*[@text="No results" or @text="No cards found" or @text="No results found"]')
-    await noResults.waitForDisplayed({ timeout: 10000 })
+    // 2026-12-09 the card was gone but none of these texts showed within 10 s: log the screen so the 2.28 wording is known.
+    const noResults = $('//*[@text="No results" or @text="No cards found" or @text="No results found" or starts-with(@text,"No results for") or starts-with(@text,"No cards")]')
+    if (!(await noResults.waitForDisplayed({ timeout: 10000 }).then(() => true).catch(() => false))) {
+      const shown = [...String(await browser.getPageSource().catch(() => '')).matchAll(/(?:text|content-desc)="([^"]{2,80})"/g)].map((m) => m[1])
+      throw new Error(`TC3393: no "No results" message for a search that matches no card (Android); screen: ${[...new Set(shown)].slice(0, 25).join(' | ')}`)
+    }
   }
 
   // ── Own ACTIVE virtual card in the list ──────────────────────────────────

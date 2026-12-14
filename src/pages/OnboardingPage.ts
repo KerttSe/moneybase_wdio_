@@ -1808,7 +1808,15 @@ export default class OnboardingPage extends BasePage {
 
   private async enterOnboardingEmail(email: string) {
     await this.closePickerIfOpen()
-    const newEmailScreenShown = await this.onboardingEmailScreen.waitForExist({ timeout: 30000 }).then(() => true).catch(() => false)
+    let newEmailScreenShown = await this.onboardingEmailScreen.waitForExist({ timeout: 30000 }).then(() => true).catch(() => false)
+    // Android 2.28 (seen 2026-12-10/11): the address step can stay up after Next with every field filled in; tap its
+    // Next once more (keyboard closed) before looking for the email step.
+    if (!newEmailScreenShown && browser.isAndroid && await this.byId('onboardingAddress_screen').isExisting().catch(() => false)) {
+      console.log('[Onboarding] still on the address step after Next; tapping Next again')
+      await browser.hideKeyboard().catch(() => {})
+      await this.tapNextButton(this.byId('onboardingAddress_button_next')).catch(() => {})
+      newEmailScreenShown = await this.onboardingEmailScreen.waitForExist({ timeout: 30000 }).then(() => true).catch(() => false)
+    }
     if (!newEmailScreenShown) {
       await this.text('Your primary email').waitForExist({ timeout: 1000 })
     }
