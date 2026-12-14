@@ -264,6 +264,87 @@ class OfflinePage extends BasePage {
    * Lead TC5899 (Android 2.28): tapping the card asks "Enter your passcode to view card details"; leaving that prompt
    * with Back keeps the card masked (·· last four, no full number). No passcode, PIN or OTP is typed.
    */
+  /** Lead TC5899 (iOS 2.26): tapping the card asks for the passcode; Back keeps the card masked. Nothing is typed. */
+  async verifyCardDetailsStayHiddenWhenPasscodeCancelledIOS() {
+    await $('~Cards').click()
+    const masked = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label BEGINSWITH "** " OR label BEGINSWITH "·· ")')
+    await masked.waitForExist({ timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: the card shows no masked last four (iOS)' })
+    const last4 = String(await masked.getAttribute('label'))
+    const card = $('-ios predicate string:type == "XCUIElementTypeCell" AND name BEGINSWITH "card_item_" AND name != "card_item_addCard"')
+    await card.click()
+    await browser.pause(2000)
+    const texts = async () => [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+    const prompt = $('-ios predicate string:label CONTAINS[c] "passcode"')
+    if (!(await prompt.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false))) {
+      throw new Error(`TC5899: tapping the card did not ask for the passcode (iOS): ${(await texts()).slice(0, 25).join(' | ')}`)
+    }
+    console.log(`[TC5899] iOS prompt: ${(await texts()).slice(0, 15).join(' | ')}`)
+    // iOS 2.26 shows "Current Passcode" with no visible Back button; it is left with the back gesture or a swipe down.
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Back", "close", "Close", "Cancel"} OR name IN {"Back", "close", "Close", "Cancel"})')
+    const { width, height } = await browser.getWindowSize()
+    const ways: Array<[string, () => Promise<unknown>]> = [
+      ['Back button', async () => { if (await back.isExisting().catch(() => false)) await back.click() }],
+      ['back gesture from the left edge', () => browser.execute('mobile: dragFromToForDuration', { fromX: 8, fromY: Math.round(height * 0.5), toX: Math.round(width * 0.8), toY: Math.round(height * 0.5), duration: 0.2 })],
+      ['swipe down', () => browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.12), toX: Math.round(width / 2), toY: Math.round(height * 0.85), duration: 0.2 })],
+    ]
+    let closedBy = ''
+    for (const [name, act] of ways) {
+      await act().catch(() => {})
+      if (await prompt.waitForExist({ timeout: 4000, reverse: true }).then(() => true).catch(() => false)) { closedBy = name; break }
+    }
+    if (!closedBy) throw new Error('TC5899: the passcode prompt could not be left without a passcode (no Back, back gesture or swipe down) (iOS)')
+    console.log(`[TC5899] iOS passcode prompt closed by ${closedBy}`)
+    await masked.waitForExist({ timeout: 10000, timeoutMsg: 'TC5899: the card is not shown masked after cancelling the passcode (iOS)' })
+    const full = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "^[0-9 ]{19}$"')
+    if (await full.isExisting().catch(() => false)) throw new Error('TC5899: the full card number is shown after cancelling the passcode (iOS)')
+    console.log(`[TC5899] iOS card stays masked (${last4}) after cancelling the passcode`)
+  }
+
+  /**
+   * Lead TC5897 (iOS 2.26): after the passcode was entered for the card details, tapping the card again within 2 minutes
+   * goes straight to the one-time code step without asking for the passcode. The code is never typed: the Verification
+   * screen is closed both times and the card stays masked.
+   */
+  async verifyCardPasscodeNotAskedAgainIOS(passcode: string) {
+    await $('~Cards').click()
+    const card = $('-ios predicate string:type == "XCUIElementTypeCell" AND name BEGINSWITH "card_item_" AND name != "card_item_addCard"')
+    await card.waitForExist({ timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: no card on the Cards tab (iOS)' })
+    const texts = async () => [...new Set([...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?(?:label|name)="([^"]{1,80})"/g)].map((m) => m[1]))]
+      .map((t) => t.replace(/\+[\d ]{6,}(\d{4})/, '+… $1'))
+    const prompt = $('-ios predicate string:label == "Enter your passcode to view card details"')
+    const codeStep = $('-ios predicate string:label == "Verification" OR label BEGINSWITH "Enter the 6-digit code"')
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "close" OR name == "close")')
+    const masked = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label BEGINSWITH "** " OR label BEGINSWITH "·· ")')
+    const leaveCodeStep = async (tc: string) => {
+      await close.waitForExist({ timeout: 10000, timeoutMsg: `${tc}: the one-time code step has no close button (iOS)` })
+      await close.click()
+      await masked.waitForExist({ timeout: 15000, timeoutMsg: `${tc}: closing the code step did not return to the masked card (iOS)` })
+    }
+
+    await card.click()
+    await prompt.waitForExist({ timeout: 15000, timeoutMsg: 'TC5897: the first tap on the card did not ask for the passcode (iOS)' })
+    for (const d of passcode) {
+      await $(`-ios predicate string:(type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND label == "${d}"`).click()
+      await browser.pause(250)
+    }
+    const checkedAt = Date.now()
+    await codeStep.waitForExist({ timeout: 20000, timeoutMsg: 'TC5897: the passcode did not lead to the one-time code step (iOS)' })
+    console.log(`[TC5897] iOS after the passcode: ${(await texts()).slice(0, 8).join(' | ')}`)
+    await leaveCodeStep('TC5897')
+
+    await card.click()
+    await browser.waitUntil(async () => (await prompt.isExisting().catch(() => false)) || (await codeStep.isExisting().catch(() => false)), {
+      timeout: 15000, interval: 500, timeoutMsg: 'TC5897: the second tap on the card opened neither the passcode nor the code step (iOS)',
+    })
+    const seconds = Math.round((Date.now() - checkedAt) / 1000)
+    console.log(`[TC5897] iOS second tap after ${seconds} s: ${(await texts()).slice(0, 8).join(' | ')}`)
+    if (seconds >= 120) throw new Error(`TC5897: the second tap came ${seconds} s after the passcode, outside the 2-minute window`)
+    if (await prompt.isExisting().catch(() => false)) throw new Error(`TC5897: the passcode was asked again ${seconds} s after it was entered (iOS)`)
+    await leaveCodeStep('TC5897')
+    const full = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "^[0-9 ]{19}$"')
+    if (await full.isExisting().catch(() => false)) throw new Error('TC5897: the full card number is shown without the one-time code (iOS)')
+  }
+
   async verifyCardDetailsStayHiddenWhenPasscodeCancelledAndroid() {
     await this.openCardsTabAndroid()
     const masked = $('//*[contains(@resource-id,"cards_pager_cards")]//*[starts-with(@text,"·· ")]')
