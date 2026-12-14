@@ -1412,6 +1412,28 @@ class BankTransferP2PIndividualPage extends BasePage {
     if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
   }
 
+  /**
+   * Lead TC6055 (iOS 2.26, review part): closing the P2P review sheet returns to the amount screen with the amount kept,
+   * and nothing is sent. The result screen part needs a completed payment and is not covered here.
+   */
+  public async verifyBackOnP2PReviewIOS() {
+    await this.prepareSmokeP2PIOS('1')
+    await this.reviewSmokeP2PIOS('1')
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "modal_button_close" OR label IN {"close", "Close", "Back"})')
+    await close.waitForExist({ timeout: 10000, timeoutMsg: 'TC6055: the P2P review has no close/back control (iOS)' })
+    await close.click()
+    await this.slideTextIOS.waitForExist({ timeout: 10000, reverse: true, timeoutMsg: 'TC6055: the P2P review stayed open after close (iOS)' })
+    await this.amountP2PIOS.waitForExist({ timeout: 10000, timeoutMsg: 'TC6055: closing the review did not return to the amount screen (iOS)' })
+    // The amount field reports no value attribute; the typed amount shows as a label such as "€1" or "1 €".
+    const amountText = $('-ios predicate string:type IN {"XCUIElementTypeStaticText", "XCUIElementTypeTextField"} AND (label MATCHES "^(€|US\\$|£)? ?1( €)?$" OR value MATCHES "^(€|US\\$|£)? ?1( €)?$")')
+    const value = String(await this.amountP2PIOS.getAttribute('value').catch(() => '') || '').replace(/^null$/, '')
+      || String(await amountText.getAttribute('label').catch(() => '') || '')
+    const review = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Review Payment"')
+    console.log(`[P2P] TC6055 iOS after closing the review: amount "${value}", Review Payment shown=${await review.isExisting().catch(() => false)}`)
+    if (!/1/.test(value.replace(/[^\d]/g, ''))) throw new Error(`TC6055: the amount was not kept after closing the review (iOS): "${value}"`)
+    if (!(await review.isExisting().catch(() => false))) throw new Error('TC6055: Review Payment is not offered again after closing the review (iOS)')
+  }
+
   public async verifyP2PReviewHasNoFee() {
     if (browser.isAndroid) {
       await this.prepareSmokeP2PAndroid('1')
