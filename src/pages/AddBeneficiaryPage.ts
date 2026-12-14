@@ -3655,6 +3655,45 @@ export default class AddBeneficiaryPage extends BasePage {
     if (!/^(message|alert)/.test(outcome)) throw new Error(`TC5813: no duplicate refusal for an already saved account number (iOS): ${outcome}`)
   }
 
+  /**
+   * Lead TC6057 (iOS 2.26): Back on the add-beneficiary SMS code screen leaves without saving. The payee goes through
+   * Review Beneficiary to the code screen; no code is typed. Back is tapped, the flow is left, and Pay must not list
+   * the payee. Returns the screen that Back led to.
+   */
+  async verifyBackOnOtpDoesNotSaveIOS(params: { name: string; surname: string; iban: string; bic?: string; country?: string }) {
+    const payeeRow = $(`-ios predicate string:name == "pay_item_${params.name} ${params.surname}"`)
+    await this.navigateBeneficiaryToVopIOS(params)
+    const refusal = $('-ios predicate string:label CONTAINS[c] "already" OR label CONTAINS[c] "own account" OR label CONTAINS[c] "your own"')
+    const result = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label IN {"Match", "Close Match", "No Match", "Verification is Unavailable"} OR label BEGINSWITH "Name does not match")')
+    const progress = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "Verification in progress"')
+    await browser.waitUntil(async () => (await refusal.isExisting().catch(() => false)) || (await browser.getAlertText().catch(() => '')) !== ''
+      || ((await result.isExisting().catch(() => false)) && !(await progress.isExisting().catch(() => false))), { timeout: 45000, interval: 1000 }).catch(() => {})
+    const alert = await browser.getAlertText().catch(() => '')
+    if (alert || (await refusal.isExisting().catch(() => false))) {
+      await browser.acceptAlert().catch(() => {})
+      throw new Error(`TEST_PRECONDITION: TC6057: the IBAN cannot be added on this login (iOS): ${alert || 'refused'}`)
+    }
+    await this.confirmReviewBeneficiaryIOS()
+    await this.otpContainerIOS.waitForExist({ timeout: 60000, timeoutMsg: 'TC6057: the SMS code screen did not appear after Review Beneficiary (iOS)' })
+    const screen = async () => [...new Set([...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|Button|NavigationBar) [^>]*?(?:label|name)="([^"]{2,80})"/g)].map((m) => m[1]))]
+      .map((t) => t.replace(/\+[\d ]{6,}(\d{4})/g, '+… $1').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>'))
+    console.log(`[AddBeneficiary][iOS] TC6057 code screen: ${(await screen()).slice(0, 15).join(' | ')}`)
+    const navBack = $('//XCUIElementTypeNavigationBar/XCUIElementTypeButton[1]')
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name IN {"BackButton", "Back"} OR label IN {"Back", "Review Beneficiary"})')
+    if (await back.isExisting().catch(() => false)) await back.click()
+    else await navBack.click()
+    await this.otpContainerIOS.waitForExist({ timeout: 15000, reverse: true, timeoutMsg: 'TC6057: Back did not leave the SMS code screen (iOS)' })
+    await browser.pause(1500)
+    const after = await screen()
+    console.log(`[AddBeneficiary][iOS] TC6057 after Back: ${after.slice(0, 15).join(' | ')}`)
+    await this.backOutToHomeIOS()
+    await this.openPayTabIOS()
+    await browser.pause(3000)
+    if (await payeeRow.isExisting().catch(() => false)) throw new Error(`TC6057: "${params.name} ${params.surname}" was saved although Back was tapped on the SMS code screen (iOS)`)
+    console.log(`[AddBeneficiary][iOS] TC6057 Pay does not list "${params.name} ${params.surname}"`)
+    return after
+  }
+
   /** Leaves an Add Beneficiary flow without confirming anything: Back / close until Home shows again. */
   private async backOutToHomeIOS() {
     for (let i = 0; i < 10; i++) {
