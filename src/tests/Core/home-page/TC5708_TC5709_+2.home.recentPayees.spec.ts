@@ -10,6 +10,11 @@ describe('[TC5708] [TC5709] [TC5710] [TC5802] Home - Recent Payees', function ()
     await loginPage.loginFlow(AUTH)
   })
 
+  after(async function () {
+    // Leave the login on its individual account: the next spec on this login opens wherever the app last was.
+    await HomeScreenPage.ensureIndividualAccount().catch(() => {})
+  })
+
   it('[TC5708] Total Wealth shows 0% for investments and savings on an account without them', async function () {
     // Android 2.28 shows "€0.00" with no percentage for empty Investments/Savings (reported to devs); iOS shows 0%.
     if (browser.isAndroid) return this.skip()
