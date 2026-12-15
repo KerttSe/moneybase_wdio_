@@ -3129,6 +3129,80 @@ export default class OnboardingPage extends BasePage {
   }
 
   /**
+   * Lead TC5667 (iOS 2.26): a new applicant who closes the app on the address step is brought back into onboarding
+   * (after the passcode, if asked) instead of Home or the welcome screen. Nothing is submitted.
+   */
+  async verifyOnboardingResumesAfterRestartIOS() {
+    const context = await this.prepareOnboardingFormValidation()
+    const step = (await this.onboardingAddressScreen.isDisplayed().catch(() => false)) ? 'address' : 'employment'
+    const caps = browser.capabilities as Record<string, unknown>
+    const app = String(caps['appium:bundleId'] || caps.bundleId || process.env.BS_IOS_BUNDLE_ID || 'com.moneybase.quality')
+    await browser.terminateApp(app)
+    await browser.pause(2000)
+    await browser.activateApp(app)
+    const onboardingStep = async () =>
+      (await this.onboardingAddressScreen.isDisplayed().catch(() => false)) ? 'address'
+        : (await this.onboardingDetailsScreen.isDisplayed().catch(() => false)) ? 'employment'
+          : (await this.onboardingNameScreen.isDisplayed().catch(() => false)) ? 'name'
+            : (await this.onboardingEmailScreen.isDisplayed().catch(() => false)) ? 'email' : ''
+    let typedPasscode = false
+    let landed = ''
+    await browser.waitUntil(async () => {
+      if (!typedPasscode && await $('~loginKeyPad_1').isExisting().catch(() => false)) {
+        // Typed back-to-back the digits were mis-registered (wrong passcode with the right PIN); give the keypad time.
+        await browser.pause(1500)
+        for (const d of context.pin) { await $(`~loginKeyPad_${d}`).click(); await browser.pause(350) }
+        typedPasscode = true
+        return false
+      }
+      landed = await onboardingStep()
+      if (landed) return true
+      if (await $('~home_screen_view').isExisting().catch(() => false)) { landed = 'Home'; return true }
+      return false
+    }, { timeout: 60000, interval: 1000 }).catch(() => {})
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]{2,80})"/g)].map((m) => m[1])
+    console.log(`[Onboarding] TC5667 iOS closed on the ${step} step; after relaunch passcode asked=${typedPasscode}, landed on "${landed || 'unknown'}"; ${[...new Set(texts)].slice(0, 10).join(' | ')}`)
+    if (!landed) throw new Error(`TC5667: after relaunch the app shows neither an onboarding step nor Home (iOS): ${texts.slice(0, 10).join(', ')}`)
+    if (landed === 'Home') throw new Error('TC5667: after relaunch the unfinished applicant landed on Home instead of onboarding (iOS)')
+  }
+
+  /**
+   * Lead TC5667 (Android 2.28): a new applicant who closes the app on the address (or employment) step is brought back
+   * into onboarding after relaunch (after the passcode, if asked) instead of Home or the welcome screen. Nothing is submitted.
+   */
+  async verifyOnboardingResumesAfterRestartAndroid() {
+    const context = await this.prepareOnboardingFormValidation()
+    const step = (await this.onboardingAddressScreen.isDisplayed().catch(() => false)) ? 'address' : 'employment'
+    await browser.terminateApp(this.androidAppPackage)
+    await browser.pause(2000)
+    await browser.activateApp(this.androidAppPackage)
+    const onboardingStep = async () =>
+      (await this.onboardingAddressScreen.isDisplayed().catch(() => false)) ? 'address'
+        : (await this.onboardingDetailsScreen.isDisplayed().catch(() => false)) ? 'employment'
+          : (await this.onboardingNameScreen.isDisplayed().catch(() => false)) ? 'name'
+            : (await this.onboardingEmailScreen.isDisplayed().catch(() => false)) ? 'email' : ''
+    let typedPasscode = false
+    let landed = ''
+    await browser.waitUntil(async () => {
+      if (!typedPasscode && await this.keypadDigit(context.pin[0]).isDisplayed().catch(() => false)) {
+        await browser.pause(1200)
+        for (const d of context.pin) { await this.tap(this.keypadDigit(d)); await browser.pause(300) }
+        typedPasscode = true
+        return false
+      }
+      landed = await onboardingStep()
+      if (landed) return true
+      if (await $('//*[contains(@resource-id,"home_screen")]').isExisting().catch(() => false)) { landed = 'Home'; return true }
+      if (await $('//*[contains(@resource-id,"welcome_") or @text="Sign in" or @text="Sign In"]').isExisting().catch(() => false)) { landed = 'welcome'; return true }
+      return false
+    }, { timeout: 60000, interval: 1000 }).catch(() => {})
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/ text="([^"]{2,80})"/g)].map((m) => m[1])
+    console.log(`[Onboarding] TC5667 Android closed on the ${step} step; after relaunch passcode asked=${typedPasscode}, landed on "${landed || 'unknown'}"; ${[...new Set(texts)].slice(0, 10).join(' | ')}`)
+    if (!landed) throw new Error(`TC5667: after relaunch the app shows neither an onboarding step nor Home (Android): ${texts.slice(0, 10).join(', ')}`)
+    if (landed === 'Home' || landed === 'welcome') throw new Error(`TC5667: after relaunch the unfinished applicant landed on ${landed} instead of onboarding (Android)`)
+  }
+
+  /**
    * Lead TC5679 (iOS 2.26): the country picker of the onboarding address form opens with a search; "Germ" narrows the
    * list to Germany (Malta is gone), picking Germany shows it on the country row, and the picker can switch back to
    * Malta. Onboarding stays on the address screen; nothing is submitted.
