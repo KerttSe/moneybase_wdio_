@@ -3116,6 +3116,48 @@ export default class OnboardingPage extends BasePage {
     else await error.waitForDisplayed({ reverse: true, timeout: 10000 })
   }
 
+  /**
+   * Lead TC5311 (iOS 2.26): on a new applicant's SMS code screen (generated number), wrong codes are typed until the
+   * tries run out; the screen then says the code entry is locked / there were too many attempts and takes no more
+   * codes. Returns the messages seen per try. Only a throwaway number is locked.
+   */
+  async verifyApplicantOtpLocksAfterTriesIOS(maxTries = 5) {
+    await this.openApplicantOtpValidation()
+    const message = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "incorrect" OR label CONTAINS[c] "wrong" OR label CONTAINS[c] "invalid" OR label CONTAINS[c] "attempt" OR label CONTAINS[c] "locked" OR label CONTAINS[c] "blocked" OR label CONTAINS[c] "try again" OR label CONTAINS[c] "too many")')
+    const lockWords = /ran out of tries|cooldown|too many|locked|blocked|try again later|no more|exceeded|maximum/i
+    const seen: string[] = []
+    let locked = ''
+    for (let i = 1; i <= maxTries && !locked; i += 1) {
+      await this.otpInput.click().catch(() => {})
+      await this.otpInput.clearValue().catch(() => {})
+      await this.otpInput.addValue(`00000${i % 10}`)
+      await message.waitForExist({ timeout: 15000 }).catch(() => {})
+      await browser.pause(1500)
+      const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]{3,160})"/g)].map((m) => m[1])
+      const msg = texts.find((t) => /incorrect|wrong|invalid|attempt|locked|blocked|try again|too many|exceeded|maximum/i.test(t)) || ''
+      seen.push(`${i}: ${msg || '(none)'}`)
+      console.log(`[Onboarding] TC5311 try ${i}: ${msg || '(no message)'}`)
+      if (lockWords.test(msg)) locked = msg
+      if (!(await this.otpInput.isExisting().catch(() => false)) && !locked) {
+        locked = `left the code screen: ${texts.slice(0, 8).join(' | ')}`
+      }
+    }
+    console.log(`[Onboarding] TC5311 tries: ${seen.join(' ; ')}`)
+    if (!locked) throw new Error(`TC5311: ${maxTries} wrong codes did not lock the code entry (iOS): ${seen.join(' ; ')}`)
+    // Remaining tries are counted down before the lock ("2 tries remaining", "1 tries remaining").
+    if (!seen.some((t) => /\d+ tries? remaining/i.test(t))) throw new Error(`TC5311: wrong codes did not show the remaining tries before the lock (iOS): ${seen.join(' ; ')}`)
+    // Once locked, one more code is still refused with the same message.
+    await this.otpInput.click().catch(() => {})
+    await this.otpInput.clearValue().catch(() => {})
+    await this.otpInput.addValue('000009')
+    await browser.pause(4000)
+    const after = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]{3,160})"/g)].map((m) => m[1])
+    const still = after.find((t) => lockWords.test(t)) || ''
+    console.log(`[Onboarding] TC5311 a code after the lock: ${still || after.slice(0, 8).join(' | ')}`)
+    if (!still) throw new Error(`TC5311: after the lock another code was not refused with the lock message (iOS): ${after.slice(0, 8).join(' | ')}`)
+    return { locked, seen }
+  }
+
   async fillSmokeOnboardingPersonalDetails(context: Awaited<ReturnType<OnboardingPage['prepareSmokeOnboarding']>>) {
     const { data, generatedPhone, pin, generatedName } = context
     await this.fillPersonalDetails({
