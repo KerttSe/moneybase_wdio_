@@ -77,7 +77,7 @@ class MoreMenuPage extends BasePage {
     // Right after returning from another More screen the row can still be laid out with a 1-pt height (seen
     // 2026-12-15); a tap then misses it. Wait for a real height first.
     await browser.waitUntil(async () => ((await row.getElementRect(await row.elementId).catch(() => null))?.height ?? 0) > 10,
-      { timeout: 8000, interval: 500 }).catch(() => {})
+      { timeout: 4000, interval: 500 }).catch(() => {})
     const onScreen = async () => {
       const r = await row.getElementRect(await row.elementId).catch(() => null)
       const { height } = await browser.getWindowRect()
@@ -87,6 +87,13 @@ class MoreMenuPage extends BasePage {
       await browser.execute('mobile: scroll', { predicateString: `name == "${label}" OR label == "${label}"`, toVisible: true }).catch(async () => {
         await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
       })
+    }
+    // Some logins keep the label's frame at 1 pt for good (LAZ "Invite a friend", y=311): an element tap then lands
+    // on its top edge and misses. Tap the middle of the text line instead.
+    const r = await row.getElementRect(await row.elementId).catch(() => null)
+    if (r && r.height < 10) {
+      await browser.execute('mobile: tap', { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + 11) })
+      return
     }
     await this.tap(row)
   }
