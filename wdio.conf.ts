@@ -158,6 +158,8 @@ const browserStackLocaleCaps = deviceLocale
 // Device Settings specs that need their own device setup, matched on the file name without the lead number.
 const deviceSettingsBySpec: Record<string, { locale?: string; timezone?: string; autoGrantPermissions?: boolean }> = {
   'settings.nonEnglishDevice.spec.ts': { locale: 'de_DE' },
+  'region.amountFormat.spec.ts': { locale: 'de_DE' },
+  'timeFormat.twelveHourDevice.spec.ts': { locale: 'en_US' },
   'permissions.notificationsAllow.spec.ts': { autoGrantPermissions: false },
   'permissions.notificationsDeny.spec.ts': { autoGrantPermissions: false },
 }

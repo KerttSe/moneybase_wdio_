@@ -300,6 +300,41 @@ private get payProcessingBtnIOS() {
     if (await back.isExisting().catch(() => false)) await back.click().catch(() => {})
   }
 
+  /**
+   * Lead TC6021 (iOS 2.26, device region de_DE): amounts follow the device region format and stay correct. On Card
+   * Deposit (whole euros) the amount field and the "New Balance | Fee" line use the German format (1.050 €,
+   * 102.065,12 €, 0,00 €), and New Balance rises by exactly 15 from a typed 10 to a typed 25. Continue is never
+   * tapped; the screen is left with Back.
+   */
+  async verifyRegionAmountFormatIOS() {
+    const line = $('-ios predicate string:(type == "XCUIElementTypeTextView" OR type == "XCUIElementTypeStaticText") AND (value BEGINSWITH "New Balance" OR label BEGINSWITH "New Balance")')
+    const read = async () => String(await line.getAttribute('value').catch(() => '') || await line.getAttribute('label').catch(() => '') || '').replace(/\u00a0/g, ' ')
+    const german = /^\d{1,3}(\.\d{3})*,\d{2} €$/
+    const parts = (text: string) => ({
+      balance: ((text.match(/New Balance:\s*([^|]+)/) || [])[1] || '').trim(),
+      fee: ((text.match(/Fee:\s*(.+)$/) || [])[1] || '').trim(),
+    })
+    const deNumber = (raw: string) => Number(raw.replace(/[^\d,]/g, '').replace(',', '.'))
+    await this.enterAmount(10)
+    await line.waitForExist({ timeout: 15000, timeoutMsg: 'TC6021: Card Deposit shows no New Balance after typing an amount (iOS)' })
+    const first = await read()
+    await this.enterAmount(25)
+    await browser.waitUntil(async () => (await read()) !== first, { timeout: 10000, interval: 500 }).catch(() => {})
+    const second = await read()
+    const field = String(await this.amountInput.getAttribute('value').catch(() => '')).replace(/\u00a0/g, ' ')
+    console.log(`[AddFunds] TC6021 iOS de_DE: field "${field}", 10 -> "${first.trim()}", 25 -> "${second.trim()}"`)
+    const a = parts(first); const b = parts(second)
+    for (const [what, value] of [['New Balance', b.balance], ['Fee', b.fee]] as const) {
+      if (!german.test(value)) throw new Error(`TC6021: ${what} "${value}" does not follow the German region format (iOS)`)
+    }
+    if (!/^25 €$/.test(field.trim())) throw new Error(`TC6021: the amount field shows "${field}" for 25, not in the German format (iOS)`)
+    const diff = Math.round((deNumber(b.balance) - deNumber(a.balance)) * 100) / 100
+    if (diff !== 15) throw new Error(`TC6021: New Balance did not follow the amount (10 -> ${a.balance}, 25 -> ${b.balance}) (iOS)`)
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Add Funds", "Back", "Home"} OR name == "BackButton")')
+    if (await back.isExisting().catch(() => false)) await back.click().catch(() => {})
+    return { field, first, second }
+  }
+
   async verifyContinueEnabled(enabled: boolean) {
     await this.amountInput.waitForExist({ timeout: 10000 })
     if (browser.isIOS && !enabled && await this.continueBtn.isEnabled().catch(() => false)) {

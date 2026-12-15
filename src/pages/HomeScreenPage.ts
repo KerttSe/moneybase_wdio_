@@ -3119,6 +3119,27 @@ class HomeScreenPage extends BasePage {
     if (checks.some((c) => c.endsWith(': shown'))) throw new Error(`TC5714: the "More menu moved here" tip came back (${checks.join('; ')}) (iOS)`)
   }
 
+
+  /* ---------- Time format with a 12-hour device clock (iOS 2.26) ---------- */
+
+  /**
+   * Lead TC6023 (iOS 2.26, device region en_US, which uses a 12-hour clock): Recent Activity times on Home stay in
+   * 24-hour form ("03 Dec, 16:48"): no AM/PM, two-digit hours. Returns the times read.
+   */
+  async verifyRecentActivityTimes24hIOS() {
+    await this.recentActivityHeader.waitForExist({ timeout: 30000, timeoutMsg: 'TEST_PRECONDITION: Home shows no Recent Activity (iOS)' })
+    await browser.pause(2000)
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const labels = [...new Set([...src.matchAll(/(?:label|value)="([^"]{0,60})"/g)].map((m) => m[1]))]
+    const times = labels.filter((l) => /\b\d{1,2}:\d{2}\b/.test(l) && /[A-Z][a-z]{2}|\d{4}/.test(l))
+    const twelveHour = labels.filter((l) => /\b\d{1,2}:\d{2}\s?(AM|PM|am|pm)\b/.test(l))
+    console.log(`[Home] TC6023 times with an en_US region: ${times.slice(0, 8).join(' | ')}${twelveHour.length ? ` ; 12-hour: ${twelveHour.join(' | ')}` : ''}`)
+    if (!times.length) throw new Error('TEST_PRECONDITION: TC6023: Recent Activity shows no dated entries with a time (iOS)')
+    if (twelveHour.length) throw new Error(`TC6023: times follow the 12-hour device clock: ${twelveHour.join(', ')} (iOS)`)
+    const bad = times.filter((t) => !/\b\d{2}:\d{2}\b/.test(t))
+    if (bad.length) throw new Error(`TC6023: times are not in 24-hour form (HH:mm): ${bad.join(', ')} (iOS)`)
+    return times
+  }
 }
 
 export default new HomeScreenPage()
