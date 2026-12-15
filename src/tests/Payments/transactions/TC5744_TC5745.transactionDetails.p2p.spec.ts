@@ -1,5 +1,6 @@
 import { browser } from '@wdio/globals'
 import { loginPage } from '../../../pages/LoginPage'
+import home from '../../../pages/HomeScreenPage'
 import TransactionsPage from '../../../pages/TransactionsPage'
 import { AUTH } from '../../../data/credentials'
 
@@ -15,6 +16,8 @@ describe('[TC5744] [TC5745] Transaction Details — outgoing P2P and card top-up
 
   before(async function () {
     await loginPage.loginFlow(AUTH)
+    // LAZ can be left on a business sub-account by an earlier spec (TC5708 checks the business Home).
+    await home.ensureIndividualAccount()
     await tx.verifyRecentActivityVisible()
     await tx.tapShowAll()
     await tx.verifyTransactionsScreen()
