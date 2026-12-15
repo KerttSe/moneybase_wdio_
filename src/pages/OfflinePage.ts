@@ -57,6 +57,39 @@ class OfflinePage extends BasePage {
   }
 
   /**
+   * Lead TC6027 (iOS 2.26), signed out: iOS opens on the mobile number screen ("Hello! Welcome to moneybase"; there is
+   * no Welcome carousel). The network goes off while the app is in the background; brought back, the app is in front
+   * on that screen and the number field still takes input, and it stays there once the network is back. No login and
+   * no Continue; the spec resets the network in after().
+   */
+  async verifyAirplaneWhileBackgroundSignedOutIOS(bundleId = 'com.moneybase.quality') {
+    const mobile = loginPage.mobileInput
+    if (!(await mobile.waitForExist({ timeout: 30000 }).then(() => true).catch(() => false))) {
+      await this.tap(loginPage.welcomeSignInBtn, 10000).catch(() => {})
+    }
+    await mobile.waitForExist({ timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: the signed-out mobile number screen did not appear (iOS)' })
+    await browser.execute('mobile: backgroundApp', { seconds: -1 }).catch(() => {})
+    await browser.pause(1500)
+    await setBrowserStackNetwork('no-network')
+    await browser.pause(5000)
+    await browser.execute('mobile: activateApp', { bundleId })
+    await mobile.waitForExist({ timeout: 20000, timeoutMsg: 'TC6027: the app did not come back to the mobile number screen after the network went off in the background (iOS)' })
+    const info = (await browser.execute('mobile: activeAppInfo').catch(() => ({}))) as { bundleId?: string }
+    if (info?.bundleId && info.bundleId !== bundleId) throw new Error(`TC6027: the app is not in front after reopening (${info.bundleId})`)
+    console.log(`[TC6027] iOS back offline: ${(await this.iosTexts()).filter(Boolean).slice(0, 10).join(' | ')}; banner shown: ${await this.offlineBannerIOS.isExisting().catch(() => false)}`)
+    await this.tap(mobile)
+    await mobile.addValue('99')
+    const typed = String(await mobile.getAttribute('value').catch(() => ''))
+    console.log(`[TC6027] iOS number field after typing offline: "${typed}"`)
+    if (!typed.includes('99')) throw new Error(`TC6027: the mobile number field did not take input offline (shows "${typed}")`)
+    await mobile.clearValue().catch(() => {})
+    await setBrowserStackNetwork('reset')
+    await browser.pause(5000)
+    if (!(await mobile.isExisting().catch(() => false))) throw new Error(`TC6027: the mobile number screen closed once the network was back: ${(await this.iosTexts()).slice(0, 10).join(' | ')}`)
+    console.log('[TC6027] iOS network back; still on the mobile number screen')
+  }
+
+  /**
    * Lead TC5717 / TC5598: offline, Home keeps its loaded content (wallet balance, Recent Activity) under the offline
    * banner, the banner follows to another tab, and it clears once the network is back.
    */
