@@ -197,6 +197,68 @@ class MoreMenuPage extends BasePage {
     await this.backToMore()
   }
 
+  /**
+   * Lead TC5432: a user without an advocate (referral) code, e.g. a new applicant who has not been verified, sees
+   * Invite friends disabled on More > Invite a friend. Judged by the button's enabled state and by a tap that must open
+   * no share sheet (a share sheet that does open is closed; nothing is shared).
+   */
+  async verifyInviteFriendsDisabledWithoutCode() {
+    const texts = async () => browser.isIOS
+      ? [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|Button|NavigationBar) [^>]*?label="([^"]{2,90})"/g)].map((m) => m[1])
+      : [...String(await browser.getPageSource().catch(() => '')).matchAll(/ (?:text|content-desc)="([^"]{2,90})"/g)].map((m) => m[1])
+    // An unverified account (iOS 2.26) has no profile picker on Home, so More, and Invite a friend with it, cannot be
+    // reached at all: that also keeps a user without a code from inviting (the case is then only partly covered).
+    const moreEntry = browser.isIOS
+      ? $('-ios predicate string:name IN {"profilePicker_label_userName", "profilePicker_label_accountCode", "More"}')
+      : $('//*[contains(@resource-id,"home_button_userAvatar")]')
+    const unverified = browser.isIOS
+      ? $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Upload identity document"')
+      : $('//*[@text="Upload identity document"]')
+    if (!(await moreEntry.isExisting().catch(() => false))) {
+      // The banner loads a moment after Home (seen 2026-12-15); give it time before judging.
+      await unverified.waitForExist({ timeout: 15000 }).catch(() => {})
+      const home = await texts()
+      console.log(`[More] TC5432 Home has no More entry (profile picker); unverified banner=${await unverified.isExisting().catch(() => false)}; ${[...new Set(home)].slice(0, 12).join(' | ')}`)
+      if (!(await unverified.isExisting().catch(() => false))) throw new Error('TC5432: Home has neither a More entry nor the Upload identity document banner')
+      return 'unreachable'
+    }
+    if (browser.isIOS) {
+      // A new account first shows the "More menu moved here" tip over Home; close it so More can open.
+      const tipClose = $('-ios predicate string:type == "XCUIElementTypeButton" AND name == "xmark"')
+      if (await $('~TipView').isExisting().catch(() => false) || await tipClose.isExisting().catch(() => false)) {
+        if (await tipClose.isExisting().catch(() => false)) await tipClose.click().catch(() => {})
+        else await $('~PopoverDismissRegion').click().catch(() => {})
+        await browser.pause(1500)
+      }
+      await this.openItemIOS('Invite a friend')
+    } else await this.openItem('Invite a friend')
+    await browser.pause(3000)
+    const shown = await texts()
+    const button = browser.isIOS
+      ? $('-ios predicate string:(type == "XCUIElementTypeButton" AND label ==[c] "Invite friends") OR (type == "XCUIElementTypeStaticText" AND label ==[c] "Invite friends")')
+      : $('//*[@text="Invite friends" or @text="Invite Friends" or @content-desc="Invite friends"]/ancestor-or-self::*[@clickable="true" or @enabled="false"][1]')
+    if (!(await button.isExisting().catch(() => false))) throw new Error(`TC5432: Invite a friend has no Invite friends button: ${[...new Set(shown)].slice(0, 15).join(' | ')}`)
+    let enabled = String(await button.getAttribute('enabled').catch(() => 'true')) === 'true'
+    if (browser.isIOS && enabled) {
+      // The label can be a StaticText inside the button; read the button that holds it.
+      const holder = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label ==[c] "Invite friends" OR name ==[c] "Invite friends")')
+      if (await holder.isExisting().catch(() => false)) enabled = String(await holder.getAttribute('enabled').catch(() => 'true')) === 'true'
+    }
+    await button.click().catch(() => {})
+    await browser.pause(3000)
+    const share = browser.isIOS
+      ? await $('-ios predicate string:type == "XCUIElementTypeOther" AND name == "ActivityListView" OR (type == "XCUIElementTypeButton" AND label IN {"Copy", "Close"})').isExisting().catch(() => false)
+      : !(String(await browser.getCurrentPackage().catch(() => '')).includes('moneybase')) || await $('//*[contains(@resource-id,"chooser") or contains(@resource-id,"resolver") or @text="Share"]').isExisting().catch(() => false)
+    console.log(`[More] TC5432 Invite friends enabled=${enabled}; tap opened a share sheet=${share}; ${[...new Set(shown)].slice(0, 14).join(' | ')}`)
+    if (share) {
+      if (browser.isIOS) await $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Close", "Cancel"}').click().catch(() => {})
+      else await browser.back().catch(() => {})
+      await browser.pause(1500)
+    }
+    if (enabled || share) throw new Error(`TC5432: Invite friends is active for a user without an advocate code (enabled=${enabled}, share sheet=${share})`)
+    return 'disabled'
+  }
+
   /** TC2992: Explore Moneybase Club Benefits opens the tier carousel on the account's tier. */
   async verifyClubBenefitsCarousel(currentTier: string) {
     if (browser.isIOS) {
