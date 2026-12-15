@@ -159,6 +159,7 @@ const browserStackLocaleCaps = deviceLocale
 const deviceSettingsBySpec: Record<string, { locale?: string; timezone?: string; autoGrantPermissions?: boolean }> = {
   'settings.nonEnglishDevice.spec.ts': { locale: 'de_DE' },
   'region.amountFormat.spec.ts': { locale: 'de_DE' },
+  'region.commaDecimalExchange.spec.ts': { locale: 'de_DE' },
   'timeFormat.twelveHourDevice.spec.ts': { locale: 'en_US' },
   'permissions.notificationsAllow.spec.ts': { autoGrantPermissions: false },
   'permissions.notificationsDeny.spec.ts': { autoGrantPermissions: false },

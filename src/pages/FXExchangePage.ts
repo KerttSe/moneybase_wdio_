@@ -1031,6 +1031,43 @@ class FXExchangePage extends BasePage {
 
   /* ── ANDROID: granular verification methods ── */
 
+  /**
+   * Lead TC6022 (iOS 2.26, device region de_DE = comma decimal): on FX Exchange (EUR to USD) "10,50" typed as the
+   * amount is taken as 10.50: the USD amount is 1.05 times the one for 10. Exchange is never tapped; the screen is left.
+   */
+  public async verifyCommaDecimalAmountIOS() {
+    const de = (raw: string) => {
+      const n = String(raw).replace(/[^\d.,]/g, '')
+      const m = n.match(/^(.*?)[.,](\d{1,2})$/)
+      return m ? Number(`${m[1].replace(/[.,]/g, '')}.${m[2]}`) : Number(n.replace(/[.,]/g, ''))
+    }
+    await this.openFromHome()
+    await this.selectExchangePair(10)
+    const readPair = async (fromText: string) => {
+      let values: string[] = []
+      await browser.waitUntil(async () => {
+        values = await this.getVisibleAmountValues()
+        return (values[0] || '').includes(fromText) && de(values[1] || '') > 0
+      }, { timeout: 15000, interval: 500 }).catch(() => {})
+      return values
+    }
+    const first = await readPair('10')
+    // The field normalises what is typed ("10,50" shows as "10.50"), so the typing helper's own echo check is not used.
+    await this.enterFromAmount('10,50').catch((e: Error) => console.log(`[FX] TC6022 typing helper: ${e.message}`))
+    await browser.pause(2500)
+    const second = await readPair('10')
+    const decimalKey = String(await $('-ios predicate string:type == "XCUIElementTypeKey" AND name IN {".", ","}').getAttribute('name').catch(() => ''))
+    console.log(`[FX] TC6022 iOS de_DE: decimal key "${decimalKey}"; 10 -> ${JSON.stringify(first)}; 10,50 -> ${JSON.stringify(second)}`)
+    if (decimalKey && decimalKey !== ',') throw new Error(`TEST_PRECONDITION: TC6022: the number pad's decimal key is "${decimalKey}", so the region is not comma-decimal (iOS)`)
+    const from = de(second[0] || '')
+    const ratio = de(second[1] || '') / de(first[1] || '')
+    if (from !== 10.5) throw new Error(`TC6022: "10,50" shows as "${second[0]}" in the amount field, not 10.50 (iOS)`)
+    if (!(Math.abs(ratio - 1.05) < 0.006)) throw new Error(`TC6022: the USD amount did not follow 10,50 (10 -> ${first[1]}, 10,50 -> ${second[1]}, ratio ${ratio.toFixed(4)}) (iOS)`)
+    await this.hideKeyboardIfNeeded().catch(() => {})
+    await this.tap(this.backBtn).catch(() => {})
+    return { first, second, ratio }
+  }
+
   public async verifyExchangeScreenVisibleAndroid() {
     await this.exchangeFormAndroid.waitForExist({ timeout: 15000 })
   }
