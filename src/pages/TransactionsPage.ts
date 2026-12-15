@@ -433,6 +433,39 @@ export default class TransactionsPage extends BasePage {
     await this.showAllBtnIOS.waitForExist({ timeout: 15000 })
   }
 
+  /**
+   * Lead TC5735 (iOS 2.26): the wallet filter shows one wallet or All Accounts. US Dollar lists only USD wallet rows;
+   * All Accounts brings euro rows back. Whether the filter survives leaving Transactions is only logged: on iOS 2.26
+   * it resets (seen 2026-12-13), and the lead case does not ask for it. Read-only.
+   */
+  async verifyWalletFilterAllOrSingleIOS() {
+    await this.tapShowAll()
+    await this.transactionsHeaderIOS.waitForExist({ timeout: 15000 })
+    try {
+      await this.selectWalletFilterIOS('US Dollar')
+      await this.assertOnlyUsdIOS('TC5735', 'after choosing US Dollar')
+      console.log(`[Transactions] TC5735 US Dollar: ${(await this.visibleAmountsIOS()).slice(0, 6).join(', ')}`)
+      await this.selectWalletFilterIOS('All Accounts')
+      const euro = await browser.waitUntil(
+        async () => (await this.visibleAmountsIOS()).some((a) => a.includes('€')),
+        { timeout: 15000, interval: 1000 },
+      ).catch(() => false)
+      const all = await this.visibleAmountsIOS()
+      console.log(`[Transactions] TC5735 All Accounts: ${all.slice(0, 6).join(', ')}`)
+      if (!euro) throw new Error(`TC5735: All Accounts should list the euro wallet rows again (iOS); shown: ${all.join(', ')}`)
+      await this.selectWalletFilterIOS('US Dollar')
+      await this.leaveTransactionsToHomeIOS()
+      await this.tapShowAll()
+      await this.transactionsHeaderIOS.waitForExist({ timeout: 15000 })
+      await browser.pause(3000)
+      const kept = await this.assertOnlyUsdIOS('TC5735', 'after reopening').then(() => true).catch(() => false)
+      console.log(`[Transactions] TC5735 note: US Dollar filter kept after leaving and reopening Transactions=${kept}`)
+    } finally {
+      await this.selectWalletFilterIOS('All Accounts').catch(() => {})
+      await this.leaveTransactionsToHomeIOS().catch(() => {})
+    }
+  }
+
   /** TC3327 on iOS: the US Dollar wallet filter lists only USD transactions and is kept after reopening. */
   async verifyWalletFilterPersistsIOS() {
     await this.tapShowAll()

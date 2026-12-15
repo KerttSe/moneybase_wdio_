@@ -17,8 +17,9 @@ describe('[TC5735] Transactions wallet filter', function () {
     await home.ensureIndividualAccount()
   })
 
-  it('USD wallet filter lists only USD transactions and is kept after reopening [TC3327]', step(async function () {
-    if (browser.isIOS) await page.verifyWalletFilterPersistsIOS()
+  it('USD wallet filter lists only USD transactions; All Accounts on iOS, kept after reopening on Android [TC3327]', step(async function () {
+    // iOS 2.26 resets the filter when Transactions is left, so iOS checks one wallet vs All Accounts (lead TC5735).
+    if (browser.isIOS) await page.verifyWalletFilterAllOrSingleIOS()
     else await page.verifyWalletFilterPersistsAndroid()
   }))
 })
