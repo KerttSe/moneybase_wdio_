@@ -277,6 +277,29 @@ private get payProcessingBtnIOS() {
     }
   }
 
+  /**
+   * Lead TC5759 (iOS 2.26): on Card Deposit the "New Balance" and "Fee" lines follow the typed amount: typing 10 and
+   * then 25 raises New Balance by 15, and a Fee line is shown. Continue is never tapped; the screen is left with Back.
+   */
+  async verifyCardDepositBalanceAndFeeIOS() {
+    // One TextView carries both: value "New Balance: €101,026.12 | Fee: €0.00".
+    const line = $('-ios predicate string:(type == "XCUIElementTypeTextView" OR type == "XCUIElementTypeStaticText") AND (value BEGINSWITH "New Balance" OR label BEGINSWITH "New Balance")')
+    const read = async () => String(await line.getAttribute('value').catch(() => '') || await line.getAttribute('label').catch(() => '') || '')
+    const balanceOf = (text: string) => Number((text.match(/New Balance:\s*[^0-9]*([\d.,]+)/) || [])[1]?.replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.') ?? NaN)
+    await this.enterAmount(10)
+    await line.waitForExist({ timeout: 15000, timeoutMsg: 'TC5759: Card Deposit shows no New Balance after typing an amount (iOS)' })
+    const first = await read()
+    await this.enterAmount(25)
+    await browser.waitUntil(async () => (await read()) !== first, { timeout: 10000, interval: 500 }).catch(() => {})
+    const second = await read()
+    console.log(`[AddFunds] TC5759 iOS: 10 -> "${first.trim()}", 25 -> "${second.trim()}"`)
+    if (!/Fee:/i.test(second)) throw new Error(`TC5759: Card Deposit shows no fee next to the new balance (iOS): ${second}`)
+    const diff = Math.round((balanceOf(second) - balanceOf(first)) * 100) / 100
+    if (diff !== 15) throw new Error(`TC5759: New Balance did not follow the amount (10 -> ${first}, 25 -> ${second}) (iOS)`)
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Add Funds", "Back", "Home"} OR name == "BackButton")')
+    if (await back.isExisting().catch(() => false)) await back.click().catch(() => {})
+  }
+
   async verifyContinueEnabled(enabled: boolean) {
     await this.amountInput.waitForExist({ timeout: 10000 })
     if (browser.isIOS && !enabled && await this.continueBtn.isEnabled().catch(() => false)) {
@@ -601,6 +624,119 @@ if (browser.isIOS) {
     console.log(`[AddFunds] TC5761 iOS closed by ${how}: back in the app=${back}, deposit result=${approved}; ${[...new Set(after)].slice(0, 12).join(' | ')}`)
     if (approved || after.some((l) => /successful|approved|declined|failed/i.test(l))) throw new Error('TC5761: closing the payment page showed a deposit result (iOS)')
     if (!back) throw new Error('TC5761: closing the payment page did not return to Card Deposit, Add Funds or Home (iOS)')
+  }
+
+  /** Android 2.28: visible texts (text and content-desc) for a log line. */
+  private async textsAndroid() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...new Set([...src.matchAll(/(?:text|content-desc)="([^"]{1,80})"/g)].map((m) => m[1].replace(/\d{8,}/g, '#')))]
+  }
+
+  /** Android 2.28: Back until Home shows again. */
+  async leaveCardDepositToHomeAndroid() {
+    for (let i = 0; i < 4; i += 1) {
+      if (await this.homeRootAndroid.isDisplayed().catch(() => false)) return
+      await browser.back().catch(() => {})
+      await browser.pause(1200)
+    }
+  }
+
+  /** Lead TC5760 (Android 2.28): Card Deposit starts in EUR; choosing US Dollar in "Select currency" switches it to USD. */
+  async verifyCardDepositCurrencyPickerAndroid() {
+    await this.amountInput.waitForExist({ timeout: 15000, timeoutMsg: 'Card Deposit has no amount field (Android)' })
+    const code = async () => (await this.textsAndroid()).filter((t) => /^(EUR|USD|GBP)$/.test(t))
+    const symbol = async () => (await this.textsAndroid()).filter((t) => /^[€$£]|[€$£]$/.test(t.trim())).join(' ')
+    const before = { code: await code(), symbol: await symbol() }
+    const picker = $('(//*[contains(@resource-id,"cardDeposit_button_currencyPicker")] | //*[@content-desc="cardDeposit_button_currencyPicker"] | //*[@text="EUR"]/ancestor::*[@clickable="true"][1])[1]')
+    if (!(await picker.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false))) {
+      console.log(`[AddFunds] TC5760 Android Card Deposit: ${(await this.textsAndroid()).slice(0, 30).join(' | ')}`)
+      throw new Error('TC5760: Card Deposit has no currency picker (Android)')
+    }
+    await this.tap(picker)
+    const sheet = $('//*[@text="Select currency" or @content-desc="Select currency"]')
+    await sheet.waitForExist({ timeout: 10000, timeoutMsg: 'TC5760: "Select currency" did not open (Android)' })
+    const options = (await this.textsAndroid()).filter((t) => /^(Euro|US Dollar|British Pound|Pound Sterling|EUR|USD|GBP)$/.test(t))
+    await this.tap($('//*[@text="US Dollar" or @content-desc="US Dollar"]'))
+    await sheet.waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+    let after = { code: [] as string[], symbol: '' }
+    await browser.waitUntil(async () => { after = { code: await code(), symbol: await symbol() }; return after.code.includes('USD') }, { timeout: 10000, interval: 700 }).catch(() => {})
+    console.log(`[AddFunds] TC5760 Android picker lists ${options.join(', ')}; before ${before.code.join('/')} "${before.symbol}", after US Dollar ${after.code.join('/')} "${after.symbol}"`)
+    if (!before.code.includes('EUR')) throw new Error(`TC5760: Card Deposit should start in EUR, shows ${before.code.join('/') || 'no code'} (Android)`)
+    if (!after.code.includes('USD')) throw new Error(`TC5760: after choosing US Dollar the deposit currency is ${after.code.join('/') || 'not shown'} (Android)`)
+  }
+
+  /**
+   * Lead TC5759 / TC5613 (Android 2.28): while an amount is typed on Card Deposit the screen shows the new balance and
+   * the top-up fee, and a fee information link opens the fee details. Continue is never tapped; nothing is paid.
+   */
+  async verifyCardDepositBalanceAndFeeAndroid(opts: { balanceAndFee: boolean; feeLink: boolean }) {
+    await this.amountInput.waitForDisplayed({ timeout: 15000, timeoutMsg: 'Card Deposit has no amount field (Android)' })
+    const before = await this.textsAndroid()
+    await this.enterAmount(50)
+    await browser.hideKeyboard().catch(() => {})
+    await browser.pause(2500)
+    const after = await this.textsAndroid()
+    const added = after.filter((t) => !before.includes(t))
+    const balance = after.find((t) => /new balance|balance after|balance:/i.test(t)) || ''
+    const fee = after.find((t) => /\bfee\b/i.test(t)) || ''
+    console.log(`[AddFunds] TC5759 Android after typing 50: balance="${balance}" fee="${fee}"; new texts [${added.join(' | ')}]; all ${after.slice(0, 30).join(' | ')}`)
+    if (opts.balanceAndFee) {
+      if (!balance) throw new Error('TC5759: Card Deposit shows no new balance while an amount is typed (Android)')
+      if (!fee) throw new Error('TC5759: Card Deposit shows no fee while an amount is typed (Android)')
+    }
+    if (opts.feeLink) {
+      const link = $('//*[(contains(@text,"fee") or contains(@text,"Fee") or contains(@content-desc,"fee") or contains(@content-desc,"Fee")) and (@clickable="true" or ../@clickable="true")]')
+      if (!(await link.isExisting().catch(() => false))) throw new Error(`TC5613: Card Deposit has no fee information link (Android): ${after.slice(0, 20).join(' | ')}`)
+      await this.tap(link)
+      await browser.pause(2500)
+      const info = await this.textsAndroid()
+      const shown = info.filter((t) => !after.includes(t))
+      console.log(`[AddFunds] TC5613 Android fee link opened: ${shown.slice(0, 20).join(' | ')}`)
+      if (!shown.some((t) => /fee|%|€\s?\d|free/i.test(t))) throw new Error(`TC5613: the fee link opened no fee information (Android): ${shown.slice(0, 15).join(' | ')}`)
+      await browser.back().catch(() => {})
+    }
+  }
+
+  /** Lead TC5790 (Android 2.28): the Auto Top-Up (clock) button on Card Deposit opens Auto Top-Up. Nothing is saved. */
+  async verifyCardDepositOpensAutoTopUpAndroid() {
+    const button = $('(//*[contains(@resource-id,"cardDeposit_button_autoTopup")] | //*[@content-desc="cardDeposit_button_autoTopup"] | //*[contains(@content-desc,"Auto Top")])[1]')
+    if (!(await button.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false))) {
+      console.log(`[AddFunds] TC5790 Android Card Deposit: ${(await this.textsAndroid()).slice(0, 30).join(' | ')}`)
+      throw new Error('TC5790: Card Deposit has no Auto Top-Up button (Android)')
+    }
+    await this.tap(button)
+    const autoTopUp = $('//*[contains(@text,"Auto Top") or contains(@content-desc,"Auto Top") or contains(@resource-id,"autoTopUp")]')
+    const opened = await browser.waitUntil(async () => (await autoTopUp.isExisting().catch(() => false)) && !(await this.amountInput.isExisting().catch(() => false)), { timeout: 15000, interval: 700 }).then(() => true).catch(() => false)
+    console.log(`[AddFunds] TC5790 Android after the Auto Top-Up button: opened=${opened}; ${(await this.textsAndroid()).slice(0, 20).join(' | ')}`)
+    if (!opened) throw new Error('TC5790: the Auto Top-Up button on Card Deposit did not open Auto Top-Up (Android)')
+  }
+
+  /**
+   * Lead TC5761 (Android 2.28): Card Deposit of 11 -> Continue opens the card payment page; closing it with Back without
+   * paying returns to the app with no deposit result. "Pay Processing" is never tapped, so nothing is charged.
+   */
+  async verifyCancelCardPaymentPageAndroid() {
+    await this.openFromHome()
+    await this.goToTopUp()
+    await this.enterAmount(11)
+    await this.continueBtn.waitForEnabled({ timeout: 20000, timeoutMsg: 'TC5761: Card Deposit Continue stayed disabled for 11 (Android)' })
+    await this.tap(this.continueBtn)
+    const pageShown = async () => (await this.payProcessingBtnAndroid.isExisting().catch(() => false)) || String(await browser.getPageSource().catch(() => '')).includes('Pay Processing')
+    await browser.waitUntil(pageShown, { timeout: 45000, interval: 700, timeoutMsg: 'TC5761: Continue did not open the card payment page (Android)' })
+    await browser.pause(1500)
+    let how = ''
+    for (let i = 0; i < 3 && await pageShown(); i += 1) {
+      const close = $('//*[@content-desc="Close" or @content-desc="Navigate up" or @content-desc="Back" or @text="Cancel" or @text="Close"]')
+      if (await close.isExisting().catch(() => false)) { how = 'close button'; await close.click().catch(() => {}) } else { how = 'Back'; await browser.back().catch(() => {}) }
+      await browser.pause(2000)
+    }
+    if (await pageShown()) throw new Error(`TC5761: the payment page stayed open after ${how} (Android)`)
+    await browser.pause(2000)
+    const after = await this.textsAndroid()
+    const back = (await this.amountInput.isExisting().catch(() => false)) || (await this.cardTile.isExisting().catch(() => false)) || (await this.homeRootAndroid.isExisting().catch(() => false))
+    console.log(`[AddFunds] TC5761 Android closed by ${how}: back in the app=${back}; ${after.slice(0, 15).join(' | ')}`)
+    if (after.some((l) => /successful|approved|declined|deposit failed/i.test(l))) throw new Error('TC5761: closing the payment page showed a deposit result (Android)')
+    if (!back) throw new Error('TC5761: closing the payment page did not return to Card Deposit, Add Funds or Home (Android)')
   }
 
   /** Back from Card Deposit to Home (nav-bar back to Add Funds, then its back to Home). */
