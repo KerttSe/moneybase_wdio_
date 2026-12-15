@@ -2859,6 +2859,93 @@ class HomeScreenPage extends BasePage {
     return value
   }
 
+  /* ---------- Unverified account (new applicant without identity verification), iOS 2.26 ---------- */
+
+  /** Closes the "More menu moved here" tip a new account sees over Home; it swallows taps while shown. */
+  private async closeMoreTipIOS() {
+    for (let i = 0; i < 2; i += 1) {
+      const tipClose = $('-ios predicate string:type == "XCUIElementTypeButton" AND name == "xmark"')
+      if (!(await $('~TipView').isExisting().catch(() => false)) && !(await tipClose.isExisting().catch(() => false))) return
+      if (await tipClose.isExisting().catch(() => false)) await tipClose.click().catch(() => {})
+      else await $('~PopoverDismissRegion').click().catch(() => {})
+      await browser.pause(1500)
+    }
+  }
+
+  private async screenLabelsIOS() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...new Set([...src.matchAll(/<XCUIElementType(?:StaticText|Button|NavigationBar|Cell|Other) [^>]*?(?:name|label)="([^"]{2,90})"/g)].map((m) => m[1]))]
+      .filter((t) => !/scroll bar|moneybase stg|Application|^Vertical|^Horizontal/.test(t))
+  }
+
+  /**
+   * Lead TC5705: before approval the Home header shows no IBAN. "Deposit details" (home_wallet_iban), if it is there,
+   * must open no Maltese IBAN; the sheet is closed again.
+   */
+  public async verifyNoIbanBeforeApprovalIOS() {
+    if (!(await $('~home_screen_view').isExisting().catch(() => false))) {
+      const homeTab = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Home"')
+      if (await homeTab.isExisting().catch(() => false)) await this.tap(homeTab).catch(() => {})
+    }
+    await this.waitForHomeLoaded()
+    const ibanText = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "^MT[0-9]{2}[ A-Z0-9]{20,40}$"')
+    if (await ibanText.isExisting().catch(() => false)) throw new Error('TC5705: Home shows an IBAN for an account that is not approved (iOS)')
+    await this.closeMoreTipIOS()
+    // Verified accounts open the IBAN from home_wallet_iban; this account only has the header "Details" action.
+    const deposit = $('-ios predicate string:name == "home_wallet_iban" OR ((type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND label == "Details")')
+    await deposit.waitForExist({ timeout: 15000, timeoutMsg: 'TC5705: Home has neither Deposit details nor Details (iOS)' })
+    await this.tap(deposit)
+    await browser.pause(3000)
+    const shown = await this.screenLabelsIOS()
+    const ibanShown = await ibanText.isExisting().catch(() => false)
+    console.log(`[Home] TC5705 after Deposit details: IBAN shown=${ibanShown}; ${shown.slice(0, 25).join(' | ')}`)
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"close", "Close", "Home", "Back", "Done", "xmark"}')
+    if (await close.isExisting().catch(() => false)) await this.tap(close).catch(() => {})
+    // Before approval "Details" opens a full-screen "Generic Details" flow ("Before making your first deposit, please
+    // complete these quick questions", only Continue, no back; seen 2026-12-15). It is never continued; the spec ends here.
+    if (ibanShown) throw new Error('TC5705: Deposit details shows an IBAN for an account that is not approved (iOS)')
+  }
+
+  /**
+   * Lead TC5943: a user who has not finished onboarding and tries to create a card is sent to the onboarding action
+   * (identity verification) instead of the card order. Onfido is never started: the screen is only read and closed.
+   */
+  public async verifyCardOrderSendsToOnboardingIOS() {
+    await this.closeMoreTipIOS()
+    const cardsTab = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Cards"')
+    await cardsTab.waitForExist({ timeout: 15000, timeoutMsg: 'Cards tab not found (iOS)' })
+    await this.tap(cardsTab)
+    await browser.pause(3000)
+    // Judge only once Home is gone (its "Upload identity document" banner must not count as the onboarding action).
+    const homeView = $('~home_screen_view')
+    if (await homeView.isExisting().catch(() => false)) {
+      await this.closeMoreTipIOS()
+      await this.tap(cardsTab)
+      await browser.pause(3000)
+    }
+    const onCards = await this.screenLabelsIOS()
+    if (onCards.includes('home_screen_view')) throw new Error(`TC5943: the Cards tab did not open (iOS): ${onCards.slice(0, 12).join(' | ')}`)
+    console.log(`[Cards] TC5943 Cards tab: ${onCards.slice(0, 25).join(' | ')}`)
+    const verifyRe = /verif|identity|Upload identity document|complete your account|Verify Now|onboarding/i
+    const addCard = $('-ios predicate string:name == "card_item_addCard" OR label MATCHES "(?i)(add|order|get)( a| new| your)? card"')
+    let after = onCards
+    if (await addCard.isExisting().catch(() => false)) {
+      await this.tap(addCard)
+      await browser.pause(3500)
+      after = await this.screenLabelsIOS()
+      console.log(`[Cards] TC5943 after Add Card: ${after.slice(0, 25).join(' | ')}`)
+    } else if (!onCards.some((t) => verifyRe.test(t))) {
+      throw new Error(`TC5943: Cards shows neither Add Card nor a verification action (iOS): ${onCards.slice(0, 15).join(' | ')}`)
+    }
+    const cardOrder = after.some((t) => /addCard_button_(physical|virtual)|^Physical Card$|^Virtual Card$|addCardDesign/.test(t))
+    const sentToOnboarding = after.some((t) => verifyRe.test(t))
+    // Leave whatever opened without starting verification.
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"close", "Close", "Cancel", "Not now", "Later", "xmark", "Cards", "Back"}')
+    if (await close.isExisting().catch(() => false)) await this.tap(close).catch(() => {})
+    if (cardOrder) throw new Error('TC5943: a user who has not finished onboarding reaches the card order (iOS)')
+    if (!sentToOnboarding) throw new Error(`TC5943: Add Card did not lead to the onboarding action (iOS): ${after.slice(0, 15).join(' | ')}`)
+  }
+
   /* ---------- Lead TC5694: Home header wallet switch (iOS 2.26) ---------- */
 
   /** Currency of the wallet shown in the Home header, from its ic_<CUR> icon (iOS). */
