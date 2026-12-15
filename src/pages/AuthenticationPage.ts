@@ -535,6 +535,82 @@ export default class AuthenticationPage extends BasePage {
     }
   }
 
+  // ── Forgot passcode reset code (iOS 2.26, throwaway onboarded account) ──────────────────────
+
+  private async forgotLabelsIOS() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...new Set([...src.matchAll(/<XCUIElementType(\w+) [^>]*?(?:name|label)="([^"]{1,120})"[^>]*?enabled="(\w+)"/g)]
+      .map((m) => `${m[1]}:${m[2]}${m[3] === 'false' ? '(off)' : ''}`))]
+      .filter((t) => !/scroll bar|moneybase stg|Application|^Key:|UIKeyboard|dictation/.test(t))
+  }
+
+  /** Types on the on-screen keyboard; W3C key actions are refused by WDA on this screen (seen 2026-12-15). */
+  private async tapKeysIOS(keys: string[]) {
+    for (const k of keys) {
+      const key = $(`-ios predicate string:type == "XCUIElementTypeKey" AND (label == "${k}" OR name == "${k}")`)
+      await key.waitForExist({ timeout: 5000, timeoutMsg: `Keyboard key "${k}" not found (iOS)` })
+      await key.click()
+      await browser.pause(150)
+    }
+  }
+
+  private get forgotCodeFieldIOS() {
+    return $('-ios predicate string:type IN {"XCUIElementTypeTextField", "XCUIElementTypeSecureTextField"} AND visible == 1')
+  }
+
+  /** From the relaunch "Welcome back" passcode screen, opens Forget Passcode (the reset code screen). */
+  async openForgotPasscodeCodeScreenIOS() {
+    await this.forgotPasscodeIOS.waitForExist({ timeout: 20000, timeoutMsg: '"Forgot your passcode?" not found on the passcode screen (iOS)' })
+    await this.tap(this.forgotPasscodeIOS)
+    const title = $('-ios predicate string:type == "XCUIElementTypeNavigationBar" AND name IN {"Forget Passcode", "Forgot Passcode", "Reset Passcode"}')
+    await title.waitForExist({ timeout: 20000, timeoutMsg: 'Forget Passcode code screen did not open (iOS)' })
+    console.log(`[Auth] reset code screen: ${(await this.forgotLabelsIOS()).slice(0, 12).join(' | ')}`)
+  }
+
+  /**
+   * Lead TC5323: on the reset code screen Resend is offered only after the countdown. While "You can resend your code
+   * if it does not arrive in 00:SS" counts down there is no active Resend; after it ends a Resend action appears.
+   */
+  async verifyForgotResendAfterCooldownIOS() {
+    const countdown = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "(?s).*[0-9]{2}:[0-9]{2}.*"')
+    await countdown.waitForExist({ timeout: 10000, timeoutMsg: 'TC5323: no resend countdown on the reset code screen (iOS)' })
+    const first = String(await countdown.getAttribute('label'))
+    const resend = $('-ios predicate string:(type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND label CONTAINS[c] "resend" AND NOT (label MATCHES "(?s).*[0-9]{2}:[0-9]{2}.*")')
+    const early = await resend.isExisting().catch(() => false) && String(await resend.getAttribute('enabled').catch(() => 'false')) === 'true'
+    console.log(`[Auth] TC5323 countdown "${first}"; active Resend during countdown=${early}`)
+    if (early) throw new Error('TC5323: Resend is active while the countdown runs (iOS)')
+    await browser.pause(3000)
+    const later = String(await countdown.getAttribute('label').catch(() => ''))
+    if (later === first) throw new Error(`TC5323: the resend countdown does not move ("${first}") (iOS)`)
+    await resend.waitForExist({ timeout: 90000, interval: 2000, timeoutMsg: 'TC5323: no Resend after the countdown ended (iOS)' })
+    console.log(`[Auth] TC5323 after countdown: ${(await this.forgotLabelsIOS()).slice(0, 12).join(' | ')}`)
+  }
+
+  /**
+   * Lead TC5321: a wrong code on the reset code screen shows an error and the code can be entered again
+   * (the screen stays, the field is usable). 111111 is never a valid code. No real code is entered.
+   */
+  async verifyForgotWrongCodeAllowsRetryIOS() {
+    const field = this.forgotCodeFieldIOS
+    if (await field.isExisting().catch(() => false)) await field.click().catch(() => {})
+    await this.tapKeysIOS('111111'.split(''))
+    await browser.pause(3500)
+    const shown = await this.forgotLabelsIOS()
+    console.log(`[Auth] TC5321 after a wrong code: ${shown.slice(0, 20).join(' | ')}`)
+    const error = shown.find((t) => /incorrect|invalid|wrong|not valid|try again|expired|does not match/i.test(t))
+    if (!error) throw new Error(`TC5321: no error after a wrong reset code (iOS): ${shown.slice(0, 12).join(' | ')}`)
+    const stillHere = await $('-ios predicate string:type == "XCUIElementTypeNavigationBar" AND name IN {"Forget Passcode", "Forgot Passcode", "Reset Passcode"}').isExisting().catch(() => false)
+    if (!stillHere) throw new Error('TC5321: the reset code screen closed after a wrong code (iOS)')
+    // Retry: clear and type again; the field must take the digits.
+    const del = $('-ios predicate string:type == "XCUIElementTypeKey" AND (label == "Delete" OR name == "delete")')
+    for (let i = 0; i < 6 && await del.isExisting().catch(() => false); i += 1) await del.click().catch(() => {})
+    if (await $('-ios predicate string:type == "XCUIElementTypeKey" AND label == "2"').isExisting().catch(() => false)) await this.tapKeysIOS(['2'])
+    else throw new Error('TC5321: after the wrong code the keyboard is gone, the code cannot be entered again (iOS)')
+    await browser.pause(800)
+    const after = await this.forgotLabelsIOS()
+    console.log(`[Auth] TC5321 retry typing: ${after.slice(0, 14).join(' | ')}`)
+  }
+
   // ── OTP unlock after lockout ─────────────────────────────────────────────
 
   async unlockViaOtp(otpPhone: string) {
