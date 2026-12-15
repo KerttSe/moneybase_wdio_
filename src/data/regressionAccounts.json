@@ -284,7 +284,8 @@
       "TC5325.authentication.recoveryQuestions",
       "TC5631.authentication.welcomeSignIn",
       "TC5624.lifecycle.freshInstallWelcome",
-      "TC5626_TC5630.welcome.carousel"
+      "TC5626_TC5630.welcome.carousel",
+      "TC5646.offline.login"
     ],
     "onboarding": [
       "TC5309_TC5310_+7.onboarding",
@@ -305,6 +306,8 @@
       "TC5667.onboarding.resumeAfterRestart",
       "TC5432.referral.inviteDisabledUnverified",
       "TC5705_TC5943.unverified.ibanAndCardOrder",
+      "TC5668.offline.onboardingStep",
+      "TC5647.offline.smsCode",
       "TC5321_TC5323.forgotPasscode.resetCode"
     ]
   }

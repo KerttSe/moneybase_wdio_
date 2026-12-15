@@ -3076,6 +3076,29 @@ export default class OnboardingPage extends BasePage {
     await this.otpInput.waitForDisplayed({ timeout: 30000 })
   }
 
+  /** Lead TC5647 (iOS 2.26): a new applicant's SMS code screen with the network off (see OfflinePage). */
+  async verifyApplicantSmsCodeOfflineIOS() {
+    await this.openApplicantOtpValidation()
+    const { default: offline } = await import('./OfflinePage')
+    await offline.verifySmsCodeOfflineIOS(this.otpInput)
+  }
+
+  /**
+   * Lead TC5668 (iOS 2.26): on the names step with the network off, Next shows an offline message and the step stays;
+   * once the network is back Next moves on to the address step. Call after verifySmokeOnboardingMobile.
+   */
+  async verifyNamesStepOfflineIOS(context: Awaited<ReturnType<OnboardingPage['prepareSmokeOnboarding']>>) {
+    await this.onboardingNameScreen.waitForExist({ timeout: 30000, timeoutMsg: 'TEST_PRECONDITION: names step not shown (iOS)' })
+    await this.typeElement(this.onboardingFirstNameInput, context.data.firstName || context.generatedName.firstName)
+    await this.typeElement(this.onboardingLastNameInput, context.data.lastName || context.generatedName.lastName)
+    await browser.hideKeyboard().catch(() => {})
+    const { default: offline } = await import('./OfflinePage')
+    await offline.verifyOnboardingStepOfflineIOS(this.onboardingNameNextBtn, this.onboardingNameScreen)
+    await this.tapNextButton(this.onboardingNameNextBtn)
+    await browser.waitUntil(async () => (await this.onboardingAddress1Input.isExisting().catch(() => false)) || (await this.onboardingAddressScreen.isExisting().catch(() => false)),
+      { timeout: 30000, interval: 500, timeoutMsg: 'TC5668: Next did not reach the address step once the network was back (iOS)' })
+  }
+
   async verifyApplicantOtpAllowsRetry() {
     const error = browser.isIOS
       ? $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "Entered code is incorrect" OR label CONTAINS[c] "OTP code is wrong")')

@@ -90,6 +90,102 @@ class OfflinePage extends BasePage {
   }
 
   /**
+   * Lead TC5646: on the mobile number screen with the network off, Continue with a well-formed number raises the
+   * offline alert and the app stays on the mobile number screen (no passcode or OTP step).
+   */
+  async verifyLoginOfflineAlertAndroid(number = '99123456') {
+    await loginPage.clearMobile()
+    await loginPage.enterMobile(number)
+    await browser.hideKeyboard().catch(() => {})
+    await setBrowserStackNetwork('no-network')
+    await loginPage.continue()
+    const moved = $('//*[contains(@resource-id,"pin_screen") or contains(@resource-id,"loginKeyPad") or contains(@resource-id,"mobileVerification") or contains(@resource-id,"otp")]')
+    await browser.waitUntil(async () => (await this.offlineAlert.isExisting().catch(() => false)) || (await this.offlineBanner.isExisting().catch(() => false)) || (await moved.isExisting().catch(() => false)), {
+      timeout: 20000, interval: 500, timeoutMsg: 'TC5646: Continue offline showed no offline alert',
+    }).catch(async (e) => { console.log(`[TC5646] screen: ${await this.screenTexts()}`); throw e })
+    if (await moved.isExisting().catch(() => false)) throw new Error('TC5646: Continue offline moved on to the passcode/OTP step')
+    console.log(`[TC5646] offline: ${await this.screenTexts(15)}`)
+    if (!(await this.offlineAlert.isExisting().catch(() => false))) throw new Error(`TC5646: no offline alert after Continue (banner only): ${await this.screenTexts(15)}`)
+    await this.closeOfflineAlert()
+    await loginPage.mobileInput.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5646: the mobile number screen closed after the offline alert' })
+  }
+
+  /** iOS: any offline message (alert, bar or inline text). */
+  get offlineAnyIOS() {
+    return $('-ios predicate string:(type IN {"XCUIElementTypeStaticText", "XCUIElementTypeTextView", "XCUIElementTypeAlert"}) AND (label CONTAINS[c] "internet" OR label CONTAINS[c] "offline" OR label CONTAINS[c] "Wi-Fi" OR label CONTAINS[c] "connection")')
+  }
+
+  private async closeOfflineAlertIOS() {
+    const ok = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Close", "Dismiss", "Try again", "Retry"}')
+    if (await ok.isExisting().catch(() => false)) await ok.click().catch(() => {})
+    await browser.pause(800)
+  }
+
+  /**
+   * Lead TC5646 (iOS 2.26): on the signed-out mobile number screen with the network off, Continue with a well-formed
+   * number shows an offline message and the app stays on the mobile number screen (no passcode or OTP step).
+   */
+  async verifyLoginOfflineAlertIOS(number = '99123456') {
+    const mobile = loginPage.mobileInput
+    if (!(await mobile.waitForExist({ timeout: 30000 }).then(() => true).catch(() => false))) {
+      await this.tap(loginPage.welcomeSignInBtn, 10000).catch(() => {})
+    }
+    await mobile.waitForExist({ timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: the signed-out mobile number screen did not appear (iOS)' })
+    await this.tap(mobile)
+    await mobile.addValue(number)
+    await browser.hideKeyboard().catch(() => {})
+    await setBrowserStackNetwork('no-network')
+    await browser.pause(4000)
+    const cont = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Continue" OR name CONTAINS "button_continue")')
+    await this.tap(cont, 10000)
+    const moved = $('-ios predicate string:name BEGINSWITH "loginKeyPad_" OR name CONTAINS[c] "otp"')
+    await browser.waitUntil(async () => (await this.offlineAnyIOS.isExisting().catch(() => false)) || (await moved.isExisting().catch(() => false)), {
+      timeout: 25000, interval: 500, timeoutMsg: 'TC5646: Continue offline showed no offline message (iOS)',
+    }).catch(async (e) => { console.log(`[TC5646] iOS screen: ${(await this.iosTexts()).slice(0, 15).join(' | ')}`); throw e })
+    console.log(`[TC5646] iOS offline: ${(await this.iosTexts()).filter(Boolean).slice(0, 12).join(' | ')}`)
+    if (await moved.isExisting().catch(() => false)) throw new Error('TC5646: Continue offline moved on to the passcode/OTP step (iOS)')
+    await this.closeOfflineAlertIOS()
+    await mobile.waitForExist({ timeout: 10000, timeoutMsg: 'TC5646: the mobile number screen closed after the offline message (iOS)' })
+    await setBrowserStackNetwork('reset')
+  }
+
+  /**
+   * Lead TC5647 (iOS 2.26): on the SMS code screen (a new applicant's number) with the network off, a typed code is not
+   * accepted: an offline message shows and the code screen stays. The network is reset afterwards.
+   */
+  async verifySmsCodeOfflineIOS(otpInput: ReturnType<typeof $>) {
+    await setBrowserStackNetwork('no-network')
+    await browser.pause(4000)
+    await otpInput.click().catch(() => {})
+    await otpInput.addValue('123456')
+    await browser.waitUntil(async () => this.offlineAnyIOS.isExisting().catch(() => false), {
+      timeout: 25000, interval: 500, timeoutMsg: 'TC5647: a code typed offline showed no offline message (iOS)',
+    }).catch(async (e) => { console.log(`[TC5647] iOS screen: ${(await this.iosTexts()).slice(0, 15).join(' | ')}`); throw e })
+    console.log(`[TC5647] iOS offline on the code screen: ${(await this.iosTexts()).filter(Boolean).slice(0, 12).join(' | ')}`)
+    await this.closeOfflineAlertIOS()
+    if (!(await otpInput.isExisting().catch(() => false))) throw new Error('TC5647: the SMS code screen closed while offline (iOS)')
+    await setBrowserStackNetwork('reset')
+  }
+
+  /**
+   * Lead TC5668 (iOS 2.26): during onboarding (names screen) with the network off, Next shows an offline message and
+   * the applicant stays on the step; once the network is back the step can continue.
+   */
+  async verifyOnboardingStepOfflineIOS(next: ReturnType<typeof $>, stepAnchor: ReturnType<typeof $>) {
+    await setBrowserStackNetwork('no-network')
+    await browser.pause(4000)
+    await next.click().catch(() => {})
+    await browser.waitUntil(async () => this.offlineAnyIOS.isExisting().catch(() => false), {
+      timeout: 25000, interval: 500, timeoutMsg: 'TC5668: Next offline during onboarding showed no offline message (iOS)',
+    }).catch(async (e) => { console.log(`[TC5668] iOS screen: ${(await this.iosTexts()).slice(0, 15).join(' | ')}`); throw e })
+    console.log(`[TC5668] iOS offline during onboarding: ${(await this.iosTexts()).filter(Boolean).slice(0, 12).join(' | ')}`)
+    await this.closeOfflineAlertIOS()
+    if (!(await stepAnchor.isExisting().catch(() => false))) throw new Error('TC5668: the onboarding step was left while offline (iOS)')
+    await setBrowserStackNetwork('reset')
+    await browser.pause(5000)
+  }
+
+  /**
    * Lead TC5717 / TC5598: offline, Home keeps its loaded content (wallet balance, Recent Activity) under the offline
    * banner, the banner follows to another tab, and it clears once the network is back.
    */
