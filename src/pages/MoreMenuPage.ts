@@ -72,7 +72,18 @@ class MoreMenuPage extends BasePage {
     // A taller More header (joint holders) can push rows below the fold; scroll the row into view first.
     const row = $(`//XCUIElementTypeStaticText[@name="${label}" or @label="${label}"]`)
     await row.waitForExist({ timeout: 10000, timeoutMsg: `More row "${label}" not found (iOS)` })
-    if (!(await row.isDisplayed().catch(() => false))) {
+    // isDisplayed can say false for a row that is on screen (seen 2026-12-15 on "Invite a friend"), and the scroll
+    // that follows then moves it away; judge by the row's position against the window instead.
+    // Right after returning from another More screen the row can still be laid out with a 1-pt height (seen
+    // 2026-12-15); a tap then misses it. Wait for a real height first.
+    await browser.waitUntil(async () => ((await row.getElementRect(await row.elementId).catch(() => null))?.height ?? 0) > 10,
+      { timeout: 8000, interval: 500 }).catch(() => {})
+    const onScreen = async () => {
+      const r = await row.getElementRect(await row.elementId).catch(() => null)
+      const { height } = await browser.getWindowRect()
+      return !!r && r.height > 0 && r.y > 60 && r.y + r.height < height - 90
+    }
+    if (!(await onScreen())) {
       await browser.execute('mobile: scroll', { predicateString: `name == "${label}" OR label == "${label}"`, toVisible: true }).catch(async () => {
         await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
       })
