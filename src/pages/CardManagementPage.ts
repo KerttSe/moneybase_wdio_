@@ -1589,6 +1589,62 @@ class CardManagementPage extends BasePage {
     else await browser.back()
     await add.waitForDisplayed({ timeout: 10000, timeoutMsg: "Back from 'Select a Card' did not return to the Cards tab" })
   }
+  /* ---------- Frozen unused virtual card (KER business, ·· 7711), iOS 2.26 — read-only ---------- */
+
+  private async cardTextsIOS() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...new Set([...src.matchAll(/<XCUIElementType(?:StaticText|Button|Cell|Other|Alert) [^>]*?(?:name|label)="([^"]{2,90})"/g)].map((m) => m[1]))]
+      .filter((t) => !/scroll bar|moneybase stg|Application/.test(t))
+  }
+
+  /** Opens Cards, selects the card ending last4 (it must be frozen) and opens its More sheet. Returns the sheet's texts. */
+  private async openFrozenCardMoreIOS(last4: string) {
+    const cardsTab = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Cards"')
+    await this.tap(cardsTab, 15000)
+    const card = $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label ENDSWITH "${last4}"`)
+    await card.waitForExist({ timeout: 20000, timeoutMsg: `TEST_PRECONDITION: no card ·· ${last4} on Cards (iOS)` })
+    // A tap on the card asks for the passcode (card details), so the carousel is swiped instead: the frozen card is the
+    // one whose actions show Unfreeze.
+    const unfreeze = $('~cards_button_unfreeze')
+    const r = await card.getElementRect(await card.elementId).catch(() => null)
+    for (let i = 0; i < 3 && !(await unfreeze.isExisting().catch(() => false)); i += 1) {
+      const y = r ? Math.round(r.y) : 300
+      await browser.execute('mobile: dragFromToForDuration', { fromX: 80, fromY: y, toX: 330, toY: y, duration: 0.3 }).catch(() => {})
+      await browser.pause(1500)
+    }
+    if (!(await unfreeze.isExisting().catch(() => false))) throw new Error(`TEST_PRECONDITION: card ·· ${last4} is not frozen (no Unfreeze) (iOS)`)
+    const before = await this.cardTextsIOS()
+    await this.tap(this.moreButton, 10000)
+    await browser.pause(2500)
+    const sheet = (await this.cardTextsIOS()).filter((t) => !before.includes(t))
+    console.log(`[Cards] ·· ${last4} More sheet: ${sheet.slice(0, 25).join(' | ')}`)
+    return sheet
+  }
+
+  private async closeCardMoreIOS() {
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name IN {"close", "Close", "xmark"} OR label IN {"Close", "Cancel"})')
+    if (await close.isExisting().catch(() => false)) await close.click().catch(() => {})
+    else {
+      const { width, height } = await browser.getWindowSize()
+      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.45), toX: Math.round(width / 2), toY: Math.round(height * 0.95), duration: 0.3 }).catch(() => {})
+    }
+    await browser.pause(1500)
+  }
+
+  /**
+   * Lead TC5916 (iOS 2.26), read-only: the More sheet of a frozen card offers no Rename, no Set as primary and no Replace
+   * (seen 2026-12-15: only "Delete card"). Nothing in the sheet is tapped. Also returns whether the card shows "No
+   * transactions yet" and any delete action, for TC5918 (an unused virtual card cannot be deleted; not judged here).
+   */
+  async verifyFrozenUnusedVirtualMoreIOS(last4 = '7711') {
+    const unused = await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "No transactions yet"').isExisting().catch(() => false)
+    const sheet = await this.openFrozenCardMoreIOS(last4)
+    if (!sheet.length) throw new Error(`the More sheet of the frozen card ·· ${last4} did not open (iOS)`)
+    const actions = sheet.filter((t) => /rename|friendly name|primary|replace/i.test(t))
+    const deletes = sheet.filter((t) => /delete|terminate|remove card/i.test(t))
+    await this.closeCardMoreIOS()
+    return { unused, actions, deletes, sheet }
+  }
 }
 
 export default new CardManagementPage()
