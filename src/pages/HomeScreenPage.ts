@@ -482,12 +482,16 @@ class HomeScreenPage extends BasePage {
 
   public async openIOSMoreMenu() {
     if (await this.isIOSMoreOpen()) return
+    // A new account first gets the "More menu moved here" tip over Home; it swallows the taps on the profile header.
+    await this.dismissIOSMoreMenuTipIfPresent()
 
     const entries = [
       this.moreTabIOS,
       this.profilePickerUserNameLabelIOS,
       this.profilePickerAccountCodeLabelIOS,
       $('//XCUIElementTypeNavigationBar[@name="Home"]//XCUIElementTypeImage[string-length(@label)=2]'),
+      // A new applicant has no name yet: the avatar is an image without initials.
+      $('//XCUIElementTypeNavigationBar[@name="Home"]/XCUIElementTypeStaticText//XCUIElementTypeImage[not(@label)]'),
     ]
 
     const cancelSearch = async () => {
