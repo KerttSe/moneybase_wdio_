@@ -1381,6 +1381,72 @@ class CardManagementPage extends BasePage {
     if (after === 0 || after < Math.min(before, 1)) throw new Error(`TC5904: the frozen card shows no transactions (before ${before}, frozen ${after}) (iOS)`)
   }
 
+  /**
+   * Lead TC5949 (iOS 2.26): the Cards screen offers "Add to Apple Wallet" for the card while it is active and not while
+   * it is frozen. A card unfrozen on this screen does not get the button at once, so each state is also read after Cards
+   * is opened again and, if needed, after a restart. The button is never tapped; the card ends in the state it started in.
+   */
+  public async verifyAppleWalletOnlyForActiveCardIOS(pin: string) {
+    const addToWallet = $('-ios predicate string:label == "Add to Apple Wallet"')
+    const tab = (label: string) => $(`-ios predicate string:type == "XCUIElementTypeButton" AND label == "${label}"`)
+    const shown = () => addToWallet.waitForExist({ timeout: 8000 }).then(() => true).catch(() => false)
+    const reopenCards = async () => {
+      await tab('Home').click()
+      await browser.pause(2000)
+      await tab('Cards').click()
+      await browser.pause(4000)
+    }
+    const restart = async () => {
+      const caps = browser.capabilities as Record<string, unknown>
+      const app = String(caps['appium:bundleId'] || caps.bundleId || process.env.BS_IOS_BUNDLE_ID || 'com.moneybase.quality')
+      await browser.terminateApp(app)
+      await browser.pause(2000)
+      await browser.activateApp(app)
+      await $('~loginKeyPad_1').waitForExist({ timeout: 40000, timeoutMsg: 'TC5949: no passcode keypad after a restart (iOS)' })
+      await browser.pause(1000)
+      for (const d of pin) {
+        await $(`~loginKeyPad_${d}`).click()
+        await browser.pause(500)
+      }
+      const promo = $('~applePayProposal_button_close')
+      await browser.waitUntil(async () => {
+        if (await promo.isExisting().catch(() => false)) await promo.click().catch(() => {})
+        return $('~home_screen_view').isExisting().catch(() => false)
+      }, { timeout: 45000, interval: 1000, timeoutMsg: 'TC5949: the passcode did not open Home after a restart (iOS)' })
+      await tab('Cards').click()
+      await browser.pause(4000)
+    }
+    const frozen = () => this.isUnfreezeActionVisibleIOS()
+    /** When the button shows in the current state: at once, after opening Cards again, after a restart, or never. */
+    const offered = async () => {
+      if (await shown()) return 'at once'
+      await reopenCards()
+      if (await shown()) return 'after opening Cards again'
+      await restart()
+      return (await shown()) ? 'after a restart' : 'never'
+    }
+
+    const alreadyFrozen = await this.prepareSmokeCardFreeze()
+    let active = ''
+    let whileFrozen = ''
+    let wasFrozen = false
+    try {
+      active = await offered()
+      if (await frozen()) throw new Error('TEST_PRECONDITION: TC5949: the card is frozen although it was unfrozen (iOS)')
+      await this.freezeSmokeCard()
+      whileFrozen = await offered()
+      wasFrozen = await frozen()
+    } finally {
+      const nowFrozen = await frozen().catch(() => false)
+      if (nowFrozen && !alreadyFrozen) await this.unfreezeSmokeCard()
+      if (!nowFrozen && alreadyFrozen) await this.freezeSmokeCard()
+    }
+    console.log(`[CardManagement] TC5949 iOS Add to Apple Wallet: active card ${active} (it ${alreadyFrozen ? 'was unfrozen just before' : 'was active from the start'}), frozen card ${whileFrozen} (frozen=${wasFrozen})`)
+    if (active === 'never') throw new Error('TC5949: an active card does not offer Add to Apple Wallet (iOS)')
+    if (!wasFrozen) throw new Error('TEST_PRECONDITION: TC5949: the card did not show as frozen (iOS)')
+    if (whileFrozen !== 'never') throw new Error(`TC5949: a frozen card offers Add to Apple Wallet ${whileFrozen} (iOS)`)
+  }
+
   public async verifyPrimaryIndicatorDisplayed() {
     await this.openCardsTab()
 
