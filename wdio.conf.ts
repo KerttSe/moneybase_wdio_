@@ -156,13 +156,15 @@ const browserStackLocaleCaps = deviceLocale
   : {}
 
 // Device Settings specs that need their own device setup, matched on the file name without the lead number.
-const deviceSettingsBySpec: Record<string, { locale?: string; timezone?: string; autoGrantPermissions?: boolean; biometric?: boolean }> = {
+const deviceSettingsBySpec: Record<string, { locale?: string; timezone?: string; autoGrantPermissions?: boolean; biometric?: boolean; systemPrompts?: boolean }> = {
   'settings.nonEnglishDevice.spec.ts': { locale: 'de_DE' },
   'region.amountFormat.spec.ts': { locale: 'de_DE' },
   'region.commaDecimalExchange.spec.ts': { locale: 'de_DE' },
   'timeFormat.twelveHourDevice.spec.ts': { locale: 'en_US' },
   'permissions.notificationsAllow.spec.ts': { autoGrantPermissions: false },
   'permissions.notificationsDeny.spec.ts': { autoGrantPermissions: false },
+  // iOS prompts and alerts are left for the spec to answer.
+  'profilePicture.cameraDenied.spec.ts': { systemPrompts: true },
   'biometrics.faceId.spec.ts': { biometric: true },
   'biometrics.declineOffer.spec.ts': { biometric: true },
   'timeZone.transactionDates.spec.ts': { timezone: 'New_York' },
@@ -180,6 +182,8 @@ const cliSpecs = process.argv.flatMap((arg, i, argv) => {
 const cliDeviceSettings = cliSpecs.length === 1 ? deviceSettingsForSpec(basename(cliSpecs[0])) : undefined
 // Workers do not get --spec; the biometric specs read this to skip themselves in a run without simulated biometrics.
 if (cliDeviceSettings?.biometric) process.env.WDIO_SIMULATED_BIOMETRICS = 'true'
+// The same for specs that answer the iOS prompts themselves.
+if (cliDeviceSettings?.systemPrompts) process.env.WDIO_IOS_SYSTEM_PROMPTS = 'true'
 const browserStackSpecOptions = {
   ...(cliDeviceSettings?.timezone ? { timezone: cliDeviceSettings.timezone } : {}),
   ...(cliDeviceSettings?.biometric ? { enableBiometric: true } : {}),
@@ -337,7 +341,7 @@ const browserStackCapabilities: WebdriverIO.Capabilities[] = [
     'appium:app': process.env.BS_APP_IOS || 'bs://9fa60499a6ae535455d7bae48808c549e325e8dd',
     'appium:bundleId': process.env.BS_IOS_BUNDLE_ID,
     // BrowserStack refuses a session that asks for both biometrics and auto-accepted alerts.
-    ...(cliDeviceSettings?.biometric ? {} : { 'appium:autoAcceptAlerts': true }),
+    ...(cliDeviceSettings?.biometric || cliDeviceSettings?.systemPrompts ? {} : { 'appium:autoAcceptAlerts': true }),
     'appium:newCommandTimeout': 3600,
     'appium:waitForQuiescence': false,
     'appium:nativeWebScreenshot': true,

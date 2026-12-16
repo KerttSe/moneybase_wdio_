@@ -112,6 +112,40 @@ class ProfilePicturePage extends BasePage {
     if (!atOnce) throw new Error(`${tc}: the new profile picture shows only after a restart (iOS)`)
     if (!kept) throw new Error(`${tc}: the new profile picture was gone after a restart (iOS)`)
   }
+
+  /**
+   * Lead TC5454: with the camera refused in the iOS prompt, Camera takes no picture and the app says so or comes back;
+   * the picture stays as it was and the menu still opens. Changes nothing, so it may run on a daily account.
+   */
+  async verifyCameraDeniedIOS() {
+    const before = await this.colour()
+    await this.picture.click()
+    await this.menuEntry('Camera').waitForExist({ timeout: 10000, timeoutMsg: 'TC5454: the picture opened no Camera / Photos menu (iOS)' })
+    await browser.pause(1000)
+    await this.menuEntry('Camera').click()
+    const prompt = $('-ios predicate string:type == "XCUIElementTypeAlert" AND label CONTAINS[c] "Access the Camera"')
+    await prompt.waitForExist({ timeout: 15000, timeoutMsg: 'TC5454: Camera did not ask for the camera permission (iOS)' })
+    await $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Don’t Allow", "Don\'t Allow"}').click()
+    await browser.pause(4000)
+    const labels = async () => [...new Set([...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button|Alert) [^>]*?label="([^"]{1,200})"/g)].map((m) => m[1]))]
+    const denied = await labels()
+    console.log(`[ProfilePicture] TC5454 iOS after Don't Allow: ${denied.slice(0, 40).join(' | ')}`)
+    if (await this.button('Take Picture').isExisting().catch(() => false)) {
+      // iOS opens the camera screen without a picture; it is left with Cancel.
+      await this.button('Cancel').click()
+    } else {
+      for (const label of ['Cancel', 'OK', 'Close']) {
+        if (await this.picture.isExisting().catch(() => false)) break
+        if (await this.button(label).isExisting().catch(() => false)) await this.button(label).click().catch(() => {})
+      }
+    }
+    await this.picture.waitForExist({ timeout: 15000, timeoutMsg: 'TC5454: there is no way back to More after the camera was refused (iOS)' })
+    await browser.pause(2000)
+    const after = await this.colour()
+    if (this.differs(before, after)) throw new Error('TC5454: the profile picture changed although the camera was refused (iOS)')
+    await this.picture.click()
+    await this.menuEntry('Photos').waitForExist({ timeout: 10000, timeoutMsg: 'TC5454: the picture menu does not open again after the camera was refused (iOS)' })
+  }
 }
 
 export default new ProfilePicturePage()
