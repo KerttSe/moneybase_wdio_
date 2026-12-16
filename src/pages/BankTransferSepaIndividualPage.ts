@@ -1187,7 +1187,7 @@ class BankTransferSepaIndividualPage extends BasePage {
     await browser.waitUntil(async () => {
       const { y } = await this.makePaymentAmount.getLocation()
       const { height } = await this.makePaymentAmount.getSize()
-      const amounts = (await this.screenTexts()).filter((i) => /^(?:[A-Z]{1,2})?[€$£][\d,.]+$/.test(i.label) && i.y >= y - 5 && i.y <= y + height)
+      const amounts = (await this.screenTexts()).filter((i) => /^(?:(?:[A-Z]{1,2})?[€$£][\d,.]+|[\d,.]+\s?(?:[A-Z]{1,2})?[€$£])$/.test(i.label) && i.y >= y - 5 && i.y <= y + height)
       text = amounts[0]?.label ?? ''
       return Boolean(text)
     }, { timeout: 5000, interval: 700 }).catch(() => {})
@@ -1663,6 +1663,56 @@ class BankTransferSepaIndividualPage extends BasePage {
     if (over.replace(/\D/g, '') !== '100001') throw new Error(`TC5866: expected 100001 after delete + 1, got "${over}"`)
     await browser.waitUntil(async () => !(await enabled()), { timeout: 8000, timeoutMsg: `TC5866: Review Payment stays enabled at ${over}, above the €100,000 limit` })
     console.log(`[SEPA] TC5866 iOS: ${atLimit} Review enabled, ${over} Review disabled`)
+  }
+
+  /**
+   * The wallet balance and fee on the make payment screen: "Balance: $5,573.46  |  Fee: $10.00", or on a device with a
+   * European region "Balance: 5.573,46 $  |  Fee: 10,00 $".
+   */
+  private async makePaymentBalanceAndFee() {
+    const line = (await this.screenTexts()).map((i) => i.label).find((l) => /Balance:/.test(l)) ?? ''
+    const number = (name: string) => {
+      const shown = (line.match(new RegExp(`${name}:[^\\d|]*([\\d.,]+)`)) ?? ['', ''])[1]
+      if (!shown) return NaN
+      const cents = /[.,]\d{2}$/.test(shown) ? shown.slice(-2) : '00'
+      return Number(`${(cents === '00' && !/[.,]00$/.test(shown) ? shown : shown.slice(0, -3)).replace(/\D/g, '')}.${cents}`)
+    }
+    return { line, balance: number('Balance'), fee: number('Fee') }
+  }
+
+  /** Clears the make payment amount with the keyboard and types a whole number; returns what the field shows. */
+  private async retypeAmount(value: number) {
+    const shown = (await this.makePaymentAmountText()).replace(/\D/g, '')
+    if (Number(shown) > 0) for (let i = 0; i < shown.length; i += 1) await this.pressAmountKey('delete')
+    for (const k of String(value)) await this.pressAmountKey(k)
+    await browser.pause(1500)
+    const text = await this.makePaymentAmountText()
+    if (text.replace(/\D/g, '') !== String(value)) throw new Error(`typing ${value} shows "${text}" (iOS)`)
+    return text
+  }
+
+  private async expectReview(enabled: boolean, message: string) {
+    const isEnabled = async () => String(await this.makePaymentReview.getAttribute('enabled')) === 'true'
+    await browser.waitUntil(async () => (await isEnabled()) === enabled, { timeout: 10000, interval: 700, timeoutMsg: message })
+    await browser.pause(1500)
+    if ((await isEnabled()) !== enabled) throw new Error(message)
+  }
+
+  /**
+   * Lead TC5838 (iOS 2.26): on a SEPA payment, Review Payment is enabled for an amount the EUR wallet covers and
+   * disabled for the first whole euro above its balance. Review is never tapped; nothing is paid.
+   */
+  public async verifySepaAboveBalanceBlockedIOS() {
+    await this.openSepaAmountInputIOS()
+    await browser.pause(1500)
+    await this.retypeAmount(2)
+    await this.expectReview(true, 'TC5838: Review Payment is disabled for €2, which the wallet covers (iOS)')
+    const { line, balance } = await this.makePaymentBalanceAndFee()
+    if (!(balance > 2)) throw new Error(`TEST_PRECONDITION: TC5838 needs a wallet with more than €2, shows "${line}" (iOS)`)
+    if (balance >= 99999) throw new Error(`TEST_PRECONDITION: TC5838: the balance (${line}) is at the €100,000 limit, so the limit could block the amount (iOS)`)
+    const over = await this.retypeAmount(Math.floor(balance) + 1)
+    await this.expectReview(false, `TC5838: Review Payment stays enabled for ${over}, above "${line}" (iOS)`)
+    console.log(`[SEPA] TC5838 iOS: "${line}"; €2 Review enabled, ${over} Review disabled; screen: ${(await this.screenTexts()).map((i) => i.label).slice(0, 30).join(' | ')}`)
   }
 }
 

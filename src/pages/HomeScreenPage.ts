@@ -3140,6 +3140,31 @@ class HomeScreenPage extends BasePage {
     if (bad.length) throw new Error(`TC6023: times are not in 24-hour form (HH:mm): ${bad.join(', ')} (iOS)`)
     return times
   }
+
+  /**
+   * Lead TC6024 (iOS 2.26, device in New York): Recent Activity shows transaction dates in the device's time zone.
+   * `known` are the UTC times of transactions the account has; each one listed must read as that moment in New York.
+   */
+  async verifyTransactionTimesInNewYorkIOS(known: string[]) {
+    await this.recentActivityHeader.waitForExist({ timeout: 30000, timeoutMsg: 'TEST_PRECONDITION: Home shows no Recent Activity (iOS)' })
+    await browser.pause(2000)
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const shown = [...new Set([...src.matchAll(/(?:label|value)="([^"]{0,60})"/g)].map((m) => m[1]))].filter((l) => /\b\d{1,2}:\d{2}\b/.test(l))
+    const stamp = (utc: string, timeZone: string) => {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(new Date(utc))
+      const part = (type: string) => parts.find((x) => x.type === type)?.value ?? ''
+      return `${part('day')} ${part('month')}, ${part('hour')}:${part('minute')}`
+    }
+    const rows = known.map((utc) => ({ local: stamp(utc, 'America/New_York'), inUtc: stamp(utc, 'UTC') }))
+    console.log(`[Home] TC6024 shown: ${shown.slice(0, 8).join(' | ')}; expected in New York: ${rows.map((r) => `${r.local} (UTC ${r.inUtc})`).join(' | ')}`)
+    const has = (text: string) => shown.some((l) => l.replace(/^(\d{2})\. /, '$1 ').includes(text)) // "10. Dec" in some regions
+    const unconverted = rows.filter((r) => has(r.inUtc))
+    if (unconverted.length) throw new Error(`TC6024: times stay in UTC on a device in New York: ${unconverted.map((r) => r.inUtc).join(', ')} (iOS)`)
+    const converted = rows.filter((r) => has(r.local))
+    if (!converted.length) throw new Error(`TEST_PRECONDITION: TC6024: Recent Activity lists none of the known transactions (shows ${shown.slice(0, 8).join(' | ')}) (iOS)`)
+    return converted
+  }
 }
 
 export default new HomeScreenPage()

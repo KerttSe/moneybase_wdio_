@@ -176,6 +176,8 @@ jobs:
                 'TC5834.payees.contactDetails.spec.ts',
                 'TC5835_TC5836_+2.bankTransfer.sepa.individual.spec.ts',
                 'TC5387_TC5841_TC5842.bankTransfer.sepaAmountLength.spec.ts',
+                'TC5838.bankTransfer.sepaAboveBalance.spec.ts',
+                'TC6024.timeZone.transactionDates.spec.ts',
                 'TC5840.bankTransfer.sepaReferenceLimit.spec.ts',
                 'TC5879.bankTransfer.sepaNoFee.spec.ts',
                 'TC5830_TC5843_TC6052.bankTransfer.sepaReviewClose.spec.ts',
