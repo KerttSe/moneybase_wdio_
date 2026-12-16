@@ -1714,6 +1714,30 @@ class BankTransferSepaIndividualPage extends BasePage {
     await this.expectReview(false, `TC5838: Review Payment stays enabled for ${over}, above "${line}" (iOS)`)
     console.log(`[SEPA] TC5838 iOS: "${line}"; €2 Review enabled, ${over} Review disabled; screen: ${(await this.screenTexts()).map((i) => i.label).slice(0, 30).join(' | ')}`)
   }
+
+  /**
+   * Lead TC5877 (iOS 2.26): on a SWIFT payment the fee counts: an amount that fits the balance together with the fee
+   * keeps Review Payment enabled; one that fits the balance alone, but not with the fee, disables it. Review is never
+   * tapped; nothing is paid.
+   */
+  public async verifySwiftAboveBalanceWithFeeBlockedIOS(payee: string) {
+    // The fee depends on the amount ($10.00 for $20, $17.50 for $5,588), so it is read again after each amount.
+    const typeAndReadFee = async (value: number) => {
+      const shown = await this.retypeAmount(value)
+      await browser.waitUntil(async () => (await this.makePaymentBalanceAndFee()).fee > 0, { timeout: 30000, interval: 1000, timeoutMsg: `TC5877: no SWIFT fee is shown after typing ${value} (iOS)` })
+      await browser.pause(1500)
+      return { shown, ...(await this.makePaymentBalanceAndFee()) }
+    }
+    await this.openMakePaymentForPayee(payee)
+    const small = await typeAndReadFee(20)
+    if (!(small.balance > 100)) throw new Error(`TEST_PRECONDITION: TC5877 needs a balance above 100, shows "${small.line}" (iOS)`)
+    const over = await typeAndReadFee(Math.floor(small.balance) - 1)
+    if (!(over.fee >= 3)) throw new Error(`TEST_PRECONDITION: TC5877 needs a fee of 3 or more, shows "${over.line}" (iOS)`)
+    await this.expectReview(false, `TC5877: Review Payment stays enabled for ${over.shown}: "${over.line}" covers the amount but not the fee (iOS)`)
+    const fits = await typeAndReadFee(Math.floor(over.balance - over.fee) - 1)
+    await this.expectReview(true, `TC5877: Review Payment is disabled for ${fits.shown}, which "${fits.line}" covers with the fee (iOS)`)
+    console.log(`[SEPA] TC5877 iOS: ${over.shown} Review disabled ("${over.line}"); ${fits.shown} Review enabled ("${fits.line}")`)
+  }
 }
 
 export default new BankTransferSepaIndividualPage()

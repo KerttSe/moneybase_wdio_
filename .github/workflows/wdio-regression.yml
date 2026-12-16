@@ -187,6 +187,7 @@ jobs:
                 'TC5849.bankTransfer.swift.individual.spec.ts',
                 'TC5855.crossBorder.swift.retail.spec.ts',
                 'TC5852.crossBorder.feeOffline.spec.ts',
+                'TC5877.bankTransfer.swiftAboveBalanceWithFee.spec.ts',
                 'TC5854.crossBorder.eurWalletToUsd.spec.ts',
                 'TC5856.crossBorder.sameCurrencyNoFx.spec.ts',
                 'TC5683.transactionDetails.uploadActionList.spec.ts',
