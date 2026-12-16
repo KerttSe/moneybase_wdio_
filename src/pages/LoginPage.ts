@@ -1388,12 +1388,23 @@ private async logOutRememberedIOSUserIfShown() {
 /** Biometric specs set this to answer the Face ID / Touch ID offer themselves (called once); otherwise it is skipped. */
 onIOSBiometricOffer?: () => Promise<void>
 
-/** Biometric sessions cannot auto-accept alerts, so the notifications prompt stays over the login screens: decline it. */
+/** How the notifications prompt is answered in a session without auto-accepted alerts, and how often it was shown. */
+iosNotificationsAnswer: 'allow' | 'decline' = 'decline'
+iosNotificationsPrompts = 0
+
+/** Biometric sessions cannot auto-accept alerts, so the notifications prompt stays over the login screens: answer it. */
 private async declineIOSNotificationsPromptIfShown() {
   const caps = browser.capabilities as Record<string, unknown>
   if (!browser.isIOS || (caps['appium:autoAcceptAlerts'] ?? caps.autoAcceptAlerts)) return false
   const prompt = $('-ios predicate string:type == "XCUIElementTypeAlert" AND label CONTAINS "Send You Notifications"')
   if (!(await prompt.isExisting().catch(() => false))) return false
+  this.iosNotificationsPrompts += 1
+  if (this.iosNotificationsAnswer === 'allow') {
+    await $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Allow"').click()
+    console.log('[LoginPage] allowed the iOS notifications prompt')
+    await browser.pause(800)
+    return true
+  }
   await $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Don’t Allow", "Don\'t Allow"}').click()
     .catch(() => browser.dismissAlert().catch(() => {}))
   console.log('[LoginPage] declined the iOS notifications prompt')

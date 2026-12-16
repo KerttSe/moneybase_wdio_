@@ -164,6 +164,7 @@ const deviceSettingsBySpec: Record<string, { locale?: string; timezone?: string;
   'permissions.notificationsAllow.spec.ts': { autoGrantPermissions: false },
   'permissions.notificationsDeny.spec.ts': { autoGrantPermissions: false },
   // iOS prompts and alerts are left for the spec to answer.
+  'permissions.pushPromptDecline.spec.ts': { systemPrompts: true },
   'profilePicture.cameraDenied.spec.ts': { systemPrompts: true },
   'biometrics.faceId.spec.ts': { biometric: true },
   'biometrics.declineOffer.spec.ts': { biometric: true },
