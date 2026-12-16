@@ -145,11 +145,11 @@ export default class TransactionsPage extends BasePage {
     await this.tap(row)
     await $('//android.widget.EditText[.//*[@text="Add personal note"]]').waitForDisplayed({ timeout: 15000, timeoutMsg: 'Transaction details did not open' })
   }
-  /** iOS 2.26: opens the first Home Recent Activity row (same row as the TC3334 note check). */
-  async openFirstRecentTransactionIOS() {
+  /** iOS 2.26: opens the nth Home Recent Activity row (the first is the one of the TC3334 note check). */
+  async openFirstRecentTransactionIOS(nth = 1) {
     await HomeScreenPage.ensureHomeBeforeSectionLookup()
-    const row = $('(//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="To" or starts-with(@label,"Deposit") or starts-with(@label,"From") or starts-with(@label,"To ")]])[1]')
-    await row.waitForExist({ timeout: 20000, timeoutMsg: 'No transaction on Home Recent Activity (iOS)' })
+    const row = $('(//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="To" or starts-with(@label,"Deposit") or starts-with(@label,"From") or starts-with(@label,"To ")]])[' + nth + ']')
+    await row.waitForExist({ timeout: 20000, timeoutMsg: `No transaction ${nth} in Home Recent Activity (iOS)` })
     await this.tap(row)
     const input = $('-ios predicate string:type IN {"XCUIElementTypeTextField", "XCUIElementTypeTextView"} AND (placeholderValue == "Add personal note" OR value == "Add personal note" OR name CONTAINS[c] "personalNote")')
     await input.waitForExist({ timeout: 15000, timeoutMsg: 'Transaction details did not open (iOS)' })
