@@ -1,6 +1,7 @@
-import { $, browser } from '@wdio/globals'
+import { $, $$, browser } from '@wdio/globals'
 import BasePage from './BasePage'
 import { loginPage } from './LoginPage'
+import { pngRegionStats } from '../helpers/pngStats'
 import type { AuthData } from '../data/credentials'
 
 /** The in-app Apple Wallet prompt some starts show before Home (iOS 2.26). Nothing is ever added to Apple Wallet. */
@@ -114,6 +115,40 @@ class WalletPromptPage extends BasePage {
       }
     })
     return { prompt, info }
+  }
+
+  /**
+   * Lead TC5952: after the first login a user with several active cards chooses the card to add: the cards are listed,
+   * one is chosen already and tapping another one moves the choice to it. Add to Apple Wallet is never tapped.
+   */
+  async verifyChooseCardPromptIOS(auth: AuthData) {
+    await this.lookAtFirstLoginPrompt(auth, 'TC5952', async () => {
+      const prompt = await this.labels()
+      console.log(`[WalletPrompt] TC5952 iOS: ${prompt.map((l) => l.replace(/\d{4,}/g, (d) => `..${d.slice(-2)}`)).join(' | ')}`)
+      if (!prompt.includes('Choose a card to add')) throw new Error(`TC5952: the prompt offers no choice of cards: ${prompt.join(' | ')} (iOS)`)
+      const rows = await $$('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "Card **"').getElements()
+      if (rows.length < 2) throw new Error(`TEST_PRECONDITION: TC5952 needs two or more cards, the prompt lists ${rows.length} (iOS)`)
+      const places: { y: number; height: number }[] = []
+      for (const row of rows) places.push(await browser.getElementRect(row.elementId))
+      const { width, height } = await browser.getWindowRect()
+      // The chosen card has a green mark at the right end of its row, the others an empty circle.
+      const marks = async () => {
+        const shot = Buffer.from(await browser.takeScreenshot(), 'base64')
+        return places.map((place) => {
+          const [x, y] = [width - 32, place.y + place.height]
+          const [r, g] = pngRegionStats(shot, 2, [(x - 12) / width, (y - 12) / height, (x + 12) / width, (y + 12) / height]).mean
+          return g > r + 40
+        })
+      }
+      const before = await marks()
+      await browser.execute('mobile: tap', { x: Math.round(width / 2), y: Math.round(places[1].y + places[1].height) })
+      await browser.pause(1500)
+      const after = await marks()
+      console.log(`[WalletPrompt] TC5952 iOS ${rows.length} cards, chosen before: ${before.join('/')}, after tapping the second: ${after.join('/')}`)
+      if (before.filter(Boolean).length !== 1 || !before[0]) throw new Error(`TC5952: the first card is not the only one chosen at the start: ${before.join('/')} (iOS)`)
+      if (after.filter(Boolean).length !== 1 || !after[1]) throw new Error(`TC5952: tapping the second card did not choose it: ${after.join('/')} (iOS)`)
+      if (!(await this.byLabel('Add to Apple Wallet').isExisting().catch(() => false))) throw new Error('TC5952: the prompt has no Add to Apple Wallet (iOS)')
+    })
   }
 }
 
