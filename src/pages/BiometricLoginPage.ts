@@ -194,6 +194,24 @@ class BiometricLoginPage extends BasePage {
     await this.answer('pass', 'TC5459')
     await this.waitForHome('TC5459: Face ID turned on again does not open Home (iOS)')
   }
+
+  /** Lead TC5463: Settings > Rate us on the App Store leaves the app for the App Store. Nothing is rated. */
+  async verifyRateUsOpensAppStore() {
+    await authenticationPage.openSettings()
+    const row = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Rate us on the App Store"')
+    await row.waitForExist({ timeout: 15000, timeoutMsg: 'TC5463: Settings have no "Rate us on the App Store" (iOS)' })
+    await row.click()
+    let opened = ''
+    await browser.waitUntil(async () => {
+      const info = (await browser.execute('mobile: activeAppInfo').catch(() => ({}))) as { bundleId?: string }
+      opened = String(info?.bundleId ?? '')
+      return !!opened && opened !== this.bundleId
+    }, { timeout: 20000, interval: 1000 }).catch(() => {})
+    await browser.pause(3000)
+    console.log(`[Settings] TC5463 iOS Rate us opened ${opened}: ${await this.labels()}`)
+    await browser.activateApp(this.bundleId)
+    if (opened !== 'com.apple.AppStore') throw new Error(`TC5463: Rate us opened ${opened}, not the App Store (iOS)`)
+  }
 }
 
 export default new BiometricLoginPage()
