@@ -1422,11 +1422,22 @@ private async skipIOSBiometricOfferIfShown() {
   return true
 }
 
+/** Apple Wallet specs set this to look at the prompt shown after the first login (called once) before it is closed. */
+onIOSWalletPrompt?: () => Promise<void>
+
+private async showIOSWalletPromptToSpec() {
+  const look = this.onIOSWalletPrompt
+  if (!browser.isIOS || !look) return
+  this.onIOSWalletPrompt = undefined
+  await look()
+}
+
 /** 3) Optional: close ApplePay (in-app) */
 async closeApplePayIfVisible() {
   const visible = await this.applePayProposalCloseBtn.isExisting().catch(() => false)
   if (!visible) return
 
+  await this.showIOSWalletPromptToSpec()
   await this.tap(this.applePayProposalCloseBtn)
   await this.applePayProposalCloseBtn.waitForExist({ reverse: true, timeout: 10000 })
 }
@@ -1496,6 +1507,7 @@ async waitForHome(timeout = 30000) {
 	
 	    const applePayShown = await this.applePayProposalCloseBtn.isDisplayed().catch(() => false)
     if (applePayShown) {
+      await this.showIOSWalletPromptToSpec()
       await this.tap(this.applePayProposalCloseBtn).catch(() => {})
       await browser.pause(500)
     }
