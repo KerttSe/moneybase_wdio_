@@ -362,6 +362,42 @@ class AppLifecyclePage {
     await portrait('the mobile number screen', register)
   }
 
+  /**
+   * Lead TC5676 (iOS 2.26): logged in, Home and Cards stay portrait when the device is rotated. Safari is rotated first:
+   * it has to turn to landscape, which proves that this device really rotates. The device is put back to portrait.
+   */
+  async verifyLoggedInScreensStayPortraitIOS() {
+    const caps = browser.capabilities as Record<string, unknown>
+    const app = String(caps['appium:bundleId'] || caps.bundleId || process.env.BS_IOS_BUNDLE_ID || 'com.moneybase.quality')
+    const rotate = async () => {
+      const refused = await browser.setOrientation('LANDSCAPE').then(() => false).catch((e) => {
+        if (!/Unable To Rotate Device/i.test(String(e))) throw e
+        return true
+      })
+      await browser.pause(2500)
+      const { width, height } = await browser.getWindowSize()
+      await browser.setOrientation('PORTRAIT').catch(() => undefined)
+      await browser.pause(1500)
+      return { refused, width, height }
+    }
+    await browser.execute('mobile: activateApp', { bundleId: 'com.apple.mobilesafari' })
+    await browser.pause(3000)
+    const safari = await rotate()
+    await browser.execute('mobile: activateApp', { bundleId: app })
+    await HomeScreenPage.waitForHomeLoaded()
+    console.log(`[TC5676] iOS Safari after rotating: ${safari.width}x${safari.height}, refused=${safari.refused}`)
+    if (safari.refused || safari.width <= safari.height) throw new Error('TEST_PRECONDITION: TC5676: Safari did not turn to landscape, so rotation cannot be checked on this device (iOS)')
+    const check = async (where: string) => {
+      const seen = await rotate()
+      console.log(`[TC5676] iOS ${where} after rotating: ${seen.width}x${seen.height}, refused=${seen.refused}`)
+      if (seen.width > seen.height) throw new Error(`TC5676: ${where} turned to landscape (${seen.width}x${seen.height}) when the device was rotated (iOS)`)
+    }
+    await check('Home')
+    await $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Cards"').click()
+    await browser.pause(3000)
+    await check('Cards')
+  }
+
   async verifyAppStaysPortraitWhenRotatedAndroid() {
     await browser.switchContext('NATIVE_APP')
     const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]')

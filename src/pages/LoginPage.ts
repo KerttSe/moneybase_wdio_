@@ -1262,6 +1262,7 @@ get payRootAndroid() {
       if (browser.isAndroid && this.closeVerificationRequired && await this.dismissVerificationRequiredIfShownAndroid()) return false
       await this.dismissPostOtpPopupAndroidOnce()
       if (browser.isIOS) {
+        await this.declineIOSNotificationsPromptIfShown()
         await this.dismissIOSAlerts()
         await this.dismissIOSPermissionAlertsIfPresent().catch(() => false)
         if (await this.isVerificationModalPresentIOS()) return true
@@ -1384,12 +1385,35 @@ private async logOutRememberedIOSUserIfShown() {
   return true
 }
 
+/** Biometric specs set this to answer the Face ID / Touch ID offer themselves (called once); otherwise it is skipped. */
+onIOSBiometricOffer?: () => Promise<void>
+
+/** Biometric sessions cannot auto-accept alerts, so the notifications prompt stays over the login screens: decline it. */
+private async declineIOSNotificationsPromptIfShown() {
+  const caps = browser.capabilities as Record<string, unknown>
+  if (!browser.isIOS || (caps['appium:autoAcceptAlerts'] ?? caps.autoAcceptAlerts)) return false
+  const prompt = $('-ios predicate string:type == "XCUIElementTypeAlert" AND label CONTAINS "Send You Notifications"')
+  if (!(await prompt.isExisting().catch(() => false))) return false
+  await $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Don’t Allow", "Don\'t Allow"}').click()
+    .catch(() => browser.dismissAlert().catch(() => {}))
+  console.log('[LoginPage] declined the iOS notifications prompt')
+  await browser.pause(800)
+  return true
+}
+
 /** Skips the Face ID / Touch ID offer shown after login on a device with biometrics enrolled. */
 private async skipIOSBiometricOfferIfShown() {
   if (!browser.isIOS) return false
+  if (await this.declineIOSNotificationsPromptIfShown()) return true
   // The offer is a modal ("Log in with Face ID" / "Use Face ID" / "Skip for now"); element types vary by build.
   const offer = $('-ios predicate string:label CONTAINS[c] "Face ID" OR label CONTAINS[c] "Touch ID"')
   if (!(await offer.isExisting().catch(() => false))) return false
+  if (this.onIOSBiometricOffer) {
+    const handle = this.onIOSBiometricOffer
+    this.onIOSBiometricOffer = undefined
+    await handle()
+    return true
+  }
   const skip = $('-ios predicate string:name == "modal_button_secondary" OR label IN[c] {"Skip for now", "Skip", "Not now", "Not Now", "Maybe later", "Later", "No thanks"}')
   if (!(await skip.isExisting().catch(() => false))) return false
   await this.tap(skip)
