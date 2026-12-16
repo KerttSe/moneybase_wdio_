@@ -1410,6 +1410,8 @@ export default class OnboardingPage extends BasePage {
         }
 
         if (round === 0) {
+          // iOS 2.26 asks for the passcode once and goes on to the SMS code; only an older build asks for it again.
+          if (await browser.waitUntil(isOtpShown, { timeout: 25000, interval: 1000 }).then(() => true).catch(() => false)) return
           await this.waitForIOSPinRoundSettle(isOtpShown)
           if (await isOtpShown()) return
           continue
@@ -1534,17 +1536,21 @@ export default class OnboardingPage extends BasePage {
   }
 
   private async tapIOSKeypadDigitByCoordinates(digit: string) {
+    // The passcode creation keypad is not in the page source, so its keys are tapped by position. On a 393x852 iPhone it is
+    // the login keypad (75 high keys, 91 apart) 71 points higher: rows start at y 335, 426, 517 and 608. Measured from the
+    // dots in session videos on 2026-12-16; these are the row centres (372, 463, 554, 645).
+    const [row1, row2, row3, row4] = [0.437, 0.543, 0.65, 0.757]
     const positions: Record<string, [number, number]> = {
-      '1': [0.25, 0.58],
-      '2': [0.5, 0.58],
-      '3': [0.75, 0.58],
-      '4': [0.25, 0.68],
-      '5': [0.5, 0.68],
-      '6': [0.75, 0.68],
-      '7': [0.25, 0.78],
-      '8': [0.5, 0.78],
-      '9': [0.75, 0.78],
-      '0': [0.5, 0.88],
+      '1': [0.25, row1],
+      '2': [0.5, row1],
+      '3': [0.75, row1],
+      '4': [0.25, row2],
+      '5': [0.5, row2],
+      '6': [0.75, row2],
+      '7': [0.25, row3],
+      '8': [0.5, row3],
+      '9': [0.75, row3],
+      '0': [0.5, row4],
     }
 
     const position = positions[digit]

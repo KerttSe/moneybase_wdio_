@@ -40,8 +40,21 @@ class AmlQuestionnairePage extends BasePage {
   async openFromHome() {
     if (await this.welcome.isExisting().catch(() => false)) return
     // Same path as TC5943: Home > the wallet's IBAN / Details control opens the questionnaire for a new applicant.
+    // Right after onboarding the tap sometimes lands while Home is still settling and nothing opens: wait and retry,
+    // the second time on the info icon next to Details.
     await home.verifyNoIbanBeforeApprovalIOS()
-    await this.welcome.waitForExist({ timeout: 20000, timeoutMsg: 'Details did not open the questionnaire welcome (iOS)' })
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (await this.welcome.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)) return
+      console.log(`[AML] Details did not open the questionnaire (attempt ${attempt + 1}); retrying`)
+      await browser.pause(4000)
+      const control = attempt === 0
+        ? $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "info.circle" OR name == "info.circle")')
+        : $('-ios predicate string:(type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND label == "Details"')
+      const target = (await control.isExisting().catch(() => false)) ? control
+        : $('-ios predicate string:(type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND label == "Details"')
+      await this.tap(target).catch(() => {})
+    }
+    await this.welcome.waitForExist({ timeout: 10000, timeoutMsg: 'Details did not open the questionnaire welcome (iOS)' })
   }
 
   /** Lead TC5348: the welcome screen explains the questions and offers Continue, which opens the first question. */
@@ -174,6 +187,93 @@ class AmlQuestionnairePage extends BasePage {
     }
     await this.log('final step')
     if (!(await depositNow.isExisting().catch(() => false))) throw new Error('TC5353: the questionnaire did not end on Deposit Now (iOS)')
+  }
+
+  /**
+   * Lead TC5354: answers are kept after leaving mid-way. Main purpose (two answers) and net annual income are answered,
+   * the app is closed on the expected deposit step and opened again (passcode typed), Details opens the questionnaire
+   * again and the main purpose and income rows still show as chosen. Nothing is submitted.
+   */
+  async verifyAnswersKeptAfterRelaunchIOS(pin: string, a = 'Purchase of goods', b = 'Foreign Exchange', income = '€10,000 - €25,000') {
+    const cont = $('~modal_button_primary')
+    await this.tap(cont)
+    await this.option(a).waitForExist({ timeout: 20000, timeoutMsg: 'TC5354: Continue did not open the main purpose question (iOS)' })
+    const plain = { a: await this.cellLook(a), b: await this.cellLook(b), other: await this.cellLook('Investments') }
+    await this.tapOption(a)
+    await this.tapOption(b)
+    if (!(await this.nextMovesOn('MAIN PURPOSE'))) throw new Error('TC5354: Next did not move on from main purpose (iOS)')
+    await this.option(income).waitForExist({ timeout: 20000 })
+    const plainIncome = await this.cellLook(income)
+    await this.tapOption(income)
+    if (!(await this.nextMovesOn('NET ANNUAL INCOME'))) throw new Error('TC5354: Next did not move on from net annual income (iOS)')
+    await $('-ios predicate string:label == "Estimate total deposit in a year"').waitForExist({ timeout: 20000 })
+    const caps = browser.capabilities as Record<string, unknown>
+    const app = String(caps['appium:bundleId'] || caps.bundleId || process.env.BS_IOS_BUNDLE_ID || 'com.moneybase.quality')
+    await browser.terminateApp(app)
+    await browser.pause(2000)
+    await browser.activateApp(app)
+    // An unverified applicant is met by the identity sheet after the passcode; it is always closed, never continued.
+    const identitySheet = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Verify your identity"')
+    const landed = async () => (await identitySheet.isExisting().catch(() => false)) || (await $('~home_screen_view').isExisting().catch(() => false)) || (await this.welcome.isExisting().catch(() => false))
+      || (await this.option(a).isExisting().catch(() => false)) || (await $('-ios predicate string:label == "Estimate total deposit in a year"').isExisting().catch(() => false))
+    await $('~loginKeyPad_1').waitForExist({ timeout: 40000 }).catch(() => {})
+    if (!(await landed())) {
+      await browser.pause(1500)
+      for (const d of pin) {
+        const label = $(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${d}"`)
+        if (await label.isExisting().catch(() => false)) await label.click()
+        else await $(`~loginKeyPad_${d}`).click()
+        await browser.pause(700)
+      }
+      await browser.waitUntil(landed, { timeout: 30000, interval: 1000, timeoutMsg: 'TC5354: after relaunch and the passcode neither Home nor the questionnaire showed (iOS)' })
+    }
+    if (await identitySheet.isExisting().catch(() => false)) {
+      await $('~modal_button_close').click()
+      await $('~home_screen_view').waitForExist({ timeout: 30000, timeoutMsg: 'TC5354: closing the identity sheet after relaunch did not show Home (iOS)' })
+    }
+    await this.log('after relaunch')
+    if (await $('~home_screen_view').isExisting().catch(() => false)) await this.openFromHome()
+    const welcomeAgain = await this.welcome.isExisting().catch(() => false)
+    if (welcomeAgain) {
+      await this.tap(cont)
+      await browser.pause(2000)
+    }
+    await this.log('reopened')
+    const resumedAtDeposit = await $('-ios predicate string:label == "Estimate total deposit in a year"').isExisting().catch(() => false)
+      && !(await this.option(a).isExisting().catch(() => false)) && !(await this.option(income).isExisting().catch(() => false))
+    console.log(`[AML] TC5354 reopened: welcome shown=${welcomeAgain}, at "Expected deposit"=${resumedAtDeposit}`)
+    // Back to main purpose if the questionnaire reopened further on.
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "BackButton" OR label == "Back" OR name == "chevron.left")')
+    for (let i = 0; i < 3 && !(await this.option(a).isExisting().catch(() => false)); i += 1) {
+      if (await this.option(income).isExisting().catch(() => false)) {
+        const keptIncome = (await this.cellLook(income)) !== plainIncome
+        console.log(`[AML] TC5354 income ${income} chosen after relaunch=${keptIncome}`)
+        if (!keptIncome) throw new Error('TC5354: the net annual income answer was not kept after leaving mid-way (iOS)')
+      }
+      if (await back.isExisting().catch(() => false)) await back.click().catch(() => {})
+      else {
+        // No back button on 2.26: try the edge swipe.
+        const { width, height } = await browser.getWindowRect()
+        await browser.execute('mobile: dragFromToForDuration', {
+          fromX: 1, fromY: Math.round(height / 2), toX: Math.round(width * 0.8), toY: Math.round(height / 2), duration: 0.3,
+        }).catch(() => {})
+      }
+      await browser.pause(1500)
+    }
+    await this.log('after going back')
+    if (!(await this.option(a).isExisting().catch(() => false))) {
+      // The app has no way back to the answered questions. Its first opening began at main purpose; with the two answers
+      // kept it must now begin at the first unanswered question, not at the answered ones.
+      if (!resumedAtDeposit) throw new Error('TC5354: after relaunch the questionnaire neither shows the earlier answers nor continues at the first unanswered question (iOS)')
+      console.log('[AML] TC5354 after relaunch: continues at "Expected deposit", main purpose and net annual income are not asked again; no way back to them')
+      return
+    }
+    const keptA = (await this.cellLook(a)) !== plain.a
+    const keptB = (await this.cellLook(b)) !== plain.b
+    const otherSame = (await this.cellLook('Investments')) === plain.other
+    console.log(`[AML] TC5354 after relaunch: ${a}=${keptA}, ${b}=${keptB}, unchosen row unchanged=${otherSame}`)
+    if (!otherSame) throw new Error('TEST_PRECONDITION: TC5354: an unchosen row looks different after relaunch, so the look comparison is not reliable (iOS)')
+    if (!keptA || !keptB) throw new Error(`TC5354: main purpose answers were not kept after leaving mid-way (${a}=${keptA}, ${b}=${keptB}) (iOS)`)
   }
 }
 
