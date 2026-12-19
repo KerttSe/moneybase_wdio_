@@ -335,6 +335,42 @@ private get payProcessingBtnIOS() {
     return { field, first, second }
   }
 
+  /**
+   * Lead TC6095 (Android 2.28, device region de_DE): amounts stay correct with a decimal-comma region. On Card Deposit a
+   * typed 10 and then 25 move "New Balance" up by exactly 15, the field shows 25, and the fee reads as zero. Continue is
+   * never tapped; the screen is left with Back.
+   */
+  async verifyDecimalCommaRegionAmountsAndroid() {
+    const lineText = async () => (await this.textsAndroid()).find((t) => /new balance/i.test(t)) || ''
+    // "New Balance: €101065.12 | Fee: € 0.00" in English format, or "101.065,12 €" in German format.
+    const num = (raw: string) => {
+      const v = raw.replace(/[^\d.,]/g, '')
+      if (/,\d{2}$/.test(v)) return Number(v.replace(/\./g, '').replace(',', '.'))
+      return Number(v.replace(/,/g, ''))
+    }
+    const parts = (text: string) => ({
+      balance: ((text.match(/New Balance:?\s*([^|]+)/i) || [])[1] || '').trim(),
+      fee: ((text.match(/Fee:?\s*(.+)$/i) || [])[1] || '').trim(),
+    })
+    await this.enterAmount(10)
+    await browser.hideKeyboard().catch(() => {})
+    await browser.waitUntil(async () => (await lineText()) !== '', { timeout: 15000, interval: 500, timeoutMsg: 'TC6095: Card Deposit shows no New Balance after typing an amount (Android)' })
+    const first = await lineText()
+    await this.enterAmount(25)
+    await browser.hideKeyboard().catch(() => {})
+    await browser.waitUntil(async () => (await lineText()) !== first, { timeout: 10000, interval: 500 }).catch(() => {})
+    const second = await lineText()
+    const field = String(await this.amountInput.getText().catch(() => ''))
+    console.log(`[AddFunds] TC6095 Android de_DE: field "${field}", 10 -> "${first}", 25 -> "${second}"`)
+    const a = parts(first); const b = parts(second)
+    if (field.replace(/[^\d]/g, '') !== '25') throw new Error(`TC6095: the amount field shows "${field}" for 25 (Android)`)
+    const diff = Math.round((num(b.balance) - num(a.balance)) * 100) / 100
+    if (!Number.isFinite(diff) || diff !== 15) throw new Error(`TC6095: New Balance did not follow the amount (10 -> ${a.balance}, 25 -> ${b.balance}) (Android)`)
+    if (b.fee && num(b.fee) !== 0) throw new Error(`TC6095: the fee reads "${b.fee}" (Android)`)
+    await browser.back().catch(() => {})
+    return { field, first, second }
+  }
+
   async verifyContinueEnabled(enabled: boolean) {
     await this.amountInput.waitForExist({ timeout: 10000 })
     if (browser.isIOS && !enabled && await this.continueBtn.isEnabled().catch(() => false)) {
