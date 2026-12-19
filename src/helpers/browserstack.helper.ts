@@ -55,7 +55,7 @@ export async function setBrowserStackSessionStatus(
  * Switches the BrowserStack device's network mid-session (App Automate REST API), e.g. 'no-network' and back to 'reset'.
  * Offline checks need this; outside BrowserStack the test cannot control the network, so it stops as a precondition.
  */
-export async function setBrowserStackNetwork(profile: 'no-network' | 'reset') {
+export async function setBrowserStackNetwork(profile: 'no-network' | 'reset' | '4g-lte-good' | '3g-umts-good' | (string & {})) {
   const user = process.env.BROWSERSTACK_USERNAME
   const key = process.env.BROWSERSTACK_ACCESS_KEY
   if (process.env.BROWSERSTACK !== 'true' || !user || !key) {

@@ -491,6 +491,52 @@ class OfflinePage extends BasePage {
     if (await full.isExisting().catch(() => false)) throw new Error('TC5899: the full card number is shown after cancelling the passcode')
     console.log(`[TC5899] card stays masked (${last4}) after cancelling the passcode`)
   }
+
+  /**
+   * Lead TC6026 / TC6099 (Android 2.28): switching between Wi-Fi and mobile data while the app is in use keeps it
+   * working. On Home the BrowserStack network goes to a 4G profile, Transactions (View All) loads its list and the Cards
+   * and Pay tabs open; then back to Wi-Fi (reset) and Home, Transactions and Cards load again. No offline banner or alert.
+   */
+  async verifyNetworkSwitchKeepsAppWorkingAndroid() {
+    const { default: tx } = await import('./TransactionsPage')
+    const page = new tx()
+    const texts = async () => [...String(await browser.getPageSource().catch(() => '')).matchAll(/ text="([^"]{2,60})"/g)].map((m) => m[1])
+    const amountsShown = async () => (await texts()).filter((t) => /^[+-]\s?(€|\$|£)/.test(t)).length
+    const noOffline = async (where: string) => {
+      if (await this.offlineBanner.isExisting().catch(() => false)) throw new Error(`TC6099: the offline banner is shown ${where} (Android)`)
+      if (await this.offlineAlert.isExisting().catch(() => false)) throw new Error(`TC6099: an offline alert is shown ${where} (Android)`)
+    }
+    const round = async (label: string) => {
+      await HomeScreenPage.waitForHomeLoaded()
+      await page.tapShowAll()
+      await page.verifyTransactionsScreen()
+      await browser.waitUntil(async () => (await amountsShown()) >= 2, { timeout: 30000, interval: 1000, timeoutMsg: `TC6099: Transactions listed no amounts on ${label} (Android)` })
+      const n = await amountsShown()
+      await noOffline(`on Transactions with ${label}`)
+      await browser.back()
+      await browser.pause(1500)
+      // A business account's Pay tab is the Bank Transfer form itself (no pay_screen id).
+      for (const [tab, id, root] of [['Cards', 'navigation_button_cards', '//*[contains(@resource-id,"cards_screen")]'], ['Pay', 'navigation_button_pay', '//*[contains(@resource-id,"pay_screen") or @text="Review Payment" or @text="Select a Beneficiary"]']]) {
+        await $(`//*[contains(@resource-id,"${id}")]`).click()
+        await $(root).waitForExist({ timeout: 30000, timeoutMsg: `TC6099: the ${tab} tab did not open with ${label} (Android)` })
+        await browser.pause(1500)
+        await noOffline(`on ${tab} with ${label}`)
+      }
+      console.log(`[Offline] TC6099 ${label}: Transactions listed ${n} amounts, Cards and Pay opened`)
+      await $('//*[contains(@resource-id,"navigation_button_home")]').click().catch(() => {})
+      await browser.pause(1500)
+    }
+    try {
+      await HomeScreenPage.waitForHomeLoaded()
+      await setBrowserStackNetwork('4g-lte-good')
+      await round('mobile data (4G)')
+      await setBrowserStackNetwork('reset')
+      await round('Wi-Fi again')
+    } finally {
+      await setBrowserStackNetwork('reset').catch(() => {})
+    }
+  }
+
 }
 
 export default new OfflinePage()
