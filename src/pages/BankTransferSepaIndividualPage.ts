@@ -1027,6 +1027,38 @@ class BankTransferSepaIndividualPage extends BasePage {
     console.log('[TC6052] Back on the SEPA review returned to the amount screen with the amount kept (Android)')
   }
 
+  /**
+   * Lead TC6054 (Android 2.28): after a SEPA payment is sent, system Back on the result screen leaves the flow like the
+   * close action (no return to the amount or review screen) and the payment shows on Home. Sends `amount` EUR.
+   */
+  public async verifyBackOnResultLeavesFlowAndroid(amount: number | string = 1) {
+    if (!browser.isAndroid) return
+    await this.prepareSmokeSepaAndroid(amount)
+    await this.ensureSliderReadyAndroid()
+    await this.dragSliderToRightAndroid()
+    const texts = async () => [...String(await browser.getPageSource().catch(() => '')).matchAll(/ (?:text|content-desc|resource-id)="([^"]{2,80})"/g)].map((m) => m[1].split('/').pop() as string)
+    const otp = $('//*[contains(@text,"verification code") or contains(@text,"Verification code") or contains(@text,"Enter the code") or contains(@text,"SMS") or contains(@resource-id,"otp")]')
+    const result = $('//*[contains(@text,"Payment sent") or contains(@text,"Payment Sent") or contains(@text,"successful") or contains(@text,"Successful") or contains(@text,"on its way") or contains(@text,"Transfer sent") or contains(@resource-id,"success") or contains(@resource-id,"result") or @text="PAYMENT STATUS" or contains(@resource-id,"transactionDetails_button_back")]')
+    await browser.waitUntil(async () => (await result.isExisting().catch(() => false)) || (await otp.isExisting().catch(() => false)), {
+      timeout: 40000, interval: 1000, timeoutMsg: 'TC6054: no result screen after sliding to pay (Android)',
+    }).catch(async (e) => { console.log(`[TC6054] screen: ${[...new Set(await texts())].slice(0, 30).join(' | ')}`); throw e })
+    const resultTexts = [...new Set(await texts())]
+    console.log(`[TC6054] after slide: otp=${await otp.isExisting().catch(() => false)}; ${resultTexts.slice(0, 30).join(' | ')}`)
+    if (!(await result.isExisting().catch(() => false))) throw new Error('TEST_PRECONDITION: TC6054: an OTP screen came before the result (Android)')
+    await browser.back()
+    await browser.pause(2500)
+    const after = [...new Set(await texts())]
+    console.log(`[TC6054] after Back on the result: ${after.slice(0, 30).join(' | ')}`)
+    if (await result.isExisting().catch(() => false)) throw new Error('TC6054: Back left the result screen open (Android)')
+    const backInFlow = await $('//*[contains(@text,"Slide to") or contains(@content-desc,"Slide to") or contains(@text,"Review Payment") or contains(@text,"Review payment")]').isExisting().catch(() => false)
+    if (backInFlow) throw new Error('TC6054: Back on the result returned into the payment flow instead of leaving it (Android)')
+    const amountScreen = await $('//*[contains(@resource-id,"amount") and @class="android.widget.EditText"]').isExisting().catch(() => false)
+    if (amountScreen) throw new Error('TC6054: Back on the result returned to the amount screen (Android)')
+    await this.exitToHomeAfterPaymentAndroid()
+    await this.waitForMinusAmountHomeAndroid(amount, 30000)
+    console.log(`[TC6054] Back on the result left the flow; Home shows - €${Number(amount).toFixed(2)} (Android)`)
+  }
+
   public async sendSepaBySlideAndroid(amount: number | string = 11) {
     if (!browser.isAndroid) return
     await this.prepareSmokeSepaAndroid(amount)
