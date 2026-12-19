@@ -1122,6 +1122,13 @@ async enterOtp(code: string = '123456') {
 
     const skipShown = await this.biometricSkipForNowAndroid.isDisplayed().catch(() => false)
     if (!skipShown) return false
+    this.androidBiometricOffersSeen++
+    if (this.onAndroidBiometricOffer) {
+      const handle = this.onAndroidBiometricOffer
+      this.onAndroidBiometricOffer = undefined
+      await handle()
+      return true
+    }
 
     await this.biometricSkipForNowAndroid.click().catch(async () => {
       const loc = await this.biometricSkipForNowAndroid.getLocation()
@@ -1391,6 +1398,12 @@ private async logOutRememberedIOSUserIfShown() {
 
 /** Biometric specs set this to answer the Face ID / Touch ID offer themselves (called once); otherwise it is skipped. */
 onIOSBiometricOffer?: () => Promise<void>
+
+/** Android biometric specs set this to answer the fingerprint offer ("Skip for now" screen) themselves (called once). */
+onAndroidBiometricOffer?: () => Promise<void>
+
+/** How often the Android fingerprint offer ("Skip for now") appeared in this session. */
+androidBiometricOffersSeen = 0
 
 /** How the notifications prompt is answered in a session without auto-accepted alerts, and how often it was shown. */
 iosNotificationsAnswer: 'allow' | 'decline' = 'decline'

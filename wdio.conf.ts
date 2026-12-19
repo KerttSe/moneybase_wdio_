@@ -172,6 +172,7 @@ const deviceSettingsBySpec: Record<string, { locale?: string; timezone?: string;
   'profilePicture.cameraDenied.spec.ts': { systemPrompts: true },
   'biometrics.faceId.spec.ts': { biometric: true },
   'biometrics.declineOffer.spec.ts': { biometric: true },
+  'fingerprint.android.spec.ts': { biometric: true },
   'timeZone.transactionDates.spec.ts': { timezone: 'New_York' },
 }
 const deviceSettingsForSpec = (specName: string) => deviceSettingsBySpec[specName.replace(/^(?:(?:TC\d+|INV\d+|\+\d+)_?)+\./, '')]

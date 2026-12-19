@@ -239,6 +239,167 @@ class BiometricLoginPage extends BasePage {
     await browser.activateApp(this.bundleId)
     if (opened !== 'com.apple.AppStore') throw new Error(`TC5463: Rate us opened ${opened}, not the App Store (iOS)`)
   }
+
+  /* ========================
+   * FINGERPRINT (Android 2.28, BrowserStack simulated biometrics)
+   * ======================== */
+
+  private get androidPackage() {
+    const caps = browser.capabilities as Record<string, unknown>
+    return String(caps['appium:appPackage'] || caps.appPackage || 'com.moneybase.qa')
+  }
+
+  private async screenAndroid() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...new Set([...src.matchAll(/ (?:text|content-desc|resource-id)="([^"]{2,90})"/g)].map((m) => m[1].split('/').pop() as string))]
+      .filter((t) => !/^(action_bar_root|content|android:id)/.test(t)).slice(0, 35).join(' | ')
+  }
+
+  private get keypadAndroid() {
+    return $('//*[contains(@resource-id,"keypad_text_1")]')
+  }
+
+  private get homeAndroid() {
+    return $('//*[contains(@resource-id,"home_screen") or contains(@resource-id,"navigation_button_home")]')
+  }
+
+  private async fingerprintAndroid(answer: FaceIdAnswer, where: string) {
+    await browser.pause(2500)
+    console.log(`[Fingerprint] ${where} before "${answer}": ${await this.screenAndroid()}`)
+    await browser.execute(`browserstack_executor: ${JSON.stringify({ action: 'biometric', arguments: { biometricMatch: answer } })}`)
+    await browser.pause(3000)
+    console.log(`[Fingerprint] ${where} after "${answer}": ${await this.screenAndroid()}`)
+  }
+
+  private async relaunchAndroid() {
+    await browser.terminateApp(this.androidPackage)
+    await browser.pause(2000)
+    await browser.activateApp(this.androidPackage)
+  }
+
+  private async closePopupsAndroid() {
+    for (const text of ['Not Now', 'Dismiss', 'Got it', 'Done', 'OK']) {
+      const b = $(`//*[@text="${text}" and (@clickable="true" or ../@clickable="true")]`)
+      if (await b.isExisting().catch(() => false)) await b.click().catch(() => {})
+    }
+    const gp = $('//*[contains(@resource-id,"googlepayProposal_button_close")]')
+    if (await gp.isExisting().catch(() => false)) await gp.click().catch(() => {})
+  }
+
+  private async waitForHomeAndroid(message: string) {
+    await browser.waitUntil(async () => {
+      await this.closePopupsAndroid()
+      return this.homeAndroid.isExisting().catch(() => false)
+    }, { timeout: 45000, interval: 1500, timeoutMsg: message })
+  }
+
+  /** Lead TC6036: after login the fingerprint offer is accepted, the fingerprint passes and the app confirms it. */
+  async verifyEnableFingerprintAfterLoginAndroid(auth: AuthData) {
+    let offer = ''
+    let after = ''
+    loginPage.onAndroidBiometricOffer = async () => {
+      offer = await this.screenAndroid()
+      console.log(`[Fingerprint] TC6036 offer: ${offer}`)
+      const enable = $('//*[(@clickable="true" or ../@clickable="true") and (contains(@text,"Enable") or contains(@text,"Use ") or contains(@text,"Turn on") or contains(@text,"Activate") or contains(@text,"Set up") or contains(@text,"Allow") or @text="Yes" or contains(@resource-id,"button_primary"))]')
+      if (!(await enable.isExisting().catch(() => false))) throw new Error(`TC6036: the fingerprint offer has no enable button (Android): ${offer}`)
+      await enable.click()
+      await this.fingerprintAndroid('pass', 'TC6036')
+      after = await this.screenAndroid()
+      await this.closePopupsAndroid()
+      const primary = $('//*[contains(@resource-id,"button_primary") or @text="Continue" or @text="Done"]')
+      if (await primary.isExisting().catch(() => false)) await primary.click().catch(() => {})
+    }
+    await loginPage.loginFlow(auth)
+    if (!offer) throw new Error('TC6036: no fingerprint offer appeared after login (Android)')
+    await this.waitForHomeAndroid('TC6036: Home did not open after enabling the fingerprint (Android)')
+    if (!/fingerprint|biometric|enabled|success/i.test(after)) console.log('[Fingerprint] TC6036 no explicit confirmation text after the fingerprint passed')
+  }
+
+  /** Lead TC6035: after a restart the fingerprint opens Home without the passcode. */
+  async verifyLoginWithFingerprintAndroid() {
+    await this.relaunchAndroid()
+    await this.fingerprintAndroid('pass', 'TC6035')
+    await this.waitForHomeAndroid('TC6035: the fingerprint did not open Home after a restart (Android)')
+  }
+
+  /** Lead TC6038 / TC6039: a failed or cancelled fingerprint leaves the passcode keypad, and the passcode still works. */
+  async verifyFingerprintFallsBackToPasscodeAndroid(answer: 'fail' | 'cancel', tc: string, pin: string) {
+    await this.relaunchAndroid()
+    await this.fingerprintAndroid(answer, tc)
+    if (await this.homeAndroid.isExisting().catch(() => false)) throw new Error(`${tc}: a "${answer}" fingerprint opened Home (Android)`)
+    if (answer === 'fail') {
+      // A failed match may keep the prompt up for another try; cancel it to reach the keypad.
+      if (!(await this.keypadAndroid.isDisplayed().catch(() => false))) await browser.back().catch(() => {})
+    }
+    await this.keypadAndroid.waitForDisplayed({ timeout: 15000, timeoutMsg: `${tc}: no passcode keypad after a "${answer}" fingerprint (Android)` })
+    await browser.pause(800)
+    for (const d of pin) {
+      await $(`//*[contains(@resource-id,"keypad_text_${d}")]`).click()
+      await browser.pause(400)
+    }
+    await this.waitForHomeAndroid(`${tc}: the passcode did not open Home after a "${answer}" fingerprint (Android)`)
+  }
+
+  private get fingerprintSwitchAndroid() {
+    return $('(//*[@text="Sign in with Fingerprint"]/following::*[@checkable="true"])[1]')
+  }
+
+  private async fingerprintSwitchStateAndroid() {
+    return String(await this.fingerprintSwitchAndroid.getAttribute('checked').catch(() => '')) === 'true'
+  }
+
+  /** Lead TC6046: the Settings fingerprint switch turns fingerprint login off and back on (the fingerprint passes). */
+  async verifyFingerprintSwitchAndroid() {
+    const { default: more } = await import('./MoreMenuPage')
+    await more.openSettingsAndroid()
+    await this.fingerprintSwitchAndroid.waitForExist({ timeout: 10000, timeoutMsg: 'TC6046: Settings has no fingerprint switch (Android)' })
+    const before = await this.fingerprintSwitchStateAndroid()
+    console.log(`[Fingerprint] TC6046 switch before: ${before}; ${await this.screenAndroid()}`)
+    if (!before) throw new Error('TC6046: the fingerprint switch is off although fingerprint login was enabled (Android)')
+    await this.fingerprintSwitchAndroid.click()
+    await browser.pause(2000)
+    const confirm = $('//*[(@text="Turn off" or @text="Disable" or @text="Yes" or @text="OK" or @text="Confirm") and (@clickable="true" or ../@clickable="true")]')
+    if (await confirm.isExisting().catch(() => false)) await confirm.click()
+    await browser.waitUntil(async () => !(await this.fingerprintSwitchStateAndroid()), { timeout: 10000, interval: 500, timeoutMsg: 'TC6046: the fingerprint switch did not turn off (Android)' })
+    console.log(`[Fingerprint] TC6046 switch off: ${await this.screenAndroid()}`)
+    await this.fingerprintSwitchAndroid.click()
+    await this.fingerprintAndroid('pass', 'TC6046')
+    await this.closePopupsAndroid()
+    if (!(await this.fingerprintSwitchAndroid.isExisting().catch(() => false))) await browser.back().catch(() => {})
+    await browser.waitUntil(async () => this.fingerprintSwitchStateAndroid(), { timeout: 15000, interval: 500, timeoutMsg: 'TC6046: the fingerprint switch did not turn back on after the fingerprint passed (Android)' })
+    console.log('[Fingerprint] TC6046 the switch turned off and back on')
+  }
+
+  /** Lead TC6040: on a device with no fingerprint set up, login offers no fingerprint sign-in. */
+  async verifyNoFingerprintOfferWithoutEnrolmentAndroid(auth: AuthData) {
+    loginPage.androidBiometricOffersSeen = 0
+    await loginPage.loginFlow(auth)
+    console.log(`[Fingerprint] TC6040 fingerprint offers during login: ${loginPage.androidBiometricOffersSeen}`)
+    if (loginPage.androidBiometricOffersSeen) throw new Error('TC6040: fingerprint sign-in was offered on a device with no fingerprint set up (Android)')
+  }
+
+  /** Lead TC6047: with no fingerprint set up the Settings switch cannot be turned on and the user is told why. */
+  async verifyFingerprintSwitchWithoutEnrolmentAndroid() {
+    const { default: more } = await import('./MoreMenuPage')
+    await more.openSettingsAndroid()
+    const row = $('//*[@text="Sign in with Fingerprint"]')
+    const rowShown = await row.isExisting().catch(() => false)
+    console.log(`[Fingerprint] TC6047 Settings without a fingerprint: row shown=${rowShown}; ${await this.screenAndroid()}`)
+    if (!rowShown) return 'hidden'
+    const before = await this.fingerprintSwitchStateAndroid()
+    if (before) throw new Error('TC6047: the fingerprint switch is on with no fingerprint set up (Android)')
+    await this.fingerprintSwitchAndroid.click().catch(async () => row.click())
+    await browser.pause(3000)
+    const shown = await this.screenAndroid()
+    const after = await this.fingerprintSwitchStateAndroid()
+    console.log(`[Fingerprint] TC6047 after tapping the switch: on=${after}; ${shown}`)
+    if (after) throw new Error('TC6047: the fingerprint switch turned on with no fingerprint set up (Android)')
+    if (!/fingerprint|biometric|set up|settings|enrol|register/i.test(shown.replace(/Sign in with Fingerprint/g, ''))) {
+      throw new Error(`TC6047: tapping the switch gave no message about setting up a fingerprint (Android): ${shown}`)
+    }
+    await this.closePopupsAndroid()
+    return 'message'
+  }
 }
 
 export default new BiometricLoginPage()

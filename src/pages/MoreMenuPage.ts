@@ -294,6 +294,12 @@ class MoreMenuPage extends BasePage {
     await this.backToMore()
   }
 
+  /** Android: More > Settings, waited for by its Theme row. */
+  async openSettingsAndroid() {
+    await this.openItem('Settings')
+    await this.text('Theme').waitForDisplayed({ timeout: 15000, timeoutMsg: 'Settings did not open (Android)' })
+  }
+
   /** TC2971 (Android counterpart): Settings shows the fingerprint sign-in row on a fingerprint device. */
   async verifyFingerprintRow() {
     await this.openItem('Settings')
