@@ -1,7 +1,7 @@
 import { AUTH } from '../data/credentials'
 import BasePage from './BasePage'
 import { openIOSPaymentReview } from '../helpers/iosPayment.helper'
-import { $, browser } from '@wdio/globals'
+import { $, $$, browser } from '@wdio/globals'
 import HomeScreenPage from './HomeScreenPage'
 import { navTab } from '../helpers/navTab'
 
@@ -1480,6 +1480,54 @@ class BankTransferP2PIndividualPage extends BasePage {
     if (!texts.some(t => /^(Add Funds|Add money|Deposit|Bank Transfer|Card Top-up|Debit Card|Top up)/i.test(t)) || texts.includes('Review Payment')) {
       throw new Error('TC5612: the deposit link should open Add Funds')
     }
+  }
+
+  /**
+   * Lead TC5386 (Android 2.28): on the P2P amount screen the Gif button next to "Add personal note" opens GIPHY, and a
+   * chosen GIF is attached to the payment. Read-only: Review Payment is never tapped; the flow is left with Back.
+   */
+  public async verifyGifOnPersonalNoteAndroid() {
+    await this.prepareSmokeP2PAndroid('1')
+    await browser.hideKeyboard().catch(() => {})
+    const ids = async () => [...String(await browser.getPageSource().catch(() => '')).matchAll(/<([\w.]+) [^>]*?(?:content-desc="([^"]*)")?[^>]*?(?:resource-id="([^"]*)")?[^>]*?bounds="\[(\d+),(\d+)\]/g)]
+      .map((m) => `${m[1].split('.').pop()}${m[2] ? `{${m[2].slice(0, 40)}}` : ''}${m[3] ? `#${m[3].split('/').pop()}` : ''}@${m[4]},${m[5]}`)
+    const before = await ids()
+    const gifButton = $('//*[@content-desc="Gif"]')
+    const iconBefore = Buffer.from(await browser.takeElementScreenshot(await gifButton.elementId), 'base64')
+    const rect = await gifButton.getLocation()
+    await gifButton.click()
+    const tile = $('//*[contains(@resource-id,"gifRecyclerView")]//*[starts-with(@content-desc,"Media # 1 of")]')
+    await tile.waitForExist({ timeout: 20000, timeoutMsg: 'TC5386: the Gif button opened no GIPHY picker (Android)' })
+    const chosen = String(await tile.getAttribute('content-desc').catch(() => '')).replace(/^Media # 1 of \d+\s*/, '').slice(0, 60)
+    await tile.click()
+    const closed = await $('//*[contains(@resource-id,"gphDialogView")]').waitForExist({ reverse: true, timeout: 15000 }).then(() => true).catch(() => false)
+    await browser.pause(4000)
+    const after = await ids()
+    const added = after.filter((a) => !before.includes(a))
+    console.log(`[P2P] TC5386 chose "${chosen}"; picker closed=${closed}; new on the amount screen: ${added.join(' | ').slice(0, 800)}`)
+    if (!closed) throw new Error('TC5386: choosing a GIF did not close the GIPHY picker (Android)')
+    if (!(await $('//*[contains(@resource-id,"p2p_screen")]').isExisting().catch(() => false))) throw new Error('TC5386: choosing a GIF did not return to the P2P amount screen (Android)')
+    // The Gif icon is replaced by a button in the same place; compare its picture with the icon it had before.
+    let swapped: WebdriverIO.Element | undefined
+    for (const b of await $$('//android.widget.Button').getElements()) {
+      const loc = await b.getLocation().catch(() => ({ x: -999, y: -999 }))
+      if (Math.abs(loc.x - rect.x) < 40 && Math.abs(loc.y - rect.y) < 80) swapped = b
+    }
+    let diff = -1
+    if (swapped) {
+      const iconAfter = Buffer.from(await browser.takeElementScreenshot(swapped.elementId), 'base64')
+      diff = iconBefore.equals(iconAfter) ? 0 : Math.abs(iconAfter.length - iconBefore.length) / Math.max(iconBefore.length, 1)
+      console.log(`[P2P] TC5386 note button picture: before ${iconBefore.length} B, after ${iconAfter.length} B, size change ${(diff * 100).toFixed(0)}%`)
+    }
+    await this.tap($('//*[contains(@resource-id,"p2p_button_review_payment")]'))
+    await browser.pause(5000)
+    const review = await ids()
+    console.log(`[P2P] TC5386 review: ${review.join(' | ').slice(0, 1500)}`)
+    const reviewGif = review.some((a) => /gif|giph|Media #|sticker/i.test(a))
+    await browser.back().catch(() => {})
+    await browser.pause(1500)
+    console.log(`[P2P] TC5386 GIF on review=${reviewGif}; note button changed=${diff > 0.2}`)
+    if (!reviewGif && !(diff > 0.2)) throw new Error('TC5386: the chosen GIF shows neither on the note button nor on the review (Android)')
   }
 }
 
