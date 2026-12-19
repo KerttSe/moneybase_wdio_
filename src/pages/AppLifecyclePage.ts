@@ -3,7 +3,7 @@ import { loginPage } from './LoginPage'
 import HomeScreenPage from './HomeScreenPage'
 import { navTab } from '../helpers/navTab'
 import { pngMeanRgb, pngRegionStats } from '../helpers/pngStats'
-import { AUTH } from '../data/credentials'
+import { AUTH, type AuthData } from '../data/credentials'
 
 class AppLifecyclePage {
   async verifyWelcomeCarousel() {
@@ -25,6 +25,17 @@ class AppLifecyclePage {
       timeout: 30000,
       timeoutMsg: 'Expected the Welcome carousel on the first launch of Moneybase QA',
     })
+  }
+
+  /** Lead TC5640 (iOS 2.26): on a phone the app was never used on, an existing customer signs in with passcode and SMS code. */
+  async verifyLoginOnNewDeviceIOS(auth: AuthData) {
+    await this.verifyWelcomeCarousel()
+    const before = loginPage.smsCodesAsked
+    await loginPage.loginFlow(auth)
+    await HomeScreenPage.waitForHomeLoaded()
+    const asked = loginPage.smsCodesAsked - before
+    console.log(`[Lifecycle] TC5640 iOS fresh install: Welcome shown, SMS code asked ${asked} time(s), Home opened`)
+    if (asked < 1) throw new Error('TC5640: the login on a new device did not ask for the SMS code (iOS)')
   }
 
   async verifyWelcomeSignInAfterAdvancing() {

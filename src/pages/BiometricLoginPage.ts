@@ -195,6 +195,33 @@ class BiometricLoginPage extends BasePage {
     await this.waitForHome('TC5459: Face ID turned on again does not open Home (iOS)')
   }
 
+  /** Lead TC5315: on a phone with no Face ID set up neither the first login nor the next start offers or asks for it. */
+  async verifyNotOfferedWhenNotEnrolled(auth: AuthData) {
+    const asked: string[] = []
+    const look = async (where: string) => {
+      if (await $('-ios predicate string:label CONTAINS[c] "Face ID" OR label CONTAINS[c] "Touch ID"').isExisting().catch(() => false)) asked.push(where)
+    }
+    loginPage.onIOSBiometricOffer = async () => {
+      asked.push('after the first login')
+      await this.skipButton.click()
+    }
+    try {
+      await loginPage.loginFlow(auth)
+    } finally {
+      loginPage.onIOSBiometricOffer = undefined
+    }
+    await look('on Home after the first login')
+    await this.relaunch()
+    await this.keypad.waitForExist({ timeout: 40000, timeoutMsg: 'TC5315: no passcode keypad after a restart (iOS)' })
+    await browser.pause(4000)
+    await look('on the passcode screen')
+    await this.signInWithPasscode(auth.pin)
+    await browser.pause(3000)
+    await look('on Home after the passcode')
+    console.log(`[FaceID] TC5315 iOS without enrolled Face ID, biometric sign-in offered: ${asked.join(', ') || 'never'}`)
+    if (asked.length) throw new Error(`TC5315: biometric sign-in is offered ${asked.join(', ')} although none is set up on the phone (iOS)`)
+  }
+
   /** Lead TC5463: Settings > Rate us on the App Store leaves the app for the App Store. Nothing is rated. */
   async verifyRateUsOpensAppStore() {
     await authenticationPage.openSettings()

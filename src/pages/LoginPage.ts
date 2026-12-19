@@ -932,10 +932,14 @@ async waitForOtpScreen() {
   throw new Error('Unsupported platform in waitForOtpScreen');
 }
 
+/** How many times a login in this session was asked for the SMS code. */
+smsCodesAsked = 0
+
 async enterOtp(code: string = '123456') {
   const otp = this.normalizeOtp(code);
 
   await this.waitForOtpScreen();
+  this.smsCodesAsked += 1
 
   if (browser.isIOS) {
     const field = this.otpFirstSlotIOS;
