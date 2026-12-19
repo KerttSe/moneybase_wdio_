@@ -14,6 +14,12 @@ class PushPermissionPage extends BasePage {
     return $('-ios predicate string:type == "XCUIElementTypeAlert" AND label CONTAINS "Send You Notifications"')
   }
 
+  private async labels() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...new Set([...src.matchAll(/<XCUIElementType(?:StaticText|Button|Switch|Cell|Alert) [^>]*?(?:label|name)="([^"]{1,90})"[^>]*/g)]
+      .map((m) => `${m[1]}${/Switch/.test(m[0]) ? `=${(m[0].match(/ value="([^"]*)"/) || [])[1]}` : ''}`))]
+  }
+
   private async login(auth: AuthData, tc: string, answer: 'allow' | 'decline') {
     loginPage.iosNotificationsPrompts = 0
     loginPage.iosNotificationsAnswer = answer
@@ -51,6 +57,36 @@ class PushPermissionPage extends BasePage {
     await watch(async () => Date.now() - started > 15000, 20000, '')
     console.log(`[PushPrompt] TC6007 iOS after a restart: prompt shown again=${asked}`)
     if (asked) throw new Error('TC6007: the notifications prompt came back after it was declined (iOS)')
+  }
+
+  /** Lead TC6006: Allow at the first login switches notifications on for the app in the iOS Settings. */
+  async verifyAllow(auth: AuthData) {
+    await this.login(auth, 'TC6006', 'allow')
+    await browser.activateApp('com.apple.Preferences')
+    await browser.pause(4000)
+    console.log(`[PushPrompt] TC6006 iOS Settings: ${(await this.labels()).slice(0, 40).join(' | ')}`)
+    const row = (label: string) => $(`-ios predicate string:(type == "XCUIElementTypeCell" OR type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND label == "${label}"`)
+    const open = async (label: string) => {
+      for (let i = 0; i < 8 && !(await row(label).isDisplayed().catch(() => false)); i += 1) {
+        await browser.execute('mobile: swipe', { direction: 'up' })
+        await browser.pause(1500) // a tap on a list that is still moving only stops it
+      }
+      const page = $(`-ios predicate string:type == "XCUIElementTypeNavigationBar" AND name == "${label}"`)
+      for (let i = 0; i < 3 && !(await page.isExisting().catch(() => false)); i += 1) {
+        await row(label).click()
+        await page.waitForExist({ timeout: 5000 }).catch(() => {})
+      }
+      await browser.pause(1000)
+      console.log(`[PushPrompt] TC6006 iOS Settings > ${label}: ${(await this.labels()).slice(0, 40).join(' | ')}`)
+    }
+    try {
+      await open('Notifications')
+      await open('moneybase stg')
+      const value = String(await $('-ios predicate string:type == "XCUIElementTypeSwitch" AND label == "Allow Notifications"').getAttribute('value'))
+      if (value !== '1') throw new Error(`TC6006: Allow Notifications is ${value} in the iOS Settings after Allow (iOS)`)
+    } finally {
+      await browser.activateApp(this.app)
+    }
   }
 }
 
