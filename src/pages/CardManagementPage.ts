@@ -3,6 +3,7 @@ import { $, $$, browser } from '@wdio/globals'
 import OtpHelper from '../helpers/otp.helper'
 import { markBrowserStackStep } from '../helpers/browserstack.helper'
 import HomeScreenPage from './HomeScreenPage'
+import { loginPage } from './LoginPage'
 import { AUTH } from '../data/credentials'
 import { navTab } from '../helpers/navTab'
 import physicalCardPage from './PhysicalCardCreationPage'
@@ -632,6 +633,155 @@ class CardManagementPage extends BasePage {
     await this.waitForCardsLoaded()
     await this.ensureActiveCardControlsVisible()
     await markBrowserStackStep('Opened Cards')
+  }
+
+  /* ========================
+   * RENAME CARD (Android 2.28): the friendly name under the card (e.g. "PETER'S STARTER CARD ★", ★ = primary) is an
+   * inline EditText. Cards > More > "Rename Card (Friendly name)" (cards_button_renameCard) focuses it; Enter saves.
+   * There is no Cancel: leaving the field also keeps what was typed, so every check puts the original name back.
+   * ====================== */
+
+  /** Set after a name was saved: a second save in the same app run does not stick, so the app is restarted first. */
+  private cardNameSavedThisRunAndroid = false
+
+  /** Force-stops and reopens the app, enters the passcode and waits for Home. */
+  private async relaunchAndUnlockAndroid() {
+    const caps = browser.capabilities as Record<string, unknown>
+    const pkg = String(caps['appium:appPackage'] || caps.appPackage || 'com.moneybase.qa')
+    await browser.terminateApp(pkg)
+    await browser.pause(1500)
+    await browser.activateApp(pkg)
+    await $('//*[contains(@resource-id,"keypad_text_1")]').waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: the reopened app did not ask for the passcode (Android)' })
+    await (loginPage as unknown as { enterAndroidPinWithRetryIfStillOnPasscode(pin: string): Promise<void> }).enterAndroidPinWithRetryIfStillOnPasscode(AUTH.pin)
+    await HomeScreenPage.waitForHomeLoaded()
+    this.cardNameSavedThisRunAndroid = false
+  }
+
+  private get cardNameFieldAndroid() {
+    return $('//android.widget.EditText[not(contains(@resource-id,"accountSelection"))]')
+  }
+
+  public async readSelectedCardNameAndroid() {
+    const raw = String(await this.cardNameFieldAndroid.getText().catch(() => ''))
+    return raw.replace(/\s*★\s*$/, '').trim()
+  }
+
+  /** Opens Cards > More > Rename Card and waits for the name field to take focus. Returns the name shown before. */
+  public async openRenameCardAndroid(tc: string) {
+    if (this.cardNameSavedThisRunAndroid) await this.relaunchAndUnlockAndroid()
+    await this.openCardsTab()
+    await this.cardNameFieldAndroid.waitForExist({ timeout: 15000, timeoutMsg: `TEST_PRECONDITION: ${tc}: the card shows no name field (Android)` })
+    await browser.waitUntil(async () => (await this.readSelectedCardNameAndroid()) !== '', { timeout: 10000, interval: 1000 }).catch(() => {})
+    const before = await this.readSelectedCardNameAndroid()
+    await this.tap($('//*[contains(@resource-id,"cards_button_more")]'))
+    const item = $('//*[contains(@resource-id,"cards_button_renameCard")] | //*[contains(@text,"Rename Card")]/ancestor-or-self::*[@clickable="true"][1]')
+    await item.waitForExist({ timeout: 10000, timeoutMsg: `${tc}: Cards > More has no Rename Card (Android)` })
+    await this.tap(item)
+    const focused = await browser.waitUntil(async () => String(await this.cardNameFieldAndroid.getAttribute('focused').catch(() => '')) === 'true', { timeout: 10000, interval: 500 }).then(() => true).catch(() => false)
+    console.log(`[Cards] ${tc} Rename Card: name "${before}", field focused=${focused}`)
+    if (!focused) throw new Error(`${tc}: Rename Card did not put the card name into editing (Android)`)
+    return before
+  }
+
+  /** Types `value` into the focused name field and returns what the field holds (without the primary star). */
+  private async typeCardNameAndroid(value: string) {
+    const field = this.cardNameFieldAndroid
+    // A second edit in one session takes no input until the field is tapped again.
+    await field.click().catch(() => {})
+    await browser.pause(800)
+    await field.clearValue().catch(() => {})
+    const read = async () => String(await field.getText().catch(() => '')).replace(/\s*★\s*$/, '').trim()
+    if (value) {
+      // After one save in a session addValue can land nowhere; fall back to setValue, then to raw key input.
+      const ways: Array<[string, () => Promise<unknown>]> = [
+        ['addValue', () => field.addValue(value)],
+        ['setValue', () => field.setValue(value)],
+        ['keys', async () => { await field.click(); await browser.keys(value.split('')) }],
+      ]
+      for (const [name, type] of ways) {
+        await type().catch(() => {})
+        await browser.pause(800)
+        const got = await read()
+        if (got) {
+          if (name !== 'addValue') console.log(`[Cards] the card name was typed with ${name}`)
+          break
+        }
+      }
+    }
+    await browser.pause(400)
+    return read()
+  }
+
+  /**
+   * Presses Enter and returns the name the card shows after an app restart: until the app is restarted the card keeps
+   * showing the old name, and a second edit in the same run is not saved.
+   */
+  private async commitAndReadCardNameAndroid() {
+    await browser.pressKeyCode(66)
+    this.cardNameSavedThisRunAndroid = true
+    await browser.pause(3000)
+    await browser.hideKeyboard().catch(() => {})
+    await this.relaunchAndUnlockAndroid()
+    await this.openCardsTab()
+    await this.cardNameFieldAndroid.waitForExist({ timeout: 15000 })
+    await browser.waitUntil(async () => (await this.readSelectedCardNameAndroid()) !== '', { timeout: 10000, interval: 1000 }).catch(() => {})
+    return this.readSelectedCardNameAndroid()
+  }
+
+  /** Puts `name` back on the selected card if it shows something else. */
+  private async restoreCardNameAndroid(tc: string, name: string) {
+    if (!name) return
+    const now = await this.readSelectedCardNameAndroid().catch(() => '')
+    if (now.toUpperCase() === name.toUpperCase()) return
+    await this.openRenameCardAndroid(`${tc} restore`)
+    await this.typeCardNameAndroid(name)
+    const restored = await this.commitAndReadCardNameAndroid()
+    console.log(`[Cards] ${tc} restored the name: "${restored}"`)
+    if (restored.toUpperCase() !== name.toUpperCase()) throw new Error(`${tc}: could not put the card name back to "${name}"; it shows "${restored}" (Android)`)
+  }
+
+  /** Lead TC5912 (Android 2.28): Rename Card saves a new friendly name and the card shows it. The old name is put back. */
+  public async verifyRenameCardAndroid(newName = 'QA AUTOMATION CARD') {
+    const before = await this.openRenameCardAndroid('TC5912')
+    if (!before) throw new Error('TEST_PRECONDITION: TC5912: could not read the current card name (Android)')
+    try {
+      await this.typeCardNameAndroid(newName)
+      const shown = await this.commitAndReadCardNameAndroid()
+      console.log(`[Cards] TC5912 "${before}" -> saved "${newName}", card shows "${shown}"`)
+      if (shown.toUpperCase() !== newName.toUpperCase()) throw new Error(`TC5912: after saving, the card shows "${shown}", expected "${newName}" (Android)`)
+    } finally {
+      await this.restoreCardNameAndroid('TC5912', before)
+    }
+  }
+
+  /** Lead TC5913 (Android 2.28): the card name keeps at most `limit` characters. The old name is put back. */
+  public async verifyCardNameLimitAndroid(limit = 60) {
+    const before = await this.openRenameCardAndroid('TC5913')
+    if (!before) throw new Error('TEST_PRECONDITION: TC5913: could not read the current card name (Android)')
+    const long = 'QA AUTOMATION CARD NAME '.repeat(4).slice(0, limit + 10).trim()
+    try {
+      const kept = await this.typeCardNameAndroid(long)
+      const saved = await this.commitAndReadCardNameAndroid()
+      console.log(`[Cards] TC5913 typed ${long.length} characters; the field kept ${kept.length}; the card shows ${saved.length}: "${saved}"`)
+      if (saved.length > limit) throw new Error(`TC5913: the card name was saved with ${saved.length} characters (limit ${limit}) (Android)`)
+      if (saved.length < limit) throw new Error(`TC5913: only ${saved.length} of the typed characters were kept; ${limit} should fit (Android)`)
+    } finally {
+      await this.restoreCardNameAndroid('TC5913', before)
+    }
+  }
+
+  /** Lead TC5914 (Android 2.28): an empty name is not saved; the card keeps its name. The old name is put back. */
+  public async verifyEmptyNameOrCancelKeepsNameAndroid() {
+    const before = await this.openRenameCardAndroid('TC5914')
+    if (!before) throw new Error('TEST_PRECONDITION: TC5914: could not read the current card name (Android)')
+    try {
+      await this.typeCardNameAndroid('')
+      const after = await this.commitAndReadCardNameAndroid()
+      console.log(`[Cards] TC5914 empty name saved with Enter: the card shows "${after}" (before "${before}")`)
+      if (after.toUpperCase() !== before.toUpperCase()) throw new Error(`TC5914: an empty name replaced the card name "${before}" (card shows "${after}") (Android)`)
+    } finally {
+      await this.restoreCardNameAndroid('TC5914', before)
+    }
   }
 
   public async verifyExistingCardDisplayed() {
