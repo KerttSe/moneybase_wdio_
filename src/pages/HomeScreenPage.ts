@@ -3130,6 +3130,26 @@ class HomeScreenPage extends BasePage {
    * Lead TC6023 (iOS 2.26, device region en_US, which uses a 12-hour clock): Recent Activity times on Home stay in
    * 24-hour form ("03 Dec, 16:48"): no AM/PM, two-digit hours. Returns the times read.
    */
+  /**
+   * Lead TC6097 (Android 2.28, device region en_US = 12-hour clock): Recent Activity shows its times in 24-hour form
+   * ("Today, 13:22", "10 Dec 2026, 10:51") with no AM/PM. Read-only.
+   */
+  async verifyRecentActivityTimes24hAndroid() {
+    await this.waitForHomeLoaded()
+    await browser.pause(2500)
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const texts = [...new Set([...src.matchAll(/ (?:text|content-desc)="([^"]{0,60})"/g)].map((m) => m[1]))]
+    const times = texts.filter((l) => /\b\d{1,2}:\d{2}\b/.test(l) && /Today|Yesterday|[A-Z][a-z]{2}|\d{4}/.test(l))
+    const twelveHour = texts.filter((l) => /\b\d{1,2}:\d{2}\s?(AM|PM|am|pm)\b/.test(l))
+    const afternoon = times.filter((t) => Number((t.match(/\b(\d{1,2}):\d{2}\b/) || [])[1]) >= 13)
+    console.log(`[Home] TC6097 Android times with an en_US region: ${times.slice(0, 8).join(' | ')}; after 13:00: ${afternoon.length}${twelveHour.length ? ` ; 12-hour: ${twelveHour.join(' | ')}` : ''}`)
+    if (!times.length) throw new Error('TEST_PRECONDITION: TC6097: Recent Activity shows no dated entries with a time (Android)')
+    if (twelveHour.length) throw new Error(`TC6097: times follow the 12-hour device clock: ${twelveHour.join(', ')} (Android)`)
+    const bad = times.filter((t) => !/\b\d{2}:\d{2}\b/.test(t))
+    if (bad.length) throw new Error(`TC6097: times are not in 24-hour form (HH:mm): ${bad.join(', ')} (Android)`)
+    return times
+  }
+
   async verifyRecentActivityTimes24hIOS() {
     await this.recentActivityHeader.waitForExist({ timeout: 30000, timeoutMsg: 'TEST_PRECONDITION: Home shows no Recent Activity (iOS)' })
     await browser.pause(2000)
