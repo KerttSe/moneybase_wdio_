@@ -595,7 +595,8 @@ export default class AutoTopUpPage extends BasePage {
       if (!created) throw new Error('TEST_PRECONDITION: saved validation rule could not be found')
       await this.tap(created)
     }
-    await this.deleteBtn.waitForDisplayed({ timeout: 10000 })
+    // 2.28 loads a saved rule behind a full-screen spinner that can take over 10 s on staging.
+    await this.deleteBtn.waitForDisplayed({ timeout: 30000 })
     await this.verifyValidationSelections(true)
   }
 
@@ -609,6 +610,7 @@ export default class AutoTopUpPage extends BasePage {
    * new EUR rules ("Auto top-up is already enabled for the selected currency"). Call on the list.
    */
   async removeLeftoverValidationRule() {
+    if (browser.isIOS) return this.removeLeftoverValidationRuleIOS()
     if (!browser.isAndroid) return
     if (await this.cardPicker.isDisplayed().catch(() => false)) return
     if (!await this.validationRuleRowAndroid.waitForDisplayed({ timeout: 5000 }).then(() => true).catch(() => false)) {
@@ -634,6 +636,23 @@ export default class AutoTopUpPage extends BasePage {
       await this.openFromHome()
     }
     await this.goToAutoTopUpList()
+  }
+
+  // iOS 2.26 names each list row after its rule: autoTopupList_item_<state>_€<below>_€<add>.
+  private async removeLeftoverValidationRuleIOS() {
+    if (await this.cardPicker.isDisplayed().catch(() => false)) return
+    const row = $('-ios predicate string:type == "XCUIElementTypeCell" AND name BEGINSWITH "autoTopupList_item_" AND name ENDSWITH "_€500_€1500"')
+    if (!await row.waitForDisplayed({ timeout: 5000 }).then(() => true).catch(() => false)) return
+    console.warn('[AutoTopUp][cleanup] Deleting leftover €500 → €1500 rule before the spec (iOS)')
+    await this.tap(row)
+    await this.deleteAutoTopUp()
+    await this.confirmDeleteAutoTopUp()
+    await row.waitForDisplayed({ reverse: true, timeout: 20000 }).catch(() => {})
+    if (!await this.addNewBtn.isDisplayed().catch(() => false)) {
+      await this.ensureOnHomeScreen()
+      await this.openFromHome()
+      await this.goToAutoTopUpList()
+    }
   }
 
   async cleanupValidationExistingRule() {
@@ -1004,6 +1023,17 @@ export default class AutoTopUpPage extends BasePage {
     await this.saveBtn.waitForEnabled({ timeout: 15000 })
     await this.tap(this.saveBtn)
     if (browser.isIOS) {
+      // iOS 2.26: Save is a non-accessible container (autoTopup_button_save) around the "Save" text; a tap on the
+      // text left the form open for 60 s once, so tap the container's centre if the form is still open.
+      const closedSoon = await this.saveBtn.waitForExist({ reverse: true, timeout: 15000 }).then(() => true).catch(() => false)
+      if (!closedSoon) {
+        const container = $('-ios predicate string:name == "autoTopup_button_save" OR name == "autoTopUpDetails_button_save"')
+        if (await container.isExisting().catch(() => false)) {
+          console.warn('[AutoTopUp] Save text tap did not close the form (iOS); tapping the Save container')
+          const { x, y, width, height } = await container.getElementRect(await container.elementId)
+          await browser.execute('mobile: tap', { x: Math.round(x + width / 2), y: Math.round(y + height / 2) }).catch(() => {})
+        }
+      }
       const saveTimeoutMs = Number(process.env.AUTO_TOP_UP_SAVE_TIMEOUT_MS || 60000)
       await this.saveBtn.waitForExist({
         reverse: true, timeout: saveTimeoutMs,
@@ -1534,6 +1564,48 @@ export default class AutoTopUpPage extends BasePage {
   }
 
   /** Back out of the Auto Top-Up screens to Home on iOS (nav-bar back buttons, then the Home tab). */
+  /**
+   * Lead TC5788 (iOS 2.26): with no Auto Top-Up rules, the Auto Top-Up list shows only Add New (no rule rows with a
+   * currency or amount). Read-only: Add New is never tapped. Fails as TEST_PRECONDITION if the account has rules.
+   */
+  async verifyEmptyListShowsOnlyAddNewIOS() {
+    await this.openFromHome()
+    await this.goToAutoTopUpList()
+    await browser.pause(2500)
+    if (await this.cardPicker.isExisting().catch(() => false)) {
+      throw new Error('TC5788: the Auto Top-Up tile opened the details form directly instead of the list (iOS)')
+    }
+    await this.addNewBtn.waitForExist({ timeout: 15000, timeoutMsg: 'TC5788: the Auto Top-Up list has no Add New (iOS)' })
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const texts = [...src.matchAll(/<XCUIElementType(?:StaticText|Button|Cell) [^>]*?label="([^"]{1,80})"/g)].map((m) => m[1])
+    const rules = texts.filter((t) => /[€£$]\s?\d|\b(?:EUR|GBP|USD)\b|below|tops? up/i.test(t))
+    const cells = (src.match(/<XCUIElementTypeCell /g) || []).length
+    console.log(`[AutoTopUp] TC5788 iOS list: cells=${cells} rule texts=[${rules.join(' | ')}] all=[${[...new Set(texts)].slice(0, 20).join(' | ')}]`)
+    if (rules.length > 0) throw new Error(`TEST_PRECONDITION: TC5788 needs an account without Auto Top-Up rules (found ${rules.join(', ')})`)
+    await this.leaveToHomeIOS().catch(() => {})
+  }
+
+  /**
+   * Lead TC5788 (Android 2.28): with no Auto Top-Up rules, the Auto Top-Up list shows only Add New (no rule rows with
+   * a currency or amount). Read-only: Add New is never tapped. Fails as TEST_PRECONDITION if the account has rules.
+   */
+  async verifyEmptyListShowsOnlyAddNewAndroid() {
+    await this.openFromHome()
+    await this.goToAutoTopUpList()
+    await browser.pause(2500)
+    if (await this.autoTopUpDetailsScreen.isExisting().catch(() => false) && !(await this.autoTopUpListScreen.isExisting().catch(() => false))) {
+      throw new Error('TC5788: the Auto Top-Up tile opened the details form directly instead of the list (Android)')
+    }
+    await this.autoTopUpListScreen.waitForExist({ timeout: 15000, timeoutMsg: 'TC5788: the Auto Top-Up list did not open (Android)' })
+    await this.addNewBtn.waitForExist({ timeout: 15000, timeoutMsg: 'TC5788: the Auto Top-Up list has no Add New (Android)' })
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const texts = [...src.matchAll(/ (?:text|content-desc)="([^"]{1,80})"/g)].map((m) => m[1])
+    const rules = texts.filter((t) => /[€£$]\s?\d|\b(?:EUR|GBP|USD)\b|below|tops? up/i.test(t))
+    console.log(`[AutoTopUp] TC5788 Android list: rule texts=[${rules.join(' | ')}] all=[${[...new Set(texts)].slice(0, 20).join(' | ')}]`)
+    if (rules.length > 0) throw new Error(`TEST_PRECONDITION: TC5788 needs an account without Auto Top-Up rules (found ${rules.join(', ')})`)
+    await this.leaveToHomeAndroid().catch(() => {})
+  }
+
   async leaveToHomeIOS() {
     for (let i = 0; i < 4; i += 1) {
       const back = $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]')
@@ -1549,7 +1621,10 @@ export default class AutoTopUpPage extends BasePage {
     await this.goToAutoTopUpList()
     await this.autoTopUpListScreen.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC3340: the Auto Top-Up list should show the active rule' })
     await this.tap(this.addNewBtn)
-    await this.autoTopUpDetailsScreen.waitForDisplayed({ timeout: 15000, timeoutMsg: 'Add new did not open Auto Top-Up details' })
+    // 2.28 reports the Compose details screen as not displayed while it slides in, and can load it behind a
+    // full-screen spinner for over 15 s on staging: wait up to 30 s for its Save button instead.
+    await $('//*[contains(@resource-id,"autoTopUpDetails_screen")]//*[contains(@resource-id,"autoTopUpDetails_button_save")]')
+      .waitForExist({ timeout: 30000, timeoutMsg: 'Add new did not open Auto Top-Up details' })
     await $('//*[contains(@resource-id,"autoTopUpDetails_button_pickCurrency")]//*[@text="Euro"]').waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC3340: Add new should start on Euro' })
     await $('//*[@text="Auto top-up is already enabled for the selected currency. Please select a different currency."]').waitForDisplayed({
       timeout: 10000, timeoutMsg: 'TC3340: no warning that auto top-up is already enabled for Euro',
@@ -1588,6 +1663,42 @@ export default class AutoTopUpPage extends BasePage {
     await this.tap($('-ios predicate string:name == "currencySelection_button_close"'))
     await screen.waitForExist({ reverse: true, timeout: 10000 })
     return count
+  }
+
+  /**
+   * PAY-067 [TC3338] (Android): the currency picker search matches the currency code ("EU" shows EUR) and
+   * not the display name ("Euro" matches nothing). Opens the picker, types, logs what shows, closes; saves nothing.
+   */
+  async verifyCurrencySearchByCodeAndroid() {
+    // 2.28 builds the new-rule form slowly; the picker appeared after the old 15 s wait.
+    await this.currencyPicker.waitForExist({ timeout: 40000, timeoutMsg: 'Auto Top-Up details have no currency picker (Android)' })
+    await this.tap(this.currencyPicker)
+    const input = $('//android.widget.EditText')
+    if (!(await input.waitForDisplayed({ timeout: 10000 }).then(() => true).catch(() => false))) {
+      const box = $('//*[@content-desc="Search" or @text="Search" or contains(@resource-id,"search")]')
+      await box.waitForDisplayed({ timeout: 10000, timeoutMsg: 'The currency picker has no search field (Android)' })
+      await this.tap(box)
+      await input.waitForDisplayed({ timeout: 10000 })
+    }
+    const rowTexts = async () => {
+      const texts = await $$('//android.widget.TextView').map((el) => el.getText().catch(() => ''))
+      return texts.filter((t) => t && t !== 'Search')
+    }
+    const eurShown = async () => (await rowTexts()).some((t) => /\bEUR\b|^Euro$/.test(t))
+    await input.setValue('EU')
+    await browser.pause(1500)
+    const afterCode = await rowTexts()
+    console.log(`[AutoTopUp] TC3338 "EU" shows: ${afterCode.join(', ')}`)
+    if (!(await eurShown())) throw new Error(`TC3338: searching "EU" did not show EUR (Android); shown: ${afterCode.join(', ')}`)
+    await input.clearValue()
+    await input.setValue('Euro')
+    await browser.pause(1500)
+    const afterName = await rowTexts()
+    console.log(`[AutoTopUp] TC3338 "Euro" shows: ${afterName.join(', ')}`)
+    if (await eurShown()) throw new Error(`TC3338: searching the display name "Euro" still matched EUR; the filter is not code-only (Android); shown: ${afterName.join(', ')}`)
+    await input.clearValue().catch(() => {})
+    await browser.hideKeyboard().catch(() => {})
+    await browser.back().catch(() => {})
   }
 
   /** Leaves Auto Top-Up back to Home without saving. */

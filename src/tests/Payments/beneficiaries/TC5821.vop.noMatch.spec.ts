@@ -12,12 +12,17 @@ describe('[TC5821] VOP — no match', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 500000))
 
   it('[TC5821] A different name shows No Match when adding a beneficiary', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     const iban = (process.env.VOP_KNOWN_IBAN || '').replace(/\s/g, '')
     if (!/^MT\d{2}[A-Z0-9]{20,}$/.test(iban)) throw new Error('TEST_PRECONDITION: TC5821 needs VOP_KNOWN_IBAN (a Moneybase IBAN of another test account)')
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
+    if (browser.isAndroid) {
+      const { result, texts } = await new AddBeneficiaryPage().readVopResultAndroid({ name: 'Automation', surname: 'Mismatch', iban, bic: 'CCUHMTMTXXX', country: 'Malta' })
+      if (texts.some((l) => /already|own account/i.test(l))) throw new Error('TEST_PRECONDITION: TC5821: the known IBAN cannot be added as a beneficiary on this login (Android)')
+      if (result !== 'No Match') throw new Error(`TC5821: a different payee name does not show No Match (Android): "${result}"`)
+      await VopPage.close()
+      return
+    }
     await new AddBeneficiaryPage().navigateBeneficiaryToVopIOS({ name: 'Automation', surname: 'Mismatch', iban, bic: 'CCUHMTMTXXX', country: 'Malta' })
     const refusal = $('-ios predicate string:label CONTAINS[c] "already" OR label CONTAINS[c] "own account" OR label CONTAINS[c] "your own"')
     const result = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label IN {"Match", "Close Match", "No Match", "Verification is Unavailable"} OR label BEGINSWITH "Name does not match" OR label BEGINSWITH "Name matches")')

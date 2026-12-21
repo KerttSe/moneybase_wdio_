@@ -165,14 +165,18 @@ const deviceSettingsBySpec: Record<string, { locale?: string; timezone?: string;
   'timeFormat.twelveHourDeviceAndroid.spec.ts': { locale: 'en_US' },
   'permissions.notificationsAllow.spec.ts': { autoGrantPermissions: false },
   'permissions.notificationsDeny.spec.ts': { autoGrantPermissions: false },
+  'permissions.noPromptAndroid12.spec.ts': { autoGrantPermissions: false },
   // iOS prompts and alerts are left for the spec to answer.
-  'biometrics.notEnrolled.spec.ts': { systemPrompts: true },
   'permissions.pushPromptAllow.spec.ts': { systemPrompts: true },
   'permissions.pushPromptDecline.spec.ts': { systemPrompts: true },
+  'permissions.contactsPrompt.spec.ts': { systemPrompts: true },
   'profilePicture.cameraDenied.spec.ts': { systemPrompts: true },
+  'personalDetails.offline.spec.ts': { systemPrompts: true },
+  'biometrics.notEnrolled.spec.ts': { systemPrompts: true },
   'biometrics.faceId.spec.ts': { biometric: true },
   'biometrics.declineOffer.spec.ts': { biometric: true },
   'fingerprint.android.spec.ts': { biometric: true },
+  'fingerprint.declineAndroid.spec.ts': { biometric: true },
   'timeZone.transactionDates.spec.ts': { timezone: 'New_York' },
 }
 const deviceSettingsForSpec = (specName: string) => deviceSettingsBySpec[specName.replace(/^(?:(?:TC\d+|INV\d+|\+\d+)_?)+\./, '')]
@@ -566,7 +570,7 @@ export const config: WebdriverIO.Config = {
       Object.assign(sessionCaps, { 'appium:language': language, 'appium:locale': ios ? deviceSettings.locale : (region || language) })
     }
     if (deviceSettings?.autoGrantPermissions === false) sessionCaps['appium:autoGrantPermissions'] = false
-    if (String(sessionCaps.platformName ?? platformFilter).toLowerCase() === 'ios' && nativeAlertAssertionSpecs.has(specName)) {
+    if (String(sessionCaps.platformName ?? platformFilter).toLowerCase() === 'ios' && (nativeAlertAssertionSpecs.has(specName) || process.env.MB_NO_AUTO_ALERTS === 'true')) {
       sessionCaps['appium:autoAcceptAlerts'] = false
     }
     const mappedAuthSlot = authSlotForSpec(specName)

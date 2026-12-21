@@ -285,6 +285,29 @@ class OfflinePage extends BasePage {
     await browser.pause(1500)
   }
 
+  /**
+   * Lead TC5444 (Android 2.28): with the network off, Upload Files on a transaction does not open the file picker;
+   * the offline alert is shown instead. Starts on transaction details that offer Upload Files; nothing is uploaded.
+   */
+  async verifyAttachmentUploadBlockedOfflineAndroid() {
+    const upload = $('//*[@text="Upload Files" or @content-desc="Upload Files"]')
+    await upload.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: the transaction has no Upload Files' })
+    await setBrowserStackNetwork('no-network')
+    await this.offlineBanner.waitForExist({ timeout: 30000, timeoutMsg: 'TEST_PRECONDITION: no offline banner after the network went off' })
+    await upload.scrollIntoView().catch(() => undefined)
+    await this.tap(upload)
+    const picker = $('//*[contains(@resource-id,"com.android.documentsui") or contains(@resource-id,"com.google.android.documentsui") or @text="Take photo" or @text="Choose file" or @text="Gallery" or @text="Camera" or @text="Files" or @text="Browse"]')
+    await browser.waitUntil(async () => (await this.offlineAlert.isExisting().catch(() => false)) || (await picker.isExisting().catch(() => false)), {
+      timeout: 15000, interval: 500, timeoutMsg: 'TC5444: Upload Files offline showed neither the offline alert nor a picker',
+    }).catch(async (e) => { console.log(`[TC5444] screen: ${await this.screenTexts()}`); throw e })
+    if (await picker.isExisting().catch(() => false)) {
+      console.log(`[TC5444] screen: ${await this.screenTexts()}`)
+      await browser.back()
+      throw new Error('TC5444: Upload Files opened the file picker while offline')
+    }
+    console.log(`[TC5444] offline alert: ${await this.offlineAlert.getText().catch(() => '')}`)
+    await this.closeOfflineAlert()
+  }
   private async openCardsTabAndroid() {
     await $('//*[contains(@resource-id,"navigation_button_cards")]').click()
     await $('//*[contains(@resource-id,"cards_button_viewPin")]').waitForDisplayed({ timeout: 30000, timeoutMsg: 'TEST_PRECONDITION: the Cards tab shows no card with View PIN' })
@@ -343,7 +366,6 @@ class OfflinePage extends BasePage {
       throw new Error('TC5762: the deposit methods opened while offline')
     }
   }
-
   /**
    * Lead TC5910 (Android 2.28): with Card Security open (MUM's physical card ·· 8537) and the network off, flipping a
    * security switch shows the offline alert and every switch keeps its state. Back online, the screen is reopened and
@@ -537,6 +559,70 @@ class OfflinePage extends BasePage {
     }
   }
 
+  /**
+   * Lead TC6028 (Android 2.28): with no mobile data for the app (BrowserStack no-network) Home shows the offline banner,
+   * keeps its balance, and Add Funds is refused with the offline alert; once data is back the banner clears and Add Funds
+   * opens the deposit methods (closed again with Back).
+   */
+  async verifyMobileDataOffAndroid() {
+    await HomeScreenPage.waitForHomeLoaded()
+    const balance = $('//*[contains(@resource-id,"home_screen")]//android.widget.TextView[starts-with(@text,"€") or starts-with(@text,"$") or starts-with(@text,"£")]')
+    await balance.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: Home shows no wallet balance' })
+    const before = await balance.getText()
+    try {
+      await this.verifyAddFundsBlockedOfflineAndroid()
+      const after = await balance.getText().catch(() => '')
+      if (after !== before) throw new Error(`TC6028: with no data Home lost its balance ("${before}" -> "${after}")`)
+      console.log(`[Offline] TC6028 no data: banner + offline alert on Add Funds; balance kept ${before}`)
+    } finally {
+      await setBrowserStackNetwork('reset')
+    }
+    await browser.back().catch(() => {})
+    await browser.waitUntil(async () => !(await this.offlineBanner.isExisting().catch(() => false)), { timeout: 45000, interval: 1000, timeoutMsg: 'TC6028: the offline banner stayed after data came back' })
+    await HomeScreenPage.waitForHomeLoaded()
+    await this.tap($('//*[contains(@resource-id,"home_button_addFunds")]'))
+    const methods = await $('//*[contains(@resource-id,"addFunds_card_cardTopUp") or contains(@text,"Deposit by Card") or contains(@text,"Card Deposit")]').waitForExist({ timeout: 20000 }).then(() => true).catch(() => false)
+    console.log(`[Offline] TC6028 data back: Add Funds opened the deposit methods=${methods}; ${await this.screenTexts(15)}`)
+    if (!methods) throw new Error('TC6028: Add Funds did not open once data came back')
+    await browser.back().catch(() => {})
+  }
+
+  /**
+   * Lead TC5674 (Android 2.28): the connection drops while a request is in progress. Wallet Details (IBAN, bank) is
+   * tapped and the network is cut at once: the app must stay in the foreground and say it is offline (banner or alert),
+   * not hang without a message. Back online the banner clears and Home works again.
+   */
+  async verifyConnectionLostDuringRequestAndroid() {
+    await HomeScreenPage.waitForHomeLoaded()
+    const details = $('//*[contains(@resource-id,"home_button_walletDetails")]')
+    await details.waitForExist({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: Home has no wallet Details button' })
+    let told = false
+    let shown = ''
+    try {
+      await this.tap(details)
+      await setBrowserStackNetwork('no-network')
+      await browser.waitUntil(async () => {
+        told = (await this.offlineBanner.isExisting().catch(() => false)) || (await this.offlineAlert.isExisting().catch(() => false))
+        return told
+      }, { timeout: 30000, interval: 1000 }).catch(() => {})
+      shown = await this.screenTexts(25)
+      const pkg = String(await browser.getCurrentPackage().catch(() => ''))
+      console.log(`[Offline] TC5674 request cut: offline message=${told}; package ${pkg}; ${shown}`)
+      if (!pkg.includes('moneybase')) throw new Error(`TC5674: the app left the foreground when the connection dropped (package ${pkg})`)
+      if (!told) throw new Error(`TC5674: no offline message after the connection dropped during a request: ${shown}`)
+    } finally {
+      await setBrowserStackNetwork('reset')
+    }
+    const ok = $('//*[@text="OK" or @text="Ok" or @text="Close" or @text="Dismiss"]')
+    if (await ok.isExisting().catch(() => false)) await ok.click().catch(() => {})
+    await browser.waitUntil(async () => !(await this.offlineBanner.isExisting().catch(() => false)), { timeout: 45000, interval: 1000, timeoutMsg: 'TC5674: the offline banner stayed after the connection came back' })
+    for (let i = 0; i < 3 && !(await $('//*[contains(@resource-id,"home_screen")]').isExisting().catch(() => false)); i++) {
+      await browser.back().catch(() => {})
+      await browser.pause(1500)
+    }
+    await HomeScreenPage.waitForHomeLoaded()
+    console.log('[Offline] TC5674 back online: banner cleared, Home loaded')
+  }
 }
 
 export default new OfflinePage()

@@ -1,7 +1,7 @@
 import BasePage from './BasePage'
 import { $, $$, browser } from '@wdio/globals'
 import OtpHelper from '../helpers/otp.helper'
-import { markBrowserStackStep } from '../helpers/browserstack.helper'
+import { markBrowserStackStep, setBrowserStackNetwork } from '../helpers/browserstack.helper'
 import HomeScreenPage from './HomeScreenPage'
 import { loginPage } from './LoginPage'
 import { AUTH } from '../data/credentials'
@@ -514,7 +514,20 @@ class CardManagementPage extends BasePage {
 
   private async ensureSecurityActionVisible() {
     if (browser.isIOS) {
-      await this.securityButton.waitForExist({ timeout: 20000 })
+      // A frozen card shows Unfreeze and no Security (VEG's joint ** 0158 was frozen on 2026-12-15): move along the
+      // carousel to a card that is not frozen instead of changing the card's state. Read-only.
+      for (let i = 0; i < 3; i += 1) {
+        if (await this.securityButton.waitForExist({ timeout: i === 0 ? 8000 : 5000 }).then(() => true).catch(() => false)) return
+        if (!(await this.isUnfreezeActionVisibleIOS())) break
+        const card = $('-ios predicate string:name BEGINSWITH "card_item_"')
+        const r = await card.getElementRect(await card.elementId).catch(() => null)
+        const { width } = await browser.getWindowRect()
+        const y = r ? Math.round(r.y + r.height / 2) : 300
+        console.log(`[Cards] iOS selected card is frozen; swiping to the next card (${i + 1})`)
+        await browser.execute('mobile: dragFromToForDuration', { duration: 0.3, fromX: Math.round(width * 0.85), fromY: y, toX: Math.round(width * 0.15), toY: y }).catch(() => {})
+        await browser.pause(1500)
+      }
+      await this.securityButton.waitForExist({ timeout: 12000 })
       return
     }
 
@@ -1034,8 +1047,25 @@ class CardManagementPage extends BasePage {
         await browser.releaseActions().catch(() => {})
         await browser.pause(600)
       }
-      await this.tapElementCenterIOS(this.firstCardTransactionIOS as unknown as WebdriverIO.Element)
-      await this.transactionDetailsHeaderIOS.waitForExist({ timeout: 15000 })
+      // A row that ends up behind the tab bar sends the tap to the Pay tab, which opens "Enable Contacts"
+      // (iOS 2.26 joint run); scroll once more if the row sits in the bottom fifth, and recover from Pay once.
+      const rowRect = await this.firstCardTransactionIOS.getElementRect(await this.firstCardTransactionIOS.elementId).catch(() => null)
+      if (rowRect && rowRect.y + rowRect.height / 2 > height * 0.8) {
+        await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+        await browser.pause(600)
+      }
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        await this.tapElementCenterIOS(this.firstCardTransactionIOS as unknown as WebdriverIO.Element)
+        if (await this.transactionDetailsHeaderIOS.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false)) break
+        const onContacts = await $('-ios predicate string:name == "Enable Contacts" OR label == "Enable Contacts"').isExisting().catch(() => false)
+        if (attempt === 2 || !onContacts) throw new Error('Card transaction details did not open (iOS)')
+        console.warn('[CardManagement] Tap reached the Pay tab ("Enable Contacts"); returning to Cards and retrying')
+        await this.dismissContactsPermissionIOS()
+        await this.openCardsTab()
+        await this.firstCardTransactionIOS.waitForExist({ timeout: 15000 })
+        await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+        await browser.pause(600)
+      }
       await markBrowserStackStep('Opened first card transaction')
       return
     }
@@ -1805,6 +1835,48 @@ class CardManagementPage extends BasePage {
     else await browser.back()
     await add.waitForDisplayed({ timeout: 10000, timeoutMsg: "Back from 'Select a Card' did not return to the Cards tab" })
   }
+  /**
+   * TC3397 (Android): the Card Security screen of a virtual card shows only Online Transactions;
+   * Swipe payments, ATM withdrawals and Contactless are physical-card controls and must be hidden.
+   * Only opens the screen and leaves with Back; no switch is touched.
+   */
+  public async verifyVirtualCardSecurityShowsOnlyOnlineAndroid() {
+    await this.openCardsTab()
+    const selected = $('//*[contains(@resource-id,"cards_pager_cards")]//*[starts-with(@content-desc,"Selected ") and contains(@content-desc,"Virtual card")]')
+    const virtual = $('//*[contains(@resource-id,"cards_pager_cards")]//*[contains(@content-desc,"Virtual card")]')
+    for (let swipe = 0; swipe < 6 && !(await selected.isExisting().catch(() => false)); swipe += 1) {
+      if (await virtual.isExisting().catch(() => false)) {
+        await this.tap(virtual)
+        await browser.pause(1500)
+        continue
+      }
+      const { width, height } = await browser.getWindowRect()
+      await browser.execute('mobile: swipeGesture', {
+        left: Math.round(width * 0.1), top: Math.round(height * 0.15),
+        width: Math.round(width * 0.8), height: Math.round(height * 0.2),
+        direction: 'left', percent: 0.75,
+      }).catch(() => {})
+      await browser.pause(800)
+    }
+    await selected.waitForExist({ timeout: 5000, timeoutMsg: 'TEST_PRECONDITION: this account has no virtual card to select on Cards' })
+    await this.tap($('//*[contains(@resource-id,"cards_button_security")]'))
+    const screen = $('//*[contains(@resource-id,"cardSecurity_screen")]')
+    await screen.waitForExist({ timeout: 15000, timeoutMsg: 'TC3397: Security did not open Card Security for the virtual card' })
+    await $('//*[contains(@resource-id,"cardSecurity_button_onlineTransactionsEnabled")]').waitForExist({ timeout: 10000, timeoutMsg: 'TC3397: Online Transactions is missing on the virtual card' })
+    const physicalOnly: Array<[string, string]> = [
+      ['cardSecurity_button_atmWithdrawEnabled', 'ATM withdrawals'],
+      ['cardSecurity_button_contactlessEnabled', 'Contactless payments'],
+      ['cardSecurity_button_swipePaymentEnabled', 'Swipe payments'],
+    ]
+    const shown: string[] = []
+    for (const [id, label] of physicalOnly) {
+      if (await $(`//*[contains(@resource-id,"${id}")]`).isExisting().catch(() => false)) shown.push(label)
+    }
+    await browser.back()
+    await screen.waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+    if (shown.length) throw new Error(`TC3397: the virtual card's Card Security shows physical-card controls: ${shown.join(', ')}`)
+  }
+
   /* ---------- Frozen unused virtual card (KER business, ·· 7711), iOS 2.26 — read-only ---------- */
 
   private async cardTextsIOS() {
@@ -1860,6 +1932,85 @@ class CardManagementPage extends BasePage {
     const deletes = sheet.filter((t) => /delete|terminate|remove card/i.test(t))
     await this.closeCardMoreIOS()
     return { unused, actions, deletes, sheet }
+  }
+
+  /* ---------- Link existing card (iOS 2.26) ---------- */
+  // Only numbers that are not real moneybase cards are typed: a short one, a 16-digit one failing the card checksum and
+  // the public Visa test number 4111 1111 1111 1111.
+
+  private linkTextsIOS = async () => {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...new Set([...src.matchAll(/<XCUIElementType(\w+) [^>]*?(?:name|label|value)="([^"]{1,140})"/g)].map((m) => `${m[1]}:${m[2]}`))]
+      .filter((t) => !/scroll bar|moneybase stg|Application|^Key:|UIKeyboard|dictation/.test(t))
+  }
+
+  /** From Home: Cards > "Link existing card?" opens the Link existing card screen. */
+  async openLinkExistingCardIOS() {
+    await $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Cards"').click()
+    const entry = $('-ios predicate string:label == "Link existing card?"')
+    await entry.waitForExist({ timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: Cards shows no "Link existing card?" (iOS)' })
+    await entry.click()
+    await $('~linkCard_textInput_cardNumber').waitForExist({ timeout: 15000, timeoutMsg: 'Link existing card did not open (iOS)' })
+  }
+
+  /** Types a number and taps Link card; returns what showed within the wait (a spinner, offline text, an alert). */
+  private async tryLinkNumberIOS(digits: string, waitMs: number) {
+    const field = $('~linkCard_textInput_cardNumber')
+    await field.click().catch(() => {})
+    await field.clearValue().catch(() => {})
+    await browser.pause(500)
+    await field.setValue(digits)
+    await browser.pause(1000)
+    const typed = String(await field.getAttribute('value').catch(() => ''))
+    await $('~linkCard_button_linkCard').click()
+    const reaction = $('-ios predicate string:type == "XCUIElementTypeActivityIndicator" OR type == "XCUIElementTypeAlert" OR label BEGINSWITH "You\'re currently offline" OR ((label CONTAINS[c] "not " OR label CONTAINS[c] "invalid" OR label CONTAINS[c] "error") AND NOT (label CONTAINS[c] "not yet showing"))')
+    const reacted = await reaction.waitForExist({ timeout: waitMs }).then(() => true).catch(() => false)
+    const texts = await this.linkTextsIOS()
+    const alert = await browser.getAlertText().catch(() => '')
+    const onScreen = await field.isExisting().catch(() => false)
+    console.log(`[Cards] link "${typed}": reacted=${reacted}, still on screen=${onScreen}${alert ? `, alert "${alert}"` : ''}; ${texts.filter((t) => /Indicator|offline|Alert|not|invalid|error|sorry|already/i.test(t)).join(' | ')}`)
+    if (alert) await browser.acceptAlert().catch(() => {})
+    const hide = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Close", "Try again", "Hide"}')
+    if (await hide.isExisting().catch(() => false)) { await hide.click().catch(() => {}); await browser.pause(1000) }
+    return { typed, reacted, onScreen, alert, texts }
+  }
+
+  /**
+   * Lead TC5945 / TC5947 (iOS 2.26), offline: a short number and a 16-digit number failing the card checksum are not
+   * sent (Link card shows no spinner and no offline message), while a well-formed number is sent and stopped by the
+   * offline message, staying on Link existing card (TC5947). The network is reset afterwards.
+   */
+  async verifyLinkCardValidationOfflineIOS() {
+    await setBrowserStackNetwork('no-network')
+    await browser.pause(4000)
+    try {
+      const short = await this.tryLinkNumberIOS('411111', 6000)
+      const badChecksum = await this.tryLinkNumberIOS('4111111111111112', 6000)
+      const wellFormed = await this.tryLinkNumberIOS('4111111111111111', 10000)
+      const offlineShown = wellFormed.texts.some((t) => /currently offline/i.test(t))
+      if (!wellFormed.reacted || !offlineShown) throw new Error('TEST_PRECONDITION: Link card with a well-formed number showed no offline message, so the check cannot tell validation from no reaction (iOS)')
+      if (!wellFormed.onScreen) throw new Error('TC5947: offline, Link card left the Link existing card screen (iOS)')
+      if (short.reacted) throw new Error(`TC5945: a short number ("${short.typed}") was sent for linking (iOS)`)
+      if (badChecksum.reacted) throw new Error(`TC5945: a number failing the card checksum ("${badChecksum.typed}") was sent for linking (iOS)`)
+      return { short, badChecksum, wellFormed }
+    } finally {
+      await setBrowserStackNetwork('reset').catch(() => {})
+      await browser.pause(5000)
+    }
+  }
+
+  /** Lead TC5946 (iOS 2.26): a number that is not a moneybase card (Visa test number) is rejected; no card is linked. */
+  async verifyLinkNonMoneybaseCardRejectedIOS() {
+    const result = await this.tryLinkNumberIOS('4111111111111111', 20000)
+    await browser.pause(3000)
+    const texts = await this.linkTextsIOS()
+    console.log(`[Cards] TC5946 after Link card online: ${texts.slice(0, 30).join(' | ')}`)
+    const rejection = result.alert || texts.find((t) => /not|invalid|error|sorry|unable|could|already|wrong/i.test(t) && !/not yet showing/i.test(t)) || ''
+    if (!rejection) throw new Error('TC5946: Link card with a number that is not a moneybase card showed no rejection (iOS)')
+    if (await $('~linkCard_textInput_cardNumber').isExisting().catch(() => false) === false && !result.alert) {
+      throw new Error('TC5946: Link card with a number that is not a moneybase card left the screen without a rejection (iOS)')
+    }
+    return rejection
   }
 }
 

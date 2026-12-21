@@ -894,6 +894,27 @@ private normalizeOtp(code: string): string {
   return otp;
 }
 
+/**
+ * Android 2.28: the login request after the passcode sometimes answers with a generic "Something went wrong"
+ * dialog (OK / Chat with us) while staging is up — the next login on the same account works. This happens before
+ * the OTP step, so no OTP attempt is spent: tap OK and enter the passcode once more. A second error is left to fail.
+ */
+private async recoverAndroidLoginServerErrorOnce(auth: AuthData) {
+  if (!browser.isAndroid) return
+  const dialog = $('//*[@text="Something went wrong" or @content-desc="Something went wrong"]')
+  const outcome = await browser.waitUntil(async () => {
+    if (await this.otpContainerAndroid.isExisting().catch(() => false)) return 'otp'
+    if (await this.homeRoot.isExisting().catch(() => false)) return 'home'
+    if (await dialog.isExisting().catch(() => false)) return 'error'
+    return false
+  }, { timeout: 40000, interval: 500 }).catch(() => 'none')
+  if (outcome !== 'error') return
+  console.warn('[LoginPage] Android login answered "Something went wrong" after the passcode; tapping OK and entering the passcode once more')
+  await this.tap($('//*[@text="OK" or @content-desc="OK"]')).catch(() => {})
+  await dialog.waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+  await this.enterPin(auth.pin)
+}
+
 async waitForOtpScreen() {
   if (browser.isIOS) {
     await this.waitForLoginOutcome(
@@ -1321,6 +1342,19 @@ closeVerificationRequired = false
 keepAndroidPermissionPrompts = false
 
 /** Closes the post-login "Verification is required" screen with its Back action; true when it was shown. */
+/** iOS: Onfido's "Choose your document" opened after login; tap its exit (and confirm) without touching documents. */
+async exitOnfidoDocumentPickerIOS() {
+  const picker = $('-ios predicate string:label == "Choose your document"')
+  if (!await picker.isExisting().catch(() => false)) return false
+  console.log('[LoginPage] iOS: Onfido document picker after login (PD re-verification); leaving it with exit')
+  await $('~exit').click().catch(() => {})
+  await browser.pause(1500)
+  const confirm = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label ==[c] "Yes" OR label ==[c] "Exit" OR label ==[c] "Leave" OR label ==[c] "Cancel verification" OR label CONTAINS[c] "exit")')
+  if (await picker.isExisting().catch(() => false) && await confirm.isExisting().catch(() => false)) await confirm.click().catch(() => {})
+  await picker.waitForExist({ reverse: true, timeout: 10000 }).catch(() => {})
+  return true
+}
+
 async dismissVerificationRequiredIfShownAndroid() {
   const title = $('//*[contains(@text,"Verification is required") or contains(@content-desc,"Verification is required")]')
   if (!await title.isDisplayed().catch(() => false)) return false
@@ -1344,6 +1378,8 @@ async waitForPostOtpNextStep(timeout = 30000) {
     if (browser.isIOS) {
       await this.dismissIOSAlerts()
       await this.dismissIOSPermissionAlertsIfPresent().catch(() => false)
+      // PD after a name edit: iOS takes the re-verification prompt straight into Onfido; leave it, never automate it.
+      if (this.closeVerificationRequired && await this.exitOnfidoDocumentPickerIOS()) return false
       // A real iPhone with Face ID enrolled is offered biometric sign-in after OTP; skip it.
       if (await this.skipIOSBiometricOfferIfShown()) return false
       // New iOS build: the system "Enter Password" alert and the in-app "Enable Contacts" screen can
@@ -1742,6 +1778,7 @@ private async loginFlowOnce(auth: AuthData) {
     await this.enterPin(auth.pin)
   }
 
+  await this.recoverAndroidLoginServerErrorOnce(auth)
   await this.waitForOtpScreen()
   await this.enterOtp(await this.loginOtpFor(auth))
 
@@ -1757,6 +1794,90 @@ private async loginFlowOnce(auth: AuthData) {
   await this.waitForHome(30000)
 
   return true
+}
+
+/**
+ * Lead TC5638 / TC6050 (Android 2.28): Back on the SMS code (Mobile Verification) screen returns to the previous
+ * login step (the passcode, or the mobile number) and keeps the app open. No code is entered.
+ */
+async verifyBackFromOtpReturnsToPreviousStepAndroid(auth: AuthData) {
+  if (!browser.isAndroid) throw new Error('verifyBackFromOtpReturnsToPreviousStepAndroid: Android only')
+  await this.prepare()
+  if (await this.isHomeLoaded()) throw new Error('TC6050: the session is already logged in; this check needs the login screens')
+  await this.selectCountry(auth.country)
+  await this.enterMobile(auth.phone)
+  await this.continue()
+  await this.waitForAndroidLoginNextStepAfterMobile()
+  const passcodeFirst = await this.isAndroidPasscodeScreenShown()
+  if (passcodeFirst) await this.enterAndroidPinWithRetryIfStillOnPasscode(auth.pin)
+  await this.waitForOtpScreen()
+  const otpShown = async () => await this.otpContainerAndroid.isExisting().catch(() => false)
+    || await this.otpFieldAndroid.isExisting().catch(() => false)
+  if (!(await otpShown())) throw new Error('TC6050: the SMS code screen did not open')
+  // The code field has focus, so the first Back would only close the keyboard.
+  if (await browser.isKeyboardShown().catch(() => false)) {
+    await browser.hideKeyboard().catch(() => {})
+    await browser.waitUntil(async () => !(await browser.isKeyboardShown().catch(() => false)), { timeout: 5000 }).catch(() => {})
+  }
+  if (!(await otpShown())) throw new Error('TC6050: hiding the keyboard closed the SMS code screen')
+  await browser.back()
+  let previous = ''
+  await browser.waitUntil(async () => {
+    if (await this.isAndroidPasscodeScreenShown()) previous = 'passcode'
+    else if (await this.mobileInput.isExisting().catch(() => false)) previous = 'mobile number'
+    return previous !== ''
+  }, { timeout: 15000, interval: 500 }).catch(() => {})
+  const pkg = String(await browser.getCurrentPackage().catch(() => ''))
+  console.log(`[LoginPage] TC6050 Back on the SMS code screen (passcode before it: ${passcodeFirst}) -> ${previous || 'unknown'}; package ${pkg}`)
+  if (await otpShown()) throw new Error('TC6050: Back left the SMS code screen open')
+  if (!pkg.includes('moneybase')) throw new Error(`TC6050: Back on the SMS code screen left the app (package ${pkg})`)
+  if (!previous) throw new Error('TC6050: Back on the SMS code screen did not return to the passcode or mobile number step')
+  if (passcodeFirst && previous !== 'passcode') throw new Error(`TC6050: Back should return to the passcode step, it showed the ${previous} step`)
+}
+
+/**
+ * Lead TC5638 (iOS 2.26): going back (edge swipe; there is no back button) on the SMS code screen returns to the previous login step
+ * (the passcode, or the mobile number). No code is entered. On Android 2.28 the system Back on this screen sends
+ * the app to the background instead (reported).
+ */
+async verifyBackFromOtpReturnsToPreviousStepIOS(auth: AuthData) {
+  if (!browser.isIOS) throw new Error('verifyBackFromOtpReturnsToPreviousStepIOS: iOS only')
+  await this.prepare()
+  if (await this.isHomeLoaded()) throw new Error('TC5638: the session is already logged in; this check needs the login screens')
+  await this.selectCountry(auth.country)
+  await this.enterMobile(auth.phone)
+  await this.continue()
+  await this.waitForLoginOutcome(async () => await this.isIOSPasscodeScreenShown()
+    || await this.otpContainerIOS.isExisting().catch(() => false),
+  { timeout: 45000, interval: 500, timeoutMsg: 'TC5638: neither the passcode nor the SMS code screen followed the mobile number (iOS)' })
+  const passcodeFirst = await this.isIOSPasscodeScreenShown()
+  if (passcodeFirst) await this.enterPin(auth.pin)
+  await this.waitForOtpScreen()
+  const navButtons = await $$('-ios predicate string:type == "XCUIElementTypeButton" AND visible == 1')
+  const named: string[] = []
+  for (const b of navButtons) named.push(`${await b.getAttribute('name').catch(() => '')}/${await b.getAttribute('label').catch(() => '')}`)
+  console.log(`[LoginPage] TC5638 SMS code screen buttons: ${named.join(' | ')}`)
+  const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name == "Back" OR label == "Back" OR name CONTAINS[c] "button_back" OR name == "chevron.left" OR name == "arrow.left")')
+  // iOS 2.26 shows no back button on this screen (only Help); go back with the edge swipe instead.
+  if (await back.isExisting().catch(() => false)) {
+    await back.click()
+  } else {
+    // A W3C touch from x=2 did not start the interactive pop on BrowserStack (2026-12-08); XCTest's own drag does.
+    const { width, height } = await browser.getWindowRect()
+    await browser.execute('mobile: dragFromToForDuration', {
+      fromX: 1, fromY: Math.round(height / 2), toX: Math.round(width * 0.8), toY: Math.round(height / 2), duration: 0.3,
+    })
+  }
+  let previous = ''
+  await browser.waitUntil(async () => {
+    if (await this.isIOSPasscodeScreenShown()) previous = 'passcode'
+    else if (await this.mobileInput.isDisplayed().catch(() => false)) previous = 'mobile number'
+    return previous !== ''
+  }, { timeout: 15000, interval: 500 }).catch(() => {})
+  const otpStill = await this.otpContainerIOS.isDisplayed().catch(() => false)
+  console.log(`[LoginPage] TC5638 back on the SMS code screen (passcode before it: ${passcodeFirst}) -> ${previous || 'unknown'}; SMS screen still shown: ${otpStill}`)
+  if (otpStill) throw new Error('TC5638: back left the SMS code screen open (iOS)')
+  if (!previous) throw new Error('TC5638: back on the SMS code screen did not return to the passcode or mobile number step (iOS)')
 }
 
 async loginFlow(auth: AuthData) {

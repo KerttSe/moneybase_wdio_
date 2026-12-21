@@ -11,8 +11,6 @@ describe('[TC5820] VOP - near-matching name', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   it('[TC5820] A near-matching name shows Close Match with the name held by the bank', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     const iban = (process.env.VOP_KNOWN_IBAN || '').replace(/\s/g, '')
     const holder = (process.env.VOP_KNOWN_NAME || '').trim()
     const [first, ...rest] = holder.split(/\s+/)
@@ -21,6 +19,13 @@ describe('[TC5820] VOP - near-matching name', function () {
     const near = `${last.slice(0, -1)}${last.slice(-1) === 'i' ? 'y' : 'i'}`
     await new LoginPage().loginFlow(AUTH)
     await home.ensureIndividualAccount()
+    if (browser.isAndroid) {
+      const { result, texts } = await new AddBeneficiaryPage().readVopResultAndroid({ name: first, surname: near, iban, bic: 'CCUHMTMTXXX', country: 'Malta' })
+      if (result !== 'Close Match') throw new Error(`TC5820: expected Close Match for a misspelt surname, got "${result}" (Android)`)
+      if (!texts.some((l) => l.toLowerCase().includes(holder.toLowerCase()))) throw new Error('TC5820: Close Match does not show the name held by the bank (Android)')
+      await VopPage.close()
+      return
+    }
     await new AddBeneficiaryPage().navigateBeneficiaryToVopIOS({ name: first, surname: near, iban, bic: 'CCUHMTMTXXX', country: 'Malta' })
     await VopPage.waitForVopScreen(30000)
     let result = ''

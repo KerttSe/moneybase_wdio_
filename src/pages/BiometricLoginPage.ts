@@ -222,6 +222,31 @@ class BiometricLoginPage extends BasePage {
     if (asked.length) throw new Error(`TC5315: biometric sign-in is offered ${asked.join(', ')} although none is set up on the phone (iOS)`)
   }
 
+  /** Lead TC5461: on a phone with no Face ID set up the Settings switch is off and cannot be turned on. */
+  async verifySwitchWhenNotEnrolled() {
+    await authenticationPage.openSettings()
+    await browser.pause(3000)
+    if (!(await this.faceIdSwitch.isExisting().catch(() => false))) {
+      console.log(`[FaceID] TC5461 iOS without enrolled Face ID: Settings have no Face ID switch: ${await this.labels()}`)
+      return
+    }
+    const before = await this.switchState()
+    await this.faceIdSwitch.click()
+    await browser.pause(3000)
+    const answer = await this.labels()
+    for (const label of ['Cancel', 'OK', 'Not now', 'Skip for now']) {
+      const button = $(`-ios predicate string:type == "XCUIElementTypeButton" AND label == "${label}"`)
+      if (!(await button.isExisting().catch(() => false))) continue
+      await button.click().catch(() => {})
+      await browser.pause(1500)
+      break
+    }
+    const after = await this.switchState()
+    console.log(`[FaceID] TC5461 iOS without enrolled Face ID: switch ${before} -> ${after}; after the tap: ${answer}`)
+    if (before !== '0') throw new Error('TC5461: the Face ID switch is on although no Face ID is set up on the phone (iOS)')
+    if (after !== '0') throw new Error('TC5461: the Face ID switch turns on although no Face ID is set up on the phone (iOS)')
+  }
+
   /** Lead TC5463: Settings > Rate us on the App Store leaves the app for the App Store. Nothing is rated. */
   async verifyRateUsOpensAppStore() {
     await authenticationPage.openSettings()
@@ -399,6 +424,32 @@ class BiometricLoginPage extends BasePage {
     }
     await this.closePopupsAndroid()
     return 'message'
+  }
+
+  /** Lead TC6037: declining the fingerprint offer (Skip for now) opens Home and leaves the Settings switch off. */
+  async verifyDeclineFingerprintOfferAndroid(auth: AuthData) {
+    let offer = ''
+    loginPage.onAndroidBiometricOffer = async () => {
+      offer = await this.screenAndroid()
+      console.log(`[Fingerprint] TC6037 offer: ${offer}`)
+      const skip = $('//*[contains(@resource-id,"touchIdModal_button_skip") or @text="Skip for now"]')
+      await skip.click()
+      await skip.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'TC6037: Skip for now did not close the fingerprint offer (Android)' })
+    }
+    await loginPage.loginFlow(auth)
+    if (!offer) throw new Error('TC6037: no fingerprint offer appeared after login (Android)')
+    await this.waitForHomeAndroid('TC6037: Home did not open after Skip for now (Android)')
+    const { default: more } = await import('./MoreMenuPage')
+    await more.openSettingsAndroid()
+    await this.fingerprintSwitchAndroid.waitForExist({ timeout: 10000, timeoutMsg: 'TC6037: Settings has no fingerprint switch on a fingerprint device (Android)' })
+    const on = await this.fingerprintSwitchStateAndroid()
+    console.log(`[Fingerprint] TC6037 after Skip for now the Settings switch is on=${on}`)
+    if (on) throw new Error('TC6037: after Skip for now the fingerprint switch is on (Android)')
+    await this.relaunchAndroid()
+    await browser.pause(4000)
+    const prompt = await $('//*[contains(@text,"Biometric Authentication")]').isExisting().catch(() => false)
+    console.log(`[Fingerprint] TC6037 after a restart: fingerprint prompt=${prompt}, keypad=${await this.keypadAndroid.isExisting().catch(() => false)}`)
+    if (prompt) throw new Error('TC6037: after Skip for now a restart still asks for the fingerprint (Android)')
   }
 }
 

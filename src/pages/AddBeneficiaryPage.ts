@@ -2544,6 +2544,27 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.waitForOtpAndSubmitAndroid(params.iban)
   }
 
+  /**
+   * Android 2.28: adds a EUR payee up to Review Beneficiary and waits for the name check to settle. Returns the result
+   * ("Match", "Close Match", "No Match", "Verification is Unavailable" or "") and the screen texts (IBANs masked).
+   * Nothing is confirmed: the caller closes the VOP sheet before the SMS code.
+   */
+  async readVopResultAndroid(params: { name: string; surname: string; iban: string; bic?: string; country?: string }) {
+    await this.navigateBeneficiaryToVopAndroid(params)
+    let texts: string[] = []
+    let result = ''
+    await browser.waitUntil(async () => {
+      texts = [...new Set([...String(await browser.getPageSource()).matchAll(/(?:text|content-desc)="([^"]{2,160})"/g)]
+        .map((m) => m[1].replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')))]
+      if (texts.some((l) => /^Verification in progress/i.test(l))) return false
+      result = ['Close Match', 'No Match', 'Match', 'Verification is Unavailable'].find((r) => texts.includes(r))
+        || (texts.some((l) => /^Name does not match/i.test(l)) ? 'No Match' : '')
+      return Boolean(result) || texts.some((l) => /already|own account/i.test(l))
+    }, { timeout: 60000, interval: 1000 }).catch(() => {})
+    console.log(`[AddBeneficiary][Android] VOP for "${params.name} ${params.surname}": "${result}"; ${texts.slice(0, 24).join(' | ')}`)
+    return { result, texts }
+  }
+
   async navigateBeneficiaryToVopAndroid(params: {
     name: string
     surname: string
@@ -2679,6 +2700,31 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.setUsdDetailIOS('addBeneficiary_textInput_bankName', params.bankName)
     if (!(await continueMovesOn(20000))) throw new Error('TC5811: Continue did not move on with account, BIC/SWIFT and Bank Name filled (iOS)')
     console.log('[TC5811] US beneficiary: account number instead of IBAN; Continue needs BIC/SWIFT and Bank Name')
+  }
+
+  /**
+   * Lead TC5376 (iOS 2.26): with an invalid BIC/SWIFT ("BOFA") Continue does not leave the US details form; once a
+   * valid BIC is entered it moves on to the address screen. Stops there; nothing is submitted.
+   */
+  async verifyInvalidBicBlocksUntilCorrectedIOS(params: { name: string; surname: string; account: string; invalidBic: string; validBic: string; bankName: string }) {
+    const addressScreen = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Address Line 1"')
+    const stillOnDetails = () => $('~addBeneficiary_textInput_account').isExisting().catch(() => false)
+    const continueMovesOn = async (timeout: number) => {
+      await browser.hideKeyboard().catch(() => {})
+      await this.tap(this.countryContinueBtnIOS).catch(() => {})
+      return addressScreen.waitForExist({ timeout }).then(() => true).catch(() => false)
+    }
+    await this.setUsdDetailIOS('addBeneficiary_textInput_name', params.name)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_surname', params.surname)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_account', params.account)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_bic', params.invalidBic)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_bankName', params.bankName)
+    if (await continueMovesOn(10000) || !(await stillOnDetails())) throw new Error(`TC5376: Continue moved on with the invalid BIC/SWIFT "${params.invalidBic}" (iOS)`)
+    const texts = [...String(await browser.getPageSource()).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]*)"/g)].map((m) => m[1])
+    console.log(`[TC5376] iOS refused "${params.invalidBic}"; messages: ${texts.filter((t) => /bic|swift|invalid|valid/i.test(t)).join(' | ') || 'none'}`)
+    await this.setUsdDetailIOS('addBeneficiary_textInput_bic', params.validBic)
+    if (!(await continueMovesOn(20000))) throw new Error(`TC5376: Continue did not move on after correcting the BIC/SWIFT to ${params.validBic} (iOS)`)
+    console.log(`[TC5376] iOS moved on to the address screen after correcting the BIC to ${params.validBic}`)
   }
 
   /**
@@ -2946,6 +2992,52 @@ export default class AddBeneficiaryPage extends BasePage {
    * picker and applies the currency — there is no Done/Confirm button in the picker. Nothing is saved.
    */
   /** Lead TC5682 / TC3339 (iOS 2.26): one tap on US Dollar picks it and closes the currency picker; no separate confirm. */
+  /**
+   * Lead TC5807 (iOS 2.26): the country/currency step of Add Beneficiary needs both values. Reads Continue's state with
+   * nothing picked, after the country only (when the currency is not filled in by the country) and after both.
+   * Nothing is submitted: the flow is left on this step.
+   */
+  async verifyCountryAndCurrencyRequiredIOS(country = 'Germany') {
+    await this.openAnotherPersonBeneficiaryIOS()
+    const cont = this.countryContinueBtnIOS
+    await cont.waitForExist({ timeout: 10000, timeoutMsg: 'TC5807: the country/currency step has no Continue (iOS)' })
+    const enabled = async () => String(await cont.getAttribute('enabled').catch(() => 'false')) === 'true'
+    const currencyShown = async () => {
+      const c = $('~addBeneficiary_button_currencySelector')
+      const text = `${await c.getAttribute('label').catch(() => '')} ${await c.getAttribute('value').catch(() => '')}`
+      return /Euro|Dollar|Pound|Franc|Krona|Krone|Zloty|EUR|USD|GBP/.test(text) ? text.trim() : ''
+    }
+    const countryShown = async () => {
+      const c = this.countryPickerIOS
+      return `${await c.getAttribute('label').catch(() => '')} ${await c.getAttribute('value').catch(() => '')}`.trim()
+    }
+    const start = { country: await countryShown(), currency: await currencyShown(), enabled: await enabled() }
+    console.log(`[TC5807] iOS start: ${JSON.stringify(start)}; ${(await this.screenTextsIOS()).slice(0, 15).join(' | ')}`)
+    const preset = new RegExp(country).test(start.country) || (start.country && !/select|choose|country/i.test(start.country))
+    if (start.enabled && !(start.currency && preset)) throw new Error(`TC5807: Continue is active before a country and currency are picked (iOS): ${JSON.stringify(start)}`)
+    await this.tap(this.countryPickerIOS)
+    await this.countrySearchInputIOS.waitForExist({ timeout: 15000, timeoutMsg: 'TC5807: the country picker did not open (iOS)' })
+    await this.countrySearchInputIOS.setValue(country)
+    const row = $(`-ios predicate string:type IN {"XCUIElementTypeStaticText","XCUIElementTypeCell","XCUIElementTypeButton"} AND label == "${country}"`)
+    await row.waitForExist({ timeout: 10000, timeoutMsg: `TC5807: ${country} is not listed (iOS)` })
+    await row.click()
+    await browser.pause(1500)
+    const afterCountry = { country: await countryShown(), currency: await currencyShown(), enabled: await enabled() }
+    console.log(`[TC5807] iOS after ${country}: ${JSON.stringify(afterCountry)}; ${(await this.screenTextsIOS()).slice(0, 15).join(' | ')}`)
+    if (!afterCountry.currency && afterCountry.enabled) throw new Error(`TC5807: Continue is active with a country but no currency (iOS): ${JSON.stringify(afterCountry)}`)
+    if (!afterCountry.currency) {
+      await this.tap($('~addBeneficiary_button_currencySelector'))
+      const euro = $('-ios predicate string:type IN {"XCUIElementTypeStaticText","XCUIElementTypeCell","XCUIElementTypeButton"} AND (label == "Euro" OR label BEGINSWITH "Euro")')
+      await euro.waitForExist({ timeout: 10000, timeoutMsg: 'TC5807: the currency picker does not list Euro (iOS)' })
+      await euro.click()
+      await browser.pause(1500)
+    }
+    const both = { country: await countryShown(), currency: await currencyShown(), enabled: await enabled() }
+    console.log(`[TC5807] iOS with both: ${JSON.stringify(both)}`)
+    if (!both.enabled) throw new Error(`TC5807: Continue stays inactive with a country and a currency picked (iOS): ${JSON.stringify(both)}`)
+    if (start.enabled) console.log('[TC5807] iOS: the step opens with a country and currency already filled in (partial check)')
+  }
+
   /**
    * Lead TC5817 (iOS 2.26): the add-beneficiary SMS code screen counts down, then offers Resend; tapping it starts a new
    * countdown on the same screen. No code is typed, so the beneficiary is never saved; the flow is left with Back.
@@ -3245,6 +3337,21 @@ export default class AddBeneficiaryPage extends BasePage {
     console.log('[TC5874] Back from bank details kept United States of America / US Dollar')
   }
 
+  /**
+   * Lead TC5807: the country and currency screen needs both a country and a currency before Continue moves on.
+   * Judged by whether Continue leads to the bank details screen. Nothing is filled or submitted.
+   */
+  async verifyCountryAndCurrencyRequired() {
+    // iOS only: Android 2.28 preselects Malta / EUR, so Continue legitimately moves on there.
+    await this.openAnotherPersonBeneficiaryIOS()
+    const details = $('~addBeneficiary_textInput_name')
+    await this.tap(this.countryContinueBtnIOS).catch(() => {})
+    const moved = await details.waitForExist({ timeout: 6000 }).then(() => true).catch(() => false)
+    const src = String(await browser.getPageSource())
+    console.log(`[TC5807] iOS: Continue with nothing chosen moved on=${moved}; country shown: ${/United|Malta|Germany/.test(src)}`)
+    if (moved) throw new Error('TC5807: Continue moved on without a country and currency (iOS)')
+  }
+
   /** Lead TC5808: the Add Beneficiary country picker search lists the matching countries only. */
   async verifyBeneficiaryCountryPickerSearch() {
     if (browser.isIOS) {
@@ -3540,6 +3647,157 @@ export default class AddBeneficiaryPage extends BasePage {
     await this.closeNewTransferIOS()
   }
 
+  /**
+   * Lead TC5794 / TC5795 (iOS 2.26): a left swipe on Pay tab rows (pay_item_<name>) reveals row actions. Returns the
+   * actions per row; every row is swiped back closed and nothing revealed is tapped.
+   */
+  async readPayRowSwipeActionsIOS(maxRows = 5) {
+    if (!(await $('~pay_screen_view').isExisting().catch(() => false))) await this.openPayTabIOS()
+    await browser.pause(2000)
+    const { width } = await browser.getWindowSize()
+    const src = String(await browser.getPageSource())
+    const ids = [...new Set([...src.matchAll(/name="(pay_item_[^"]+)"/g)].map((m) => m[1]))].slice(0, maxRows)
+    const found: { row: string; actions: string[] }[] = []
+    for (const id of ids) {
+      const row = $(`~${id}`)
+      if (!(await row.isDisplayed().catch(() => false))) continue
+      const labelsNow = async () => [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:Button|StaticText|Other) [^>]*?label="([^"]{2,30})"[^>]*?visible="true"/g)].map((m) => m[1])
+      const before = new Set(await labelsNow())
+      const { y } = await row.getLocation()
+      const { height } = await row.getSize()
+      const cy = Math.round(y + height / 2)
+      // A SwiftUI row reveals its actions on a quick left swipe on the row itself.
+      await browser.execute('mobile: swipe', { direction: 'left', elementId: await row.elementId }).catch(() => {})
+      await browser.pause(1200)
+      // 2026-12-13: on MUM the swipe landed as a tap and opened the payee details; go back and swipe with a plain
+      // finger move (no hold) instead of judging the details screen's buttons as swipe actions.
+      if (!(await $('~pay_screen_view').isExisting().catch(() => false))) {
+        console.log(`[PaySwipe] iOS swipe on ${id} opened another screen; going back to swipe again`)
+        await $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]').click().catch(() => {})
+        await $('~pay_screen_view').waitForExist({ timeout: 10000 }).catch(() => {})
+        await browser.pause(1000)
+        await browser.performActions([{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [
+          { type: 'pointerMove', duration: 0, x: Math.round(width * 0.85), y: cy },
+          { type: 'pointerDown', button: 0 },
+          { type: 'pointerMove', duration: 180, x: Math.round(width * 0.25), y: cy },
+          { type: 'pointerUp', button: 0 },
+        ] }]).catch(() => {})
+        await browser.releaseActions().catch(() => {})
+        await browser.pause(1200)
+      }
+      let actions = (await labelsNow()).filter((l) => !before.has(l))
+      if (!actions.length) {
+        await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width * 0.9), fromY: cy, toX: Math.round(width * 0.1), toY: cy, duration: 0.15 })
+        await browser.pause(1200)
+        actions = (await labelsNow()).filter((l) => !before.has(l))
+      }
+      if (!(await $('~pay_screen_view').isExisting().catch(() => false))) {
+        // Still a tap: record nothing for this row and leave the details screen.
+        console.log(`[PaySwipe] iOS row ${id} opened its details again instead of showing swipe actions`)
+        actions = []
+        await $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]').click().catch(() => {})
+        await $('~pay_screen_view').waitForExist({ timeout: 10000 }).catch(() => {})
+        found.push({ row: id.replace(/^pay_item_/, ''), actions: ['(opened details)'] })
+        continue
+      }
+      found.push({ row: id.replace(/^pay_item_/, ''), actions })
+      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width * 0.3), fromY: cy, toX: Math.round(width * 0.95), toY: cy, duration: 0.3 })
+      await browser.pause(1000)
+    }
+    console.log(`[PaySwipe] iOS row actions: ${found.map((f) => `${f.row}=[${f.actions.join(',')}]`).join(' ; ')}`)
+    if (!found.length) throw new Error('TEST_PRECONDITION: the Pay tab shows no payee rows to swipe (iOS)')
+    return found
+  }
+
+  /**
+   * Lead TC5793 (iOS 2.26): the Pay tab lists transfers that are still pending under a Pending header, above the recent
+   * payees. Read-only: nothing on the tab is tapped.
+   */
+  async verifyPayTabPendingSectionIOS(payee: string) {
+    await this.openPayTabIOS()
+    let items: { label: string; y: number }[] = []
+    await browser.waitUntil(async () => {
+      const src = String(await browser.getPageSource())
+      items = [...src.matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]+)"[^>]*\sy="(-?\d+)"/g)].map((m) => ({ label: m[1], y: Number(m[2]) }))
+      return items.some((i) => /^Pending$/i.test(i.label)) || items.some((i) => /^Sent |^Received /.test(i.label))
+    }, { timeout: 25000, interval: 1000 }).catch(() => {})
+    console.log(`[TC5793] iOS Pay: ${items.slice(0, 40).map((i) => `${i.label}@${i.y}`).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    const header = items.find((i) => /^Pending$/i.test(i.label))
+    if (!header) throw new Error(`TC5793: the Pay tab shows no Pending section while "${payee}" has a pending transfer (iOS)`)
+    const nextHeader = items.find((i) => i.y > header.y && /^(Recent|Recent Payees|Recent payees)$/i.test(i.label))
+    const under = items.filter((i) => i.y > header.y && (!nextHeader || i.y < nextHeader.y)).map((i) => i.label)
+    console.log(`[TC5793] iOS Pending section: ${under.join(' | ')}`)
+    if (!under.some((l) => l.includes(payee))) throw new Error(`TC5793: the Pending section does not list "${payee}" (iOS): ${under.join(' | ')}`)
+  }
+
+  private async payTabTextsAndroid() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...src.matchAll(/<[\w.]+ [^>]*?text="([^"]+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/g)]
+      .map((m) => ({ label: m[1].replace(/&amp;/g, '&'), x: Number(m[2]), y: Number(m[3]), bottom: Number(m[5]) }))
+  }
+
+  /**
+   * Lead TC5794 / TC5795 (Android 2.28): a left swipe on a Pay tab row reveals its actions (Pay on a payee, Edit on a
+   * beneficiary). Reads up to `maxRows` rows; each row is swiped back (or the opened screen is left with Back). Nothing
+   * is tapped.
+   */
+  async readPayRowSwipeActionsAndroid(maxRows = 5) {
+    await this.ensureHomeLandingAndroid()
+    await this.openPayTabAndroid()
+    const payScreen = $('//*[contains(@resource-id,"pay_screen")]')
+    await payScreen.waitForExist({ timeout: 20000, timeoutMsg: 'The Pay tab did not open (Android)' })
+    await browser.pause(2500)
+    const { width } = await browser.getWindowSize()
+    const base = await this.payTabTextsAndroid()
+    // Payee names sit at x≈221 with a "Sent …"/"Received …"/IBAN line under them.
+    const names = base.filter((i) => i.y > 450 && i.y < 2100 && i.x > 180 && i.x < 260 && !/^(Sent|Received|Pending|Recent|New)\b/.test(i.label) && !/^[A-Z]{2}\d{2}/.test(i.label))
+    const rows: { row: string; actions: string[] }[] = []
+    for (const n of names.slice(0, maxRows)) {
+      const y = Math.round((n.y + n.bottom) / 2)
+      await browser.action('pointer', { parameters: { pointerType: 'touch' } })
+        .move({ x: Math.round(width * 0.85), y }).down().pause(80).move({ duration: 350, x: Math.round(width * 0.2), y }).up().perform()
+      await browser.pause(1500)
+      const left = !(await payScreen.isExisting().catch(() => false))
+      const after = await this.payTabTextsAndroid()
+      const added = [...new Set(after.map((i) => i.label).filter((l) => !base.some((b) => b.label === l)))]
+      const descs = [...String(await browser.getPageSource().catch(() => '')).matchAll(/content-desc="(Pay|Edit|Delete|Remove|More)"/g)].map((m) => m[1])
+      const actions = [...new Set([...added.filter((l) => l.length < 20), ...descs])]
+      rows.push({ row: n.label, actions: left ? [`<opened ${added.slice(0, 4).join('/')}>`] : actions })
+      if (left) {
+        await browser.back().catch(() => {})
+        await payScreen.waitForExist({ timeout: 10000 }).catch(() => {})
+      } else if (actions.length) {
+        await browser.action('pointer', { parameters: { pointerType: 'touch' } })
+          .move({ x: Math.round(width * 0.25), y }).down().pause(80).move({ duration: 350, x: Math.round(width * 0.95), y }).up().perform()
+      }
+      await browser.pause(1000)
+    }
+    console.log(`[TC5794] Android Pay row swipes: ${rows.map((r) => `${r.row}=[${r.actions.join(',')}]`).join(' ; ')}`)
+    if (!rows.length) throw new Error(`TEST_PRECONDITION: the Pay tab lists no rows to swipe (Android): ${base.map((i) => i.label).slice(0, 15).join(' | ')}`)
+    return rows
+  }
+
+  /**
+   * Lead TC5793 (Android 2.28): the Pay tab lists transfers that are still pending under a Pending header. Read-only.
+   */
+  async verifyPayTabPendingSectionAndroid(payee: string) {
+    await this.ensureHomeLandingAndroid()
+    await this.openPayTabAndroid()
+    await $('//*[contains(@resource-id,"pay_screen")]').waitForExist({ timeout: 20000, timeoutMsg: 'The Pay tab did not open (Android)' })
+    let items: { label: string; y: number }[] = []
+    await browser.waitUntil(async () => {
+      items = await this.payTabTextsAndroid()
+      return items.some((i) => /^Pending$/i.test(i.label)) || items.some((i) => /^Sent |^Received /.test(i.label))
+    }, { timeout: 25000, interval: 1000 }).catch(() => {})
+    console.log(`[TC5793] Android Pay: ${items.slice(0, 40).map((i) => `${i.label}@${i.y}`).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    const header = items.find((i) => /^Pending$/i.test(i.label))
+    if (!header) throw new Error(`TC5793: the Pay tab shows no Pending section while "${payee}" has a pending transfer (Android)`)
+    const nextHeader = items.find((i) => i.y > header.y && /^(Recent|Recent Payees|Recent payees|Friends on Moneybase|Beneficiaries)$/i.test(i.label))
+    const under = items.filter((i) => i.y > header.y && (!nextHeader || i.y < nextHeader.y)).map((i) => i.label)
+    console.log(`[TC5793] Android Pending section: ${under.join(' | ')}`)
+    if (!under.some((l) => l.includes(payee))) throw new Error(`TC5793: the Pending section does not list "${payee}" (Android): ${under.join(' | ')}`)
+  }
+
   private async closeNewTransferIOS() {
     const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Cancel", "Close", "close", "Back"} OR name IN {"Cancel", "close", "Back"})')
     if (await close.isExisting().catch(() => false)) await close.click()
@@ -3656,6 +3914,45 @@ export default class AddBeneficiaryPage extends BasePage {
   }
 
   /**
+   * Lead TC5827 (iOS), first half: saves a payee whose name the bank does not match. Review Beneficiary must show
+   * No Match; Confirm then goes on to the SMS code and the payee is saved. Returns 'exists' when the app says the
+   * account is already saved (a previous run saved it), after leaving the flow.
+   */
+  async saveBeneficiaryAfterNoMatchIOS(params: { name: string; surname: string; iban: string; bic?: string; country?: string }): Promise<'saved' | 'exists'> {
+    await this.navigateBeneficiaryToVopIOS(params)
+    const refusal = $('-ios predicate string:label CONTAINS[c] "already" OR label CONTAINS[c] "own account" OR label CONTAINS[c] "your own"')
+    const result = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label IN {"Match", "Close Match", "No Match", "Verification is Unavailable"} OR label BEGINSWITH "Name does not match" OR label BEGINSWITH "Name matches")')
+    const progress = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "Verification in progress"')
+    await browser.waitUntil(async () => (await refusal.isExisting().catch(() => false)) || (await browser.getAlertText().catch(() => '')) !== ''
+      || ((await result.isExisting().catch(() => false)) && !(await progress.isExisting().catch(() => false))), { timeout: 45000, interval: 1000 }).catch(() => {})
+    const alert = await browser.getAlertText().catch(() => '')
+    const labels = [...String(await browser.getPageSource()).matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]{2,160})"/g)]
+      .map((m) => m[1].replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>'))
+    console.log(`[AddBeneficiary][iOS] TC5827 review: alert="${alert}"; ${labels.slice(0, 24).join(' | ')}`)
+    if (alert || (await refusal.isExisting().catch(() => false))) {
+      await browser.acceptAlert().catch(() => {})
+      if (!/already/i.test(alert + labels.join(' '))) throw new Error(`TEST_PRECONDITION: TC5827: the IBAN cannot be added on this login (iOS): ${alert || 'refused'}`)
+      await this.backOutToHomeIOS()
+      return 'exists'
+    }
+    if (!labels.some((l) => l === 'No Match' || l.startsWith('Name does not match'))) {
+      throw new Error(`TC5827: Review Beneficiary does not show No Match for "${params.name} ${params.surname}" (iOS): ${labels.filter((l) => /match|verification/i.test(l)).join(' | ')}`)
+    }
+    try {
+      await this.waitForOtpAndSubmitIOS(params.iban, { otpGoneIsSuccess: true })
+    } catch (e) {
+      // 2026-12-14: the right code was taken (no "Entered code is incorrect") but the code screen stayed for 90 s and
+      // nothing was saved. Record what the screen shows (a loader or not) so the devs get the exact state.
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const loader = /XCUIElementTypeActivityIndicator/.test(src)
+      const shown = [...new Set([...src.matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?label="([^"]{2,80})"/g)].map((m) => m[1]))]
+      throw new Error(`TC5827: saving the No Match payee did not finish after the SMS code (loader shown: ${loader}); screen: ${shown.join(' | ').replace(/\+[\d ]{6,}(\d{4})/g, '+… $1').slice(0, 400)}; ${(e as Error).message}`)
+    }
+    await this.backOutToHomeIOS()
+    return 'saved'
+  }
+
+  /**
    * Lead TC6057 (iOS 2.26): Back on the add-beneficiary SMS code screen leaves without saving. The payee goes through
    * Review Beneficiary to the code screen; no code is typed. Back is tapped, the flow is left, and Pay must not list
    * the payee. Returns the screen that Back led to.
@@ -3762,4 +4059,209 @@ export default class AddBeneficiaryPage extends BasePage {
     console.log(`[TC5372] rejection: ${await error.getText()}`)
   }
 
+  /** Android 2.28: visible texts (text and content-desc), phone numbers masked to the last four digits, IBANs hidden. */
+  private async screenTextsAndroid() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...new Set([...src.matchAll(/(?:text|content-desc)="([^"]{2,120})"/g)].map((m) => m[1]
+      .replace(/\+[\d ]{6,}(\d{4})/g, '+… $1').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')))]
+  }
+
+  /**
+   * Android 2.28: Malta beneficiary (another person) with the given details, up to the SMS code screen. A VOP result
+   * is confirmed on the way (nothing is saved before the code). No code is typed here.
+   */
+  private async reachBeneficiaryOtpAndroid(params: { name: string; surname: string; iban: string; bic: string }, tc: string) {
+    await this.selectSmokeBeneficiaryAndroid(params)
+    await this.submitSmokeBeneficiaryDetailsAndroid(params)
+    let saved = false
+    await browser.waitUntil(async () => {
+      if (await this.otpContainerAndroid.isExisting().catch(() => false)) return true
+      if (await this.otpInputAndroid.isExisting().catch(() => false)) return true
+      if (await this.isIbanAlreadySavedErrorAndroid().catch(() => false)) { saved = true; return true }
+      await this.tryCompleteVopAndroid().catch(() => false)
+      return false
+    }, { timeout: 90000, interval: 1000 }).catch(async () => {
+      console.log(`[${tc}] Android screen: ${(await this.screenTextsAndroid()).slice(0, 30).join(' | ')}`)
+      throw new Error(`${tc}: the SMS code screen did not open after the beneficiary details (Android)`)
+    })
+    if (saved) throw new Error(`TEST_PRECONDITION: ${tc}: the generated IBAN is already a saved beneficiary (Android)`)
+  }
+
+  /** Android 2.28: leaves the SMS code screen without a code (Back until it is gone). */
+  private async leaveBeneficiaryOtpAndroid() {
+    for (let i = 0; i < 3 && (await this.otpContainerAndroid.isExisting().catch(() => false)); i++) {
+      await browser.back().catch(() => {})
+      await browser.pause(1500)
+    }
+  }
+
+  /**
+   * Lead TC5817 (Android 2.28): the add-beneficiary SMS code screen counts down, then offers Resend; tapping it starts a
+   * new countdown (or says a code was sent) on the same screen. No code is typed, so nothing is saved; left with Back.
+   */
+  async verifyBeneficiaryOtpResendAndroid(params: { name: string; surname: string; iban: string; bic: string }) {
+    await this.reachBeneficiaryOtpAndroid(params, 'TC5817')
+    const first = await this.screenTextsAndroid()
+    console.log(`[TC5817] Android code screen: ${first.slice(0, 25).join(' | ')}`)
+    const countdownRe = /resend .*in|in \d+ ?s|\d+ seconds|\d:\d{2}|try again in/i
+    const resend = $('(//*[contains(@resource-id,"resend")] | //*[starts-with(@text,"Resend") or starts-with(@content-desc,"Resend") or @text="Send again" or @text="Resend code"])[1]')
+    const hadCountdown = first.some((t) => countdownRe.test(t))
+    await browser.waitUntil(async () => {
+      if (!(await resend.isExisting().catch(() => false))) return false
+      const texts = await this.screenTextsAndroid()
+      const enabled = String(await resend.getAttribute('enabled').catch(() => 'true')) !== 'false'
+      return enabled && !texts.some((t) => countdownRe.test(t))
+    }, { timeout: 130000, interval: 2000 }).catch(async () => {
+      console.log(`[TC5817] Android screen while waiting: ${(await this.screenTextsAndroid()).slice(0, 30).join(' | ')}`)
+      throw new Error(`TC5817: Resend did not become available on the SMS code screen (Android); countdown at start=${hadCountdown}`)
+    })
+    console.log(`[TC5817] Android resend offered: ${(await this.screenTextsAndroid()).filter((t) => /resend|code|sent|again/i.test(t)).join(' | ')}`)
+    await resend.click()
+    let after: string[] = []
+    const restarted = await browser.waitUntil(async () => {
+      after = await this.screenTextsAndroid()
+      return after.some((t) => countdownRe.test(t) || /sent|new code|resent/i.test(t))
+    }, { timeout: 15000, interval: 800 }).then(() => true).catch(() => false)
+    console.log(`[TC5817] Android after Resend: restarted=${restarted}; ${after.slice(0, 25).join(' | ')}`)
+    const onCode = await this.otpContainerAndroid.isExisting().catch(() => false) || await this.otpInputAndroid.isExisting().catch(() => false)
+    if (!onCode) throw new Error('TC5817: Resend left the SMS code screen (Android)')
+    if (!restarted) throw new Error('TC5817: Resend shows neither a new countdown nor a code-sent message (Android)')
+    await this.leaveBeneficiaryOtpAndroid()
+  }
+
+  /**
+   * Lead TC5816 (Android 2.28): one wrong SMS code on the add-beneficiary code screen is refused with an error and the
+   * code screen stays; the beneficiary is not saved. Exactly one wrong attempt (never more), then left with Back.
+   */
+  async verifyBeneficiaryWrongOtpAndroid(params: { name: string; surname: string; iban: string; bic: string }, wrong = '111111') {
+    await this.reachBeneficiaryOtpAndroid(params, 'TC5816')
+    const before = new Set(await this.screenTextsAndroid())
+    const input = $('(//*[contains(@resource-id,"otp_input") or contains(@resource-id,"otpInput")] | //*[contains(@resource-id,"composeViewOTP")]//android.widget.EditText)[1]')
+    await input.waitForExist({ timeout: 15000, timeoutMsg: 'TC5816: the code input is missing (Android)' })
+    await input.click().catch(() => {})
+    await input.addValue(wrong)
+    let error = ''
+    await browser.waitUntil(async () => {
+      const now = await this.screenTextsAndroid()
+      error = now.find((t) => !before.has(t) && /invalid|incorrect|wrong|not valid|try again|expired|attempt|does not match/i.test(t)) || ''
+      return Boolean(error)
+    }, { timeout: 20000, interval: 800 }).catch(() => {})
+    const now = await this.screenTextsAndroid()
+    console.log(`[TC5816] Android after one wrong code: error="${error}"; new: ${now.filter((t) => !before.has(t)).slice(0, 15).join(' | ')}`)
+    if (now.some((t) => /beneficiary added|successfully added|beneficiary (was )?created/i.test(t))) throw new Error('TC5816: a wrong SMS code saved the beneficiary (Android)')
+    if (!error) throw new Error('TC5816: a wrong SMS code shows no error (Android)')
+    const ok = $('//*[@text="OK" or @text="Ok" or @text="Close" or @text="Try again" or @resource-id="android:id/button1"]')
+    if (!(await this.otpContainerAndroid.isExisting().catch(() => false)) && (await ok.isExisting().catch(() => false))) await ok.click()
+    await this.leaveBeneficiaryOtpAndroid()
+  }
+
+  /**
+   * Lead TC5812 (Android 2.28): an IBAN that is already a saved beneficiary cannot be added again. 2.28 says it is
+   * "already saved on your list" (or keeps Continue inactive); it must never reach the SMS code. Nothing is confirmed.
+   */
+  async verifyDuplicateIbanRejectedAndroid(savedIban: string) {
+    await this.enterValidationField('iban', savedIban)
+    const control = this.validationContinue
+    await control.waitForExist({ timeout: 10000 })
+    if (await control.isEnabled().catch(() => false)) await this.tap(control)
+    let outcome = ''
+    let vop = false
+    const vopWait = 40000
+    await browser.waitUntil(async () => {
+      if (await this.isIbanAlreadySavedErrorAndroid().catch(() => false)) { outcome = 'already saved message'; return true }
+      if (await this.otpContainerAndroid.isExisting().catch(() => false)) { outcome = 'otp'; return true }
+      // 2.28 may show the payee check first; confirming it saves nothing, and the duplicate is refused after it.
+      if (await this.tryCompleteVopAndroid().catch(() => false)) vop = true
+      return false
+    }, { timeout: vopWait, interval: 700 }).catch(() => {})
+    if (!outcome) outcome = (await control.isExisting().catch(() => false))
+      ? ((await control.isEnabled().catch(() => true)) ? 'continue active' : 'continue inactive') : 'left the form'
+    console.log(`[TC5812] Android duplicate IBAN outcome: ${outcome} (payee check on the way: ${vop}); screen: ${(await this.screenTextsAndroid()).slice(0, 30).join(' | ')}`)
+    if (outcome === 'otp') throw new Error('TC5812: a duplicate beneficiary IBAN reached OTP verification (Android)')
+    if (outcome === 'left the form') throw new Error('TC5812: a duplicate beneficiary IBAN was accepted and the flow moved on (Android)')
+    if (outcome === 'continue active') throw new Error('TC5812: Continue stayed active for an IBAN that is already a saved beneficiary (Android)')
+  }
+
+  /**
+   * Lead TC5380 (Android 2.28): on the US beneficiary address screen, each address field keeps at most a fixed number
+   * of characters: a 120-character entry is cut short. Logs the length each field kept; nothing is submitted.
+   */
+  async verifyAddressFieldLimitsAndroid(details: { name: string; surname: string; account: string; bic: string; bankName: string }) {
+    await this.startAddBeneficiaryAndroid()
+    await this.chooseAnotherPersonAndroid()
+    await this.continueFromCountrySelectionAndroid('USD')
+    await this.fillBeneficiaryDetailsUSAndroid({ name: details.name, surname: details.surname, accountNumber: details.account, bic: details.bic, bankName: details.bankName })
+    await this.continueFromDetailsAndroid()
+    await this.addressCountryRowAndroid.waitForExist({ timeout: 25000, timeoutMsg: 'TC5380: the address step did not open after the US details (Android)' })
+    await this.tap(this.addressCountryRowAndroid).catch(() => {})
+    await browser.pause(500)
+    if (await this.countrySearchInputAndroid.isDisplayed().catch(() => false)) {
+      await this.countrySearchInputAndroid.setValue('United States').catch(() => {})
+      await browser.hideKeyboard().catch(() => {})
+      await this.tap(this.unitedStatesOptionAndroid).catch(() => {})
+      await browser.pause(500)
+    }
+    const long = 'A'.repeat(120)
+    const kept: string[] = []
+    const overLimit: string[] = []
+    const fields: [string, ChainablePromiseElement][] = [
+      ['Address Line 1', this.addressLine1InputAndroid], ['Address Line 2', this.addressLine2InputAndroid],
+      ['City', this.cityInputAndroid], ['Post Code', this.postCodeInputAndroid],
+    ]
+    for (const [label, el] of fields) {
+      if (!(await el.waitForExist({ timeout: 5000 }).then(() => true).catch(() => false))) { kept.push(`${label}: not shown`); continue }
+      await this.setAddressFieldAndroid(el, long).catch(() => {})
+      await browser.pause(400)
+      const value = String(await el.getText().catch(() => '') || '')
+      const length = value.replace(/[^A]/g, '').length
+      kept.push(`${label}: ${length}`)
+      if (length >= long.length) overLimit.push(label)
+    }
+    await browser.hideKeyboard().catch(() => {})
+    console.log(`[TC5380] Android address field lengths kept from 120 characters: ${kept.join(', ')}`)
+    if (!kept.some((k) => /: [1-9]\d*$/.test(k))) throw new Error(`TEST_PRECONDITION: TC5380: no address field could be typed into (Android): ${kept.join(', ')}`)
+    if (overLimit.length) throw new Error(`TC5380: address fields accept 120 characters with no limit (Android): ${overLimit.join(', ')}`)
+  }
+
+  /**
+   * Lead TC5813 (Android 2.28): a US account number that is already a saved beneficiary is refused. Fills the US details
+   * (and the address when asked) and follows the flow until it refuses, or fails once the SMS code screen opens. No code
+   * is typed, so nothing is saved.
+   */
+  async verifyDuplicateAccountNumberRejectedAndroid(details: { name: string; surname: string; account: string; bic: string; bankName: string }) {
+    await this.startAddBeneficiaryAndroid()
+    await this.chooseAnotherPersonAndroid()
+    await this.continueFromCountrySelectionAndroid('USD')
+    await this.fillBeneficiaryDetailsUSAndroid({ name: details.name, surname: details.surname, accountNumber: details.account, bic: details.bic, bankName: details.bankName })
+    await this.continueFromDetailsAndroid()
+    const dupRe = /already|exist|duplicate/i
+    const outcomeNow = async () => {
+      if (await this.isIbanAlreadySavedErrorAndroid().catch(() => false)) return 'already saved message'
+      const msg = (await this.screenTextsAndroid()).find((t) => dupRe.test(t) && /beneficiar|account|saved|list/i.test(t))
+      if (msg) return `message "${msg}"`
+      if (await this.otpContainerAndroid.isExisting().catch(() => false)) return 'otp'
+      return ''
+    }
+    const steps: string[] = []
+    let outcome = ''
+    for (let step = 0; step < 4 && !outcome; step++) {
+      await browser.waitUntil(async () => Boolean(outcome = await outcomeNow())
+        || (!steps.includes('address') && await this.addressCountryRowAndroid.isExisting().catch(() => false))
+        || await this.tryCompleteVopAndroid().catch(() => false), { timeout: 25000, interval: 1000 }).catch(() => {})
+      if (outcome) break
+      if (!steps.includes('address') && await this.addressCountryRowAndroid.isExisting().catch(() => false)) {
+        steps.push('address')
+        await this.fillBeneficiaryAddressUSAndroid({ addressLine1: '270 Park Avenue', city: 'New York', postCode: '10017' })
+        continue
+      }
+      steps.push('wait')
+    }
+    if (!outcome) outcome = 'no refusal seen'
+    console.log(`[TC5813] Android duplicate account outcome: ${outcome} after ${steps.join(' > ') || 'details'}; screen: ${(await this.screenTextsAndroid()).slice(0, 25).join(' | ')}`)
+    if (outcome === 'otp') {
+      await this.leaveBeneficiaryOtpAndroid()
+      throw new Error(`TC5813: a US account number that is already saved (${details.account.slice(-4)}) reached SMS code verification (Android)`)
+    }
+    if (outcome === 'no refusal seen') throw new Error('TC5813: no duplicate refusal for an already saved account number (Android)')
+  }
 }

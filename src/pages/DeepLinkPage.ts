@@ -23,6 +23,24 @@ class DeepLinkPage extends BasePage {
    * outside the app opens the Moneybase app, not the browser. Starts from the Android home screen, signed out.
    * The stglive.moneybase.com web link is only logged: on staging it opens in Chrome (its App Link is not verified).
    */
+  /** Lead TC6104 (iOS 2.26): the Moneybase OneLink (https://mbistg.onelink.me/GOYt) opened by the system brings up the app on Welcome. */
+  async verifyWebLinkOpensAppIOS(bundleId = 'com.moneybase.quality') {
+    const welcome = $('~welcomeToMoneybase_screen')
+    await welcome.waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear (iOS)' })
+    await browser.execute('mobile: pressButton', { name: 'home' })
+    await browser.pause(2000)
+    const before = Number(await browser.execute('mobile: queryAppState', { bundleId }).catch(() => 0))
+    if (before === 4) throw new Error('TEST_PRECONDITION: the app is still in the foreground after Home (iOS)')
+    // XCUIDevice openURL resolves universal links the way a tapped link does.
+    await browser.execute('mobile: deepLink', { url: 'https://mbistg.onelink.me/GOYt' })
+    await browser.pause(8000)
+    const state = Number(await browser.execute('mobile: queryAppState', { bundleId }).catch(() => 0))
+    const safari = Number(await browser.execute('mobile: queryAppState', { bundleId: 'com.apple.mobilesafari' }).catch(() => 0))
+    console.log(`[TC6104] iOS https://mbistg.onelink.me/GOYt -> app state ${state}, Safari state ${safari}`)
+    if (state !== 4) throw new Error(`TC6104: the Moneybase web link did not open the app (iOS app state ${state}, Safari ${safari})`)
+    await welcome.waitForExist({ timeout: 15000, timeoutMsg: 'TC6104: the app opened but did not show its screen (Welcome, iOS)' })
+  }
+
   async verifyWebLinkOpensAppAndroid() {
     await $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]').waitForDisplayed({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear' })
     await browser.execute('mobile: pressKey', { keycode: 3 })
@@ -180,6 +198,38 @@ class DeepLinkPage extends BasePage {
     if (!onStart && !message) throw new Error(`TC5602: after the unknown instrument link the app is neither on ${start} nor showing a message (iOS): ${texts}`)
   }
 
+  /**
+   * Lead TC5599 (iOS 2.26): logged in, moneybase://instrument?code=AAPL opened from outside the app brings the app forward
+   * on the Instrument details of that code (its ticker or name, and a Buy action). Buy is only checked, never tapped.
+   */
+  async verifyInstrumentLinkOpensDetailsIOS(pin: string, code = 'AAPL', name = 'Apple', bundleId = 'com.moneybase.quality') {
+    await $('~home_screen_view').waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Home is not shown before the link (iOS)' })
+    await browser.execute('mobile: pressButton', { name: 'home' })
+    await browser.pause(2000)
+    const url = `moneybase://instrument?code=${code}`
+    await browser.execute('mobile: deepLink', { url, bundleId })
+    await browser.pause(3000)
+    const open = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Open"')
+    if (await open.isExisting().catch(() => false)) { await open.click(); await browser.pause(3000) }
+    // Coming back from the background may ask for the passcode first.
+    if (await $('~loginKeyPad_1').isExisting().catch(() => false)) {
+      for (const d of pin) await $(`~loginKeyPad_${d}`).click()
+      await browser.pause(3000)
+    }
+    const ticker = $(`-ios predicate string:label == "${code}" OR label BEGINSWITH "${code} " OR label CONTAINS "${name}"`)
+    const buy = $('-ios predicate string:(type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND (label == "Buy" OR name CONTAINS[c] "button_buy")')
+    let found = false
+    await browser.waitUntil(async () => {
+      found = (await ticker.isExisting().catch(() => false)) && (await buy.isExisting().catch(() => false))
+      return found
+    }, { timeout: 30000, interval: 1000 }).catch(() => {})
+    const state = Number(await browser.execute('mobile: queryAppState', { bundleId }).catch(() => 0))
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/(?:name|label)="([^"]{2,60})"/g)].map((m) => m[1]).slice(0, 24).join(' | ')
+    console.log(`[TC5599] iOS ${url} -> app state ${state}; ${texts}`)
+    if (state !== 4) throw new Error(`TC5599: the app did not come forward after the instrument link (iOS app state ${state})`)
+    if (!found) throw new Error(`TC5599: the instrument link did not open the ${code} Instrument details with Buy (iOS): ${texts}`)
+  }
+
   async verifyUnknownInstrumentLinkHandledAndroid(code = 'ZZZZ_UNKNOWN') {
     const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen")]')
     const home = $('//*[@resource-id="home_screen" or contains(@resource-id,"dashboardContainer")]')
@@ -202,6 +252,47 @@ class DeepLinkPage extends BasePage {
   }
 
   /** Android Settings "Open by default" for the app; returns its "Open supported links" switch. */
+  private get storyViewerAndroid() {
+    return $('//*[contains(@resource-id,"st_close_button") or @content-desc="Close Story" or contains(@resource-id,"st_header_pager_view")]')
+  }
+
+  private async closeStoryAndroid() {
+    if (await this.storyViewerAndroid.isExisting().catch(() => false)) {
+      await $('//*[contains(@resource-id,"st_close_button") or @content-desc="Close Story"]').click().catch(() => browser.back())
+      await this.storyViewerAndroid.waitForExist({ reverse: true, timeout: 8000 }).catch(() => {})
+    }
+  }
+
+  /** Lead TC5605 (Android 2.28): moneybase://storyly?g=1 opened while logged in opens the story over Home. */
+  async verifyStorylyLinkOpensStoryAndroid(url = 'moneybase://storyly?g=1') {
+    const where = await this.openAsTappedLinkAndroid(url)
+    const opened = await this.storyViewerAndroid.waitForExist({ timeout: 20000 }).then(() => true).catch(() => false)
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/ (?:text|content-desc)="([^"]{2,60})"/g)].map((m) => m[1])
+    console.log(`[DeepLink] TC5605 ${url} logged in -> ${where.pkg} ${where.activity}; story open=${opened}; ${[...new Set(texts)].slice(0, 12).join(' | ')}`)
+    await this.closeStoryAndroid()
+    if (!where.pkg.includes('moneybase')) throw new Error(`TC5605: ${url} did not open the app (${where.pkg})`)
+    if (!opened) throw new Error(`TC5605: ${url} did not open the story (Android)`)
+  }
+
+  /**
+   * Lead TC5610 (Android 2.28): a link opened while logged out (moneybase://storyly?g=1 on Welcome) is routed after the
+   * login completes: the story opens once Home is reached. `login` runs the normal login without restarting the app.
+   */
+  async verifyLinkWhileLoggedOutRoutesAfterLoginAndroid(login: () => Promise<void>, url = 'moneybase://storyly?g=1') {
+    const welcome = $('//*[contains(@resource-id,"welcomeToMoneybase_screen") or contains(@resource-id,"welcomeToMoneybase_button_signIn")]')
+    await welcome.waitForExist({ timeout: 40000, timeoutMsg: 'TC5610: the session does not start logged out on Welcome' })
+    const where = await this.openAsTappedLinkAndroid(url)
+    const loggedOut = await welcome.isExisting().catch(() => false) || await $('//*[contains(@resource-id,"login") or @text="Mobile Number"]').isExisting().catch(() => false)
+    console.log(`[DeepLink] TC5610 ${url} while logged out -> ${where.pkg} ${where.activity}; still on the login side=${loggedOut}`)
+    if (!where.pkg.includes('moneybase')) throw new Error(`TC5610: ${url} did not open the app while logged out (${where.pkg})`)
+    await login()
+    const opened = await this.storyViewerAndroid.waitForExist({ timeout: 25000 }).then(() => true).catch(() => false)
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/ (?:text|content-desc)="([^"]{2,60})"/g)].map((m) => m[1])
+    console.log(`[DeepLink] TC5610 after login: story open=${opened}; ${[...new Set(texts)].slice(0, 12).join(' | ')}`)
+    await this.closeStoryAndroid()
+    if (!opened) throw new Error(`TC5610: ${url} opened while logged out was not routed to the story after login (Android)`)
+  }
+
   private async openByDefaultToggleAndroid() {
     const sw = $('//*[@text="Open supported links"]/ancestor::*[.//android.widget.Switch or .//*[@checkable="true"]][1]//*[@checkable="true"]')
     if (!(await sw.isExisting().catch(() => false))) {

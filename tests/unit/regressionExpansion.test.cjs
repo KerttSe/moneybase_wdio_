@@ -56,7 +56,8 @@ for (const isIOS of [false, true]) {
       page.isAndroidPasscodeScreenShown = async () => false
       for (const method of ['prepare', 'selectCountry', 'enterMobile', 'continue',
         'waitForAndroidLoginNextStepAfterMobile', 'enterPin', 'waitForOtpScreen',
-        'tapContinueAfterOtp', 'waitForPostOtpNextStep', 'closeApplePayIfVisible', 'waitForHome']) {
+        'tapContinueAfterOtp', 'waitForPostOtpNextStep', 'closeApplePayIfVisible', 'waitForHome',
+        'recoverAndroidLoginServerErrorOnce']) {
         page[method] = async () => {}
       }
       page.enterOtp = async value => entered.push(value)

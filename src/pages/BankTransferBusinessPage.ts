@@ -48,6 +48,13 @@ class BankTransferBusinessPage extends BasePage {
 
     if (await this.businessAccountLabelAndroid.isDisplayed().catch(() => false)) return
 
+    // 2.28: the avatar opens More, where the account picker lives; the shared switch handles that layout.
+    if (await $('//*[contains(@resource-id,"home_button_userAvatar")]').isExisting().catch(() => false)) {
+      await this.switchAndroidAccountByCode(undefined, 'Business')
+      await this.dismissBlockingAlertAndroid(5000)
+      return
+    }
+
     await this.userAvatarBtnAndroid.waitForDisplayed({ timeout: timeoutMs })
     await this.tap(this.userAvatarBtnAndroid)
 
@@ -92,12 +99,20 @@ class BankTransferBusinessPage extends BasePage {
   }
 
   private get payTabAndroid() {
-    return $('android=new UiSelector().resourceId("com.moneybase.qa:id/navigation_bar_item_icon_view").instance(2)')
+    // 2.28 draws the bottom bar in Compose with navigation_button_* ids; older builds use the third icon view.
+    return $('(//*[contains(@resource-id,"navigation_button_pay")] | //*[@resource-id="com.moneybase.qa:id/navigation_bar_item_icon_view"][3])[1]')
   }
 
   async verifyUnavailableBusinessPayAndroid() {
-    await this.homeRootAndroid.waitForDisplayed({ timeout: 60000 })
+    // 2.28: "More menu has been moved" / "Device Not Synced" can stay over Home after login; clear them first.
+    // The tip is its own popup window that hides home_screen while open, and it can come back after the switch.
+    await browser.waitUntil(async () => {
+      await this.dismissAndroidMoreMenuTooltipIfShown()
+      await this.dismissKnownAndroidBlockingPopups(2)
+      return this.homeRootAndroid.isDisplayed().catch(() => false)
+    }, { timeout: 60000, interval: 1500, timeoutMsg: 'Home did not appear after login (business Pay check)' })
     await this.ensureBusinessAccountAndroid()
+    await this.dismissAndroidMoreMenuTooltipIfShown()
     await this.payTabAndroid.waitForDisplayed({ timeout: 20000 })
     await this.tap(this.payTabAndroid)
 

@@ -10,12 +10,12 @@ describe('[TC5673] SUPPORT-010 [TC2865] Support FAQ offline', function () {
   })
 
   it('[TC2865] FAQ with no network shows cached FAQ content or an error, not a blank screen', async function () {
-    // Android 2.28 Support sheet; iOS is not mapped yet.
-    if (!browser.isAndroid) return this.skip()
+    // Android 2.28 Support sheet; iOS 2.26 Support from Home's help button.
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
     await home.openSupport()
     await setBrowserStackNetwork('no-network')
-    await home.verifySupportFaqOfflineNotBlankAndroid()
+    if (browser.isIOS) await home.verifySupportFaqOfflineNotBlankIOS()
+    else await home.verifySupportFaqOfflineNotBlankAndroid()
   })
 })

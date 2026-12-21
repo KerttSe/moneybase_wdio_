@@ -13,10 +13,26 @@ describe('[TC5822] VOP — verification unavailable', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 500000))
 
   it('[TC5822] An unverifiable payee shows Verification is Unavailable when adding a beneficiary', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
+    if (browser.isAndroid) {
+      // Android 2.28: the same French payee up to the VOP step; texts are read from the UI tree.
+      await new AddBeneficiaryPage().navigateBeneficiaryToVopAndroid(PAYEE)
+      await VopPage.waitForVopScreen(30000)
+      let texts: string[] = []
+      await browser.waitUntil(async () => {
+        texts = [...String(await browser.getPageSource()).matchAll(/(?:text|content-desc)="([^"]{2,120})"/g)].map((m) => m[1].replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>'))
+        return texts.some((l) => /Verification is Unavailable/i.test(l)) && !texts.some((l) => /^Verification in progress/i.test(l))
+      }, { timeout: 45000, interval: 1000 }).catch(() => {})
+      console.log(`[TC5822] Android review: ${[...new Set(texts)].slice(0, 24).join(' | ')}`)
+      if (!texts.some((l) => /Verification is Unavailable/i.test(l))) throw new Error('TC5822: Review Beneficiary did not settle on "Verification is Unavailable" (Android)')
+      for (const bad of ['Match', 'Close Match', 'No Match']) {
+        if (texts.includes(bad)) throw new Error(`TC5822: an unverifiable payee also shows "${bad}" (Android)`)
+      }
+      if (!texts.some((l) => l.includes('Automation Unverifiable') || l === 'Automation')) throw new Error('TC5822: Review Beneficiary does not show the entered payee name (Android)')
+      await VopPage.close()
+      return
+    }
     await new AddBeneficiaryPage().navigateBeneficiaryToVopIOS(PAYEE)
     await VopPage.waitForVopScreen(30000)
     const unavailable = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "Verification is Unavailable"')

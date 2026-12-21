@@ -148,6 +148,12 @@ class AddFundsBankTransferWalletManagerPage extends BasePage {
       await HomeScreenPage.waitForHomeLoaded()
     } else {
       await this.dismissKnownAndroidBlockingPopups(4).catch(() => {})
+      // A previous step may have left a wallet screen open: go back to Home (its header has the avatar).
+      const avatar = $('//*[contains(@resource-id,"home_button_userAvatar") or @content-desc="home_button_userAvatar"]')
+      for (let i = 0; i < 4 && !(await avatar.isExisting().catch(() => false)); i += 1) {
+        await browser.back().catch(() => {})
+        await browser.pause(1200)
+      }
     }
   }
 
@@ -216,6 +222,92 @@ class AddFundsBankTransferWalletManagerPage extends BasePage {
     await row.waitForDisplayed({ timeout: 15000 })
     await this.tap(row)
     await HomeScreenPage.waitForWalletDetails(currency)
+  }
+
+  private async textsAndroid() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...src.matchAll(/ (?:text|content-desc)="([^"]{1,90})"/g)].map((m) => m[1].replace(/&amp;/g, '&'))
+  }
+
+  /** Android: Home > Add Funds > Bank Transfer > Wallet Manager, then a log line of what it shows. */
+  async openWalletManagerAndroid(tc: string) {
+    await this.openHomeScreen()
+    await this.openAddFunds()
+    await this.selectBankTransferOption()
+    await this.openWalletManager()
+    await browser.pause(1500)
+    let texts = await this.textsAndroid()
+    console.log(`[Wallets] ${tc} Android Wallet Manager: ${[...new Set(texts)].slice(0, 40).join(' | ')}`)
+    // Android 2.28 lists three wallets and "Show All"; the full list may hold the other controls.
+    const showAll = $('//*[@text="Show All" or @content-desc="Show All"]')
+    if (await showAll.isExisting().catch(() => false)) {
+      await this.tap(showAll)
+      await browser.pause(2000)
+      texts = await this.textsAndroid()
+      console.log(`[Wallets] ${tc} Android Wallet Manager after Show All: ${[...new Set(texts)].slice(0, 50).join(' | ')}`)
+    }
+    return texts
+  }
+
+  private async tapAndReadAndroid(el: ChainablePromiseElement, before: string[]) {
+    await this.tap(el)
+    await browser.pause(2500)
+    const after = await this.textsAndroid()
+    return after.filter((t) => !before.includes(t))
+  }
+
+  private async scrollToFindAndroid(xpath: string) {
+    const el = $(xpath)
+    for (let i = 0; i < 3 && !(await el.isExisting().catch(() => false)); i += 1) {
+      const { width, height } = await browser.getWindowSize()
+      await browser.action('pointer').move({ x: Math.round(width / 2), y: Math.round(height * 0.75) }).down().move({ duration: 500, x: Math.round(width / 2), y: Math.round(height * 0.35) }).up().perform()
+      await browser.pause(800)
+    }
+    return el
+  }
+
+  /** Lead TC5364 (Android 2.28): Wallet Manager's Add account shows "Coming soon". Nothing is created. */
+  async verifyAddAccountComingSoonAndroid() {
+    const before = await this.openWalletManagerAndroid('TC5364')
+    const add = await this.scrollToFindAndroid('//*[contains(@text,"Add account") or contains(@text,"Add Account") or contains(@content-desc,"Add account") or contains(@resource-id,"addAccount")]')
+    if (!(await add.isExisting().catch(() => false))) throw new Error(`TC5364: Wallet Manager has no Add account (Android): ${[...new Set(before)].slice(0, 20).join(' | ')}`)
+    const shown = await this.tapAndReadAndroid(add, before)
+    console.log(`[Wallets] TC5364 Android after Add account: ${shown.join(' | ')}`)
+    const soon = shown.some((t) => /coming soon/i.test(t)) || (await this.textsAndroid()).some((t) => /coming soon/i.test(t))
+    await browser.back().catch(() => {})
+    if (!soon) throw new Error(`TC5364: Add account did not show Coming soon (Android): ${shown.slice(0, 12).join(' | ')}`)
+  }
+
+  /**
+   * Lead TC5363 (Android 2.28): when every wallet currency already exists, creating a new wallet shows a limit reached
+   * alert. Needs an account that has all wallets (VEG individual). Nothing is created: the alert is dismissed.
+   */
+  async verifyWalletLimitAlertAndroid() {
+    const before = await this.openWalletManagerAndroid('TC5363')
+    const create = await this.scrollToFindAndroid('//*[contains(@text,"Create New Wallet") or contains(@text,"New Wallet") or contains(@text,"Add Wallet") or contains(@text,"Add wallet") or contains(@resource-id,"createWallet") or contains(@resource-id,"addWallet")]')
+    if (!(await create.isExisting().catch(() => false))) throw new Error(`TC5363: Wallet Manager has no create wallet button (Android): ${[...new Set(before)].slice(0, 20).join(' | ')}`)
+    const shown = await this.tapAndReadAndroid(create, before)
+    console.log(`[Wallets] TC5363 Android after create wallet: ${shown.join(' | ')}`)
+    const alert = shown.find((t) => /limit|maximum|all (?:available )?(?:currencies|wallets)|already have/i.test(t)) || ''
+    const currencyList = shown.filter((t) => /^(Euro|US Dollar|British Pound|Swiss Franc|[A-Z]{3})$/.test(t))
+    const ok = $('//*[@resource-id="android:id/button1" or @text="OK" or @text="Ok" or @text="Got it" or @text="Close"]')
+    if (await ok.isDisplayed().catch(() => false)) await this.tap(ok)
+    else await browser.back().catch(() => {})
+    if (!alert) throw new Error(`TC5363: creating a wallet with all wallets present showed no limit alert (Android); shown: ${(currencyList.length ? currencyList : shown).slice(0, 12).join(' | ')}`)
+  }
+
+  /** Lead TC5770 (Android 2.28): the Auto top-up button on EUR wallet details shows "Coming soon". Nothing is saved. */
+  async verifyWalletDetailsAutoTopUpComingSoonAndroid() {
+    await this.openWalletDetailsFromManager('EUR')
+    await browser.pause(1500)
+    const before = await this.textsAndroid()
+    const btn = await this.scrollToFindAndroid('//*[contains(@text,"Auto top-up") or contains(@text,"Auto Top-Up") or contains(@text,"Auto Top-up") or contains(@content-desc,"Auto top") or contains(@resource-id,"autoTopUp") or contains(@resource-id,"autoTopup")]')
+    if (!(await btn.isExisting().catch(() => false))) throw new Error(`TC5770: EUR wallet details have no Auto top-up button (Android): ${[...new Set(before)].slice(0, 25).join(' | ')}`)
+    const shown = await this.tapAndReadAndroid(btn, before)
+    const soon = shown.some((t) => /coming soon/i.test(t)) || (await this.textsAndroid()).some((t) => /coming soon/i.test(t))
+    console.log(`[Wallets] TC5770 Android after Auto top-up: coming soon=${soon}; ${shown.slice(0, 15).join(' | ')}`)
+    for (let i = 0; i < 2 && !(await this.textsAndroid()).some((t) => /^IBAN/.test(t)); i += 1) { await browser.back().catch(() => {}); await browser.pause(1000) }
+    if (!soon) throw new Error(`TC5770: Auto top-up on wallet details did not show Coming soon (Android): ${shown.slice(0, 12).join(' | ')}`)
   }
 
   async verifyIbanBankNameVisibility(visible: boolean) {

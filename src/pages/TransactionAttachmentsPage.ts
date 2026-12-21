@@ -7,6 +7,9 @@ import TransactionsPage from './TransactionsPage'
  * attached file is a tile named by upload time (16Dec-1137.png) with a red close button. The specs remove what they add.
  */
 class TransactionAttachmentsPage extends BasePage {
+  /** How many items the photo picker allowed when it was last open. */
+  private pickerAllows = NaN
+
   /** The transaction in use: its place in Home's Recent Activity. */
   private row = 1
 
@@ -149,13 +152,17 @@ class TransactionAttachmentsPage extends BasePage {
     await this.openSource('Photo Library')
     const photos = () => $$('-ios predicate string:type == "XCUIElementTypeImage" AND label BEGINSWITH "Photo"').getElements()
     await browser.waitUntil(async () => (await photos()).length > 0, { timeout: 20000, timeoutMsg: 'TEST_PRECONDITION: the photo library shows no photo (iOS)' })
+    // "Select up to 4 items." is what the app still allows: 10 less the files already attached.
+    const hint = (await this.screenTexts()).find((l) => /Select up to \d+/i.test(l)) ?? ''
+    this.pickerAllows = Number((hint.match(/\d+/) ?? ['NaN'])[0])
     const shown = await photos()
     const picked = Math.min(howMany, shown.length)
     for (let i = 0; i < picked; i += 1) {
       await shown[i].click()
       await browser.pause(700)
     }
-    await this.button('Add').click()
+    // With room for one more file the iOS picker takes the photo on the tap and shows no Add.
+    if (await this.button('Add').waitForExist({ timeout: 4000 }).then(() => true).catch(() => false)) await this.button('Add').click()
     await this.upload.waitForExist({ timeout: 15000 })
     return picked
   }
@@ -220,9 +227,64 @@ class TransactionAttachmentsPage extends BasePage {
     if (after !== before - 1) throw new Error(`TC5442: ${after} files after deleting one of ${before} and opening the transaction again (iOS)`)
   }
 
+  /** Lead TC5443: with 10 files attached Upload Files offers no more sources. The caller removes the files. */
+  async verifyLimitOfTen() {
+    await this.deleteAll()
+    // A file is named by the minute of its upload, so one photo a minute gives ten different names to count.
+    const names = new Set<string>()
+    for (let i = 1; i <= 10; i += 1) {
+      await this.pickPhotos(1)
+      if (Number.isFinite(this.pickerAllows) && this.pickerAllows !== 11 - i) throw new Error(`TEST_PRECONDITION: TC5443: the picker allows ${this.pickerAllows} photos with ${i - 1} attached (iOS)`)
+      await browser.pause(3000)
+      if (!(await this.waitUntilIdle(60000))) throw new Error(`TEST_PRECONDITION: TC5443: photo ${i} was not uploaded (iOS)`)
+      const minute = new Date().getMinutes()
+      for (const name of await this.fileLabels()) names.add(name)
+      console.log(`[Attachments] TC5443 iOS: photo ${i} attached, the picker allowed ${this.pickerAllows}; ${names.size} different names seen`)
+      if (i < 10) await browser.waitUntil(async () => new Date().getMinutes() !== minute, { timeout: 65000, interval: 2000 })
+    }
+    if (names.size !== 10) throw new Error(`TEST_PRECONDITION: TC5443: ${names.size} files were attached instead of 10: ${[...names].join(', ')} (iOS)`)
+    const sourcesOffered = async () => {
+      if (!(await this.upload.isExisting().catch(() => false))) return false
+      await this.upload.click().catch(() => {})
+      return this.button('Photo Library').waitForExist({ timeout: 6000 }).then(() => true).catch(() => false)
+    }
+    const offeredAtTen = await sourcesOffered()
+    console.log(`[Attachments] TC5443 iOS with 10 files: Upload Files shown=${await this.upload.isExisting().catch(() => false)}, sources offered=${offeredAtTen}`)
+    if (offeredAtTen) throw new Error('TC5443: Upload Files still offers its sources with 10 files attached (iOS)')
+  }
+
+  /** Lead TC5444: attaches one photo online; the caller then switches the network off. */
+  async attachOneForOffline() {
+    await this.deleteAll()
+    await this.pickPhotos(1)
+    await this.waitForCount(1, 'TEST_PRECONDITION: TC5444: the photo was not attached online (iOS)')
+  }
+
   private async screenTexts() {
     const src = String(await browser.getPageSource().catch(() => ''))
     return [...new Set([...src.matchAll(/<XCUIElementType(?:StaticText|Button|Alert) [^>]*?label="([^"]{1,90})"/g)].map((m) => m[1]))]
+  }
+
+  /** Lead TC5444, network off: Upload Files starts no upload and the close button does not remove the attached file. */
+  async verifyOfflineChangesNothing() {
+    await this.upload.click()
+    const offered = await this.button('Photo Library').waitForExist({ timeout: 5000 }).then(() => true).catch(() => false)
+    console.log(`[Attachments] TC5444 iOS offline, Upload Files offers sources=${offered}: ${(await this.screenTexts()).slice(-12).join(' | ')}`)
+    if (offered) throw new Error('TC5444: offline, Upload Files still offers its sources (iOS)')
+    const [close] = await this.deleteButtons()
+    if (close) {
+      await close.click()
+      await this.confirmDeleteIfAsked()
+      await browser.pause(4000)
+      console.log(`[Attachments] TC5444 iOS offline after the close button: ${(await this.screenTexts()).slice(-12).join(' | ')}`)
+    }
+    if (!(await this.fileLabels()).length) throw new Error('TC5444: offline, the attached file disappeared after its close button was tapped (iOS)')
+  }
+
+  /** Lead TC5444, network back: the file attached before is still the only one. */
+  async verifyStillAttachedOnline() {
+    await this.reopenTransaction()
+    await this.waitForCount(1, 'TC5444: the attached file is not there any more once the network is back (iOS)')
   }
 }
 

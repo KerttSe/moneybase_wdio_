@@ -14,12 +14,11 @@ describe('[TC5812] Duplicate beneficiary IBAN', function () {
   const data = beneficiaryValidationData()
 
   it('[TC5812] An IBAN that is already a saved beneficiary is rejected', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
-    const saved = await payees.firstBeneficiaryIbanIOS('MT')
+    const saved = browser.isIOS ? await payees.firstBeneficiaryIbanIOS('MT') : await payees.firstBeneficiaryIbanAndroid('MT')
     await page.openValidationBankDetails(data)
-    await page.verifyDuplicateIbanRejectedIOS(saved)
+    if (browser.isIOS) await page.verifyDuplicateIbanRejectedIOS(saved)
+    else await page.verifyDuplicateIbanRejectedAndroid(saved)
   })
 })

@@ -8,6 +8,7 @@ import home from './HomeScreenPage'
  * selection is not in the accessibility tree, so choices are judged by the Next button (enabled only with an answer).
  * Used on throwaway accounts made by onboarding; no deposit is ever made.
  */
+
 class AmlQuestionnairePage extends BasePage {
   private get welcome() {
     return $('-ios predicate string:(type == "XCUIElementTypeTextView" OR type == "XCUIElementTypeStaticText") AND label BEGINSWITH "Before making your first deposit"')

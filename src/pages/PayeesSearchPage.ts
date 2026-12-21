@@ -22,6 +22,33 @@ class PayeesSearchPage extends BasePage {
     await this.filter('All').waitForDisplayed({ timeout: 10000 })
   }
 
+  /**
+   * Android 2.28: the IBAN of a saved beneficiary (Pay search, Accounts filter) whose IBAN starts with the given country;
+   * leaves search and returns to Home, where the add-beneficiary flow starts.
+   */
+  async firstBeneficiaryIbanAndroid(country = 'MT') {
+    await this.openPayeesSearch()
+    await this.tap(this.filter('Accounts')).catch(() => {})
+    let iban = ''
+    await browser.waitUntil(async () => {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const all = [...src.matchAll(/text="(?:[^"]*?\s)?([A-Z]{2}\d{2}[ A-Z0-9]{10,})"/g)].map((m) => m[1].replace(/\s/g, ''))
+      iban = all.find((i) => i.startsWith(country) && i.length >= 20) || ''
+      return Boolean(iban)
+    }, { timeout: 15000, interval: 700 }).catch(async () => {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const texts = [...src.matchAll(/text="([^"]{2,60})"/g)].map((m) => m[1].replace(/\d{6,}/g, '#'))
+      console.log(`[payees Android] Accounts: ${[...new Set(texts)].slice(0, 40).join(' | ')}`)
+      throw new Error(`TEST_PRECONDITION: Pay search lists no saved ${country} beneficiary IBAN (Android)`)
+    })
+    console.log(`[payees Android] saved beneficiary IBAN ${iban.slice(0, 6)}…${iban.slice(-4)}`)
+    await this.tap(this.id('payees_button_cancelSearch')).catch(() => browser.back())
+    await browser.pause(1000)
+    await this.tap(this.id('navigation_button_home')).catch(async () => { await $('//*[@text="Home" or @content-desc="Home"]').click() })
+    await browser.pause(2000)
+    return iban
+  }
+
   /* ---------- iOS 2.26 ---------- */
 
   private async dumpIOS(tag: string) {
@@ -151,6 +178,30 @@ class PayeesSearchPage extends BasePage {
       await browser.pause(1000)
     }
     throw new Error(`TEST_PRECONDITION: TC5872: no saved bank account is listed under a friendly name different from its full name (iOS): ${seen.join(' ; ')}`)
+  }
+
+  /**
+   * Lead TC5863 (iOS): types a mobile number into Pay search and returns the names of the result rows (pay_item_*),
+   * after the list has settled. The search is left open; the caller logs out or restarts.
+   */
+  async searchPayeesByPhoneIOS(phone: string) {
+    await this.openPayeesSearchIOS()
+    const field = $('-ios predicate string:(type == "XCUIElementTypeSearchField" OR type == "XCUIElementTypeTextField") AND visible == 1')
+    await field.clearValue().catch(() => {})
+    await field.setValue(phone)
+    let names: string[] = []
+    let last = ''
+    // The results load from the server after typing; wait until two reads in a row agree.
+    await browser.waitUntil(async () => {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      names = [...new Set([...src.matchAll(/name="pay_item_([^"]*)"/g)].map((m) => m[1].trim()).filter(Boolean))]
+      const now = names.join('|')
+      const settled = now === last
+      last = now
+      return settled
+    }, { timeout: 20000, interval: 3000 }).catch(() => {})
+    console.log(`[PayeesSearch] iOS search "${phone.slice(0, 2)}…${phone.slice(-3)}": ${names.join(' | ') || '(no rows)'}`)
+    return names
   }
 
   async openPayeesSearchIOS() {

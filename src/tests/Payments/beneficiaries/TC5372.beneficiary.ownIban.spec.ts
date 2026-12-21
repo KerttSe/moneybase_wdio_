@@ -11,11 +11,11 @@ describe('[TC5372] Own Moneybase IBAN as beneficiary', function () {
   const data = beneficiaryValidationData()
 
   it('Rejects the account\'s own IBAN without reaching OTP', async function () {
-    if (!browser.isAndroid) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
-    const ownIban = await home.readHeaderIbanAndroid()
+    const ownIban = browser.isIOS ? await home.readHeaderIbanIOS() : await home.readHeaderIbanAndroid()
     await page.openValidationBankDetails(data)
-    await page.verifyOwnIbanRejectedAndroid(ownIban)
+    if (browser.isIOS) await page.verifyOwnIbanRejectedIOS(ownIban)
+    else await page.verifyOwnIbanRejectedAndroid(ownIban)
   })
 })

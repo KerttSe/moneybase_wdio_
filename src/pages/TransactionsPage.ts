@@ -105,109 +105,6 @@ export default class TransactionsPage extends BasePage {
     await this.recentActivitySectionAndroid.waitForExist({ timeout: 20000 })
   }
 
-  /**
-   * Lead TC5446 (iOS 2.26): an empty personal note cannot be saved. iOS keeps the note's save button (the unlabelled
-   * 22x22 button at the end of the "Add personal note" row) enabled at all times, so the check is behavioural: tapping
-   * it with an empty note saves nothing (no confirmation, the field keeps its placeholder) and the note is still empty
-   * after leaving and reopening the transaction. Nothing is typed, so no note can be saved.
-   */
-  async verifyEmptyPersonalNoteCannotBeSavedIOS(title: string) {
-    await this.tapShowAll()
-    await this.verifyTransactionsScreen()
-    await this.openTransactionDetailsIOS(title)
-    const emptyField = $('-ios predicate string:type == "XCUIElementTypeTextField" AND placeholderValue == "Add personal note" AND (value == "Add personal note" OR value == "" OR value == nil)')
-    if (!(await emptyField.isExisting().catch(() => false))) await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
-    await emptyField.waitForExist({ timeout: 15000, timeoutMsg: 'TC5446: no empty personal note field (Add personal note) on the details (iOS); the transaction may already have a note' })
-    const save = $('//XCUIElementTypeCell[.//XCUIElementTypeTextField[@placeholderValue="Add personal note"]]/XCUIElementTypeButton')
-    await save.waitForExist({ timeout: 5000, timeoutMsg: 'TC5446: the personal note row has no save button (iOS)' })
-    await this.tap(save)
-    await browser.pause(2500)
-    const confirmation = $('-ios predicate string:label CONTAINS[c] "saved" OR label CONTAINS[c] "updated" OR label CONTAINS[c] "note added"')
-    const confirmed = await confirmation.isExisting().catch(() => false)
-    const stillEmpty = await emptyField.isExisting().catch(() => false)
-    console.log(`[Transactions] TC5446 iOS save tapped on an empty note: confirmation=${confirmed}, field still empty=${stillEmpty}`)
-    if (confirmed) throw new Error(`TC5446: tapping save on an empty note showed "${await confirmation.getAttribute('label').catch(() => '')}" (iOS)`)
-    if (!stillEmpty) throw new Error('TC5446: after tapping save on an empty note the field no longer shows the empty placeholder (iOS)')
-    await this.backToTransactionsListIOS()
-    await this.openTransactionDetailsIOS(title)
-    if (!(await emptyField.isExisting().catch(() => false))) await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
-    const reopenedEmpty = await emptyField.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)
-    console.log(`[Transactions] TC5446 iOS reopened details: note still empty=${reopenedEmpty}`)
-    await this.backToTransactionsListIOS().catch(() => {})
-    if (!reopenedEmpty) throw new Error('TC5446: after reopening the transaction the personal note is no longer empty (iOS)')
-  }
-
-  /** Opens the first dated Recent Activity row from Home (Android 2.28) and waits for its personal note field. */
-  async openFirstRecentTransactionAndroid() {
-    await HomeScreenPage.ensureHomeBeforeSectionLookup()
-    const row = $('(//*[@text="Recent Activity"]/following::android.widget.TextView[contains(@text,", ") and contains(@text,":")]/ancestor-or-self::*[@clickable="true"][1])[1]')
-    await row.waitForDisplayed({ timeout: 20000, timeoutMsg: 'No transaction on Home Recent Activity' })
-    await this.tap(row)
-    await $('//android.widget.EditText[.//*[@text="Add personal note"]]').waitForDisplayed({ timeout: 15000, timeoutMsg: 'Transaction details did not open' })
-  }
-  /** iOS 2.26: opens the nth Home Recent Activity row (the first is the one of the TC3334 note check). */
-  async openFirstRecentTransactionIOS(nth = 1) {
-    await HomeScreenPage.ensureHomeBeforeSectionLookup()
-    const row = $('(//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="To" or starts-with(@label,"Deposit") or starts-with(@label,"From") or starts-with(@label,"To ")]])[' + nth + ']')
-    await row.waitForExist({ timeout: 20000, timeoutMsg: `No transaction ${nth} in Home Recent Activity (iOS)` })
-    await this.tap(row)
-    const input = $('-ios predicate string:type IN {"XCUIElementTypeTextField", "XCUIElementTypeTextView"} AND (placeholderValue == "Add personal note" OR value == "Add personal note" OR name CONTAINS[c] "personalNote")')
-    await input.waitForExist({ timeout: 15000, timeoutMsg: 'Transaction details did not open (iOS)' })
-  }
-
-  /** Lead TC5749 / TC5747 (iOS 2.26): payment details have no "Save beneficiary"; Support opens Support with Chat, FAQ and Call Us. */
-  async verifyDetailsHelpAndNoSaveBeneficiaryIOS() {
-    const texts = async () => [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?(?:label|name)="([^"]*)"/g)].map((m) => m[1])
-    const before = await texts()
-    console.log(`[TC5747] iOS details: ${before.slice(0, 40).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
-    const save = before.find((t) => /save (as )?beneficiary|add to beneficiaries/i.test(t))
-    if (save) throw new Error(`TC5749: transaction details show "${save}" (iOS)`)
-    const help = $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText", "XCUIElementTypeCell"} AND (label IN {"Support", "Help", "Get Help"} OR name CONTAINS[c] "support" OR name CONTAINS[c] "help")')
-    if (!(await help.isExisting().catch(() => false))) {
-      await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
-      await browser.pause(1000)
-    }
-    await help.waitForExist({ timeout: 10000, timeoutMsg: 'TC5747: transaction details have no Support/Help action (iOS)' })
-    await help.click()
-    const greeting = $('-ios predicate string:label CONTAINS[c] "how can we help"')
-    await greeting.waitForExist({ timeout: 15000, timeoutMsg: 'TC5747: the Support action did not open Support (iOS)' })
-    for (const option of ['Chat', 'FAQ', 'Call Us']) {
-      await $(`-ios predicate string:label == "${option}" OR name == "${option}" OR label BEGINSWITH "${option}"`).waitForExist({ timeout: 10000, timeoutMsg: `TC5747: Support from transaction details has no ${option} (iOS)` })
-    }
-    console.log(`[TC5747] iOS ${await greeting.getAttribute('label')}`)
-    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"close", "Close", "Back", "Cancel"} OR name IN {"close", "Back"})')
-    if (await close.isExisting().catch(() => false)) await close.click()
-    else {
-      const { width, height } = await browser.getWindowSize()
-      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.3), toX: Math.round(width / 2), toY: Math.round(height * 0.95), duration: 0.2 })
-    }
-    await browser.pause(1500)
-    if (await greeting.isDisplayed().catch(() => false)) throw new Error('TC5747: Support could not be closed (iOS)')
-  }
-
-  /**
-   * Lead TC5749 / TC5747 (Android 2.28): an outgoing payment's details offer no "Save beneficiary" button, and the
-   * Support action opens the Support sheet (greeting with Chat, FAQ and Call Us). Leaves the sheet with Back.
-   */
-  async verifyDetailsHelpAndNoSaveBeneficiaryAndroid() {
-    const details = $('//android.widget.EditText[.//*[@text="Add personal note"]]')
-    await details.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: transaction details are not open' })
-    const save = $('//*[contains(@text,"Save beneficiary") or contains(@text,"Save Beneficiary") or contains(@text,"Save as beneficiary") or contains(@text,"Add to beneficiaries") or contains(@content-desc,"Save beneficiary")]')
-    if (await save.isExisting().catch(() => false)) throw new Error(`TC5749: transaction details show "${await save.getText().catch(() => 'Save beneficiary')}"`)
-    const help = $('(//*[@text="Support" or @content-desc="Support" or @text="Help" or @content-desc="Help"])[1]')
-    await help.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5747: transaction details have no Support/Help action' })
-    await this.tap(help)
-    const greeting = $('//*[contains(@text,"how can we help you")]')
-    await greeting.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5747: the Support action did not open Support' })
-    for (const option of ['Chat', 'FAQ', 'Call Us']) {
-      await $(`//*[@text="${option}" or @content-desc="${option}"]`).waitForDisplayed({ timeout: 10000, timeoutMsg: `TC5747: Support from transaction details has no ${option}` })
-    }
-    console.log(`[TC5747] ${await greeting.getText()}`)
-    await browser.back()
-    await browser.pause(1500)
-    if (await greeting.isDisplayed().catch(() => false)) throw new Error('TC5747: Back did not close Support')
-  }
-
   async tapShowAll() {
     await HomeScreenPage.ensureHomeBeforeSectionLookup()
 
@@ -224,6 +121,60 @@ export default class TransactionsPage extends BasePage {
     }
     await this.showAllBtnAndroid.waitForExist({ timeout: 20000 })
     await this.tap(this.showAllBtnAndroid)
+  }
+
+  /**
+   * Lead TC5737 (iOS 2.26): on the full Transactions screen, the statistics (chart) button in the navigation bar opens
+   * Analytics. The bar's buttons are logged; the chart button is found by name, else as the bar's last unnamed button.
+   */
+  async verifyTransactionsStatisticsOpensAnalyticsIOS() {
+    await this.tapShowAll()
+    await this.transactionsHeaderIOS.waitForExist({ timeout: 15000 })
+    const bar = '//XCUIElementTypeNavigationBar[@name="Transactions"]'
+    const buttons = await $$(`${bar}//XCUIElementTypeButton`)
+    const seen: string[] = []
+    for (const b of buttons) seen.push(`${await b.getAttribute('name').catch(() => '')}/${await b.getAttribute('label').catch(() => '')}`)
+    console.log(`[Transactions] TC5737 iOS nav bar buttons: ${seen.join(' | ')}`)
+    const named = $(`${bar}//XCUIElementTypeButton[contains(@name,"chart") or contains(@name,"analytics") or contains(@name,"Analytics") or contains(@name,"statistic") or contains(@label,"Analytics")]`)
+    const target = (await named.isExisting().catch(() => false)) ? named : $(`(${bar}//XCUIElementTypeButton[not(@name="Back") and not(@name="Home") and not(@name="Cancel")])[last()]`)
+    if (!(await target.isExisting().catch(() => false))) throw new Error(`TEST_PRECONDITION: TC5737: the Transactions bar has no statistics button (iOS): ${seen.join(' | ')}`)
+    await this.tap(target)
+    const analytics = $('-ios predicate string:(type == "XCUIElementTypeNavigationBar" AND (name CONTAINS[c] "Analytics" OR name CONTAINS[c] "Spend")) OR (type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "Analytics" OR label == "Spend Analytics" OR label BEGINSWITH "Spent"))')
+    const opened = await analytics.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false)
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|NavigationBar|Button) [^>]*?(?:label|name)="([^"]{2,60})"/g)].map((m) => m[1])
+    console.log(`[Transactions] TC5737 iOS after the statistics button: ${[...new Set(texts)].slice(0, 20).join(' | ')}`)
+    if (!opened) throw new Error('TC5737: the statistics button on Transactions did not open Analytics (iOS)')
+  }
+
+  /**
+   * Lead TC5737 (Android 2.28): on the full Transactions screen, the statistics (chart) button in the header opens
+   * Analytics (analytics_screen). The header's clickable icons are logged; the button is found by id or label, else as
+   * the header icon left of Filter.
+   */
+  async verifyTransactionsStatisticsOpensAnalyticsAndroid() {
+    await this.openTransactionsFromHomeAndroid()
+    const icons = await $$('//*[@clickable="true" and (@content-desc!="" or contains(@resource-id,"_button_"))]')
+    const seen: string[] = []
+    for (const icon of icons) {
+      const { y } = await icon.getLocation().catch(() => ({ y: 9999 }))
+      if (y < 420) seen.push(`${await icon.getAttribute('content-desc').catch(() => '')}#${String(await icon.getAttribute('resource-id').catch(() => '')).split('/').pop()}`)
+    }
+    console.log(`[Transactions] TC5737 Android header icons: ${seen.join(' | ')}`)
+    const named = $('//*[contains(@resource-id,"nalytics") or contains(@resource-id,"tatistic") or contains(@resource-id,"chart") or @content-desc="Analytics" or @content-desc="Spend Analytics" or @content-desc="Statistics" or @content-desc="Chart"]')
+    if (await named.isExisting().catch(() => false)) {
+      await this.tap(named)
+    } else {
+      const left = $('//*[@content-desc="Filter"]/preceding-sibling::*[@clickable="true"][1] | //*[@content-desc="Filter"]/parent::*/preceding-sibling::*[@clickable="true"][1]')
+      if (!(await left.isExisting().catch(() => false))) throw new Error(`TEST_PRECONDITION: TC5737: the Transactions header has no statistics button (Android): ${seen.join(' | ')}`)
+      await this.tap(left)
+    }
+    const opened = await $('//*[contains(@resource-id,"analytics_screen") or @text="Analytics" or @text="Spend Analytics"]').waitForExist({ timeout: 15000 }).then(() => true).catch(() => false)
+    const texts = await this.screenTextsAndroid()
+    console.log(`[Transactions] TC5737 Android after the statistics button: ${[...new Set(texts)].slice(0, 20).join(' | ')}`)
+    if (!opened) throw new Error('TC5737: the statistics button on Transactions did not open Analytics (Android)')
+    const back = $('//*[contains(@resource-id,"analytics_button_back")]')
+    if (await back.isExisting().catch(() => false)) await this.tap(back)
+    else await browser.back()
   }
 
   async verifyTransactionsScreen() {
@@ -321,6 +272,177 @@ export default class TransactionsPage extends BasePage {
     if (await discard.waitForExist({ timeout: 2000 }).then(() => true).catch(() => false)) await this.tap(discard).catch(() => {})
   }
 
+  /**
+   * Lead TC5446 (iOS 2.26): an empty personal note cannot be saved. iOS keeps the note's save button (the unlabelled
+   * 22x22 button at the end of the "Add personal note" row) enabled at all times, so the check is behavioural: tapping
+   * it with an empty note saves nothing (no confirmation, the field keeps its placeholder) and the note is still empty
+   * after leaving and reopening the transaction. Nothing is typed, so no note can be saved.
+   */
+  async verifyEmptyPersonalNoteCannotBeSavedIOS(title: string) {
+    await this.tapShowAll()
+    await this.verifyTransactionsScreen()
+    await this.openTransactionDetailsIOS(title)
+    const emptyField = $('-ios predicate string:type == "XCUIElementTypeTextField" AND placeholderValue == "Add personal note" AND (value == "Add personal note" OR value == "" OR value == nil)')
+    if (!(await emptyField.isExisting().catch(() => false))) await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+    await emptyField.waitForExist({ timeout: 15000, timeoutMsg: 'TC5446: no empty personal note field (Add personal note) on the details (iOS); the transaction may already have a note' })
+    const save = $('//XCUIElementTypeCell[.//XCUIElementTypeTextField[@placeholderValue="Add personal note"]]/XCUIElementTypeButton')
+    await save.waitForExist({ timeout: 5000, timeoutMsg: 'TC5446: the personal note row has no save button (iOS)' })
+    await this.tap(save)
+    await browser.pause(2500)
+    const confirmation = $('-ios predicate string:label CONTAINS[c] "saved" OR label CONTAINS[c] "updated" OR label CONTAINS[c] "note added"')
+    const confirmed = await confirmation.isExisting().catch(() => false)
+    const stillEmpty = await emptyField.isExisting().catch(() => false)
+    console.log(`[Transactions] TC5446 iOS save tapped on an empty note: confirmation=${confirmed}, field still empty=${stillEmpty}`)
+    if (confirmed) throw new Error(`TC5446: tapping save on an empty note showed "${await confirmation.getAttribute('label').catch(() => '')}" (iOS)`)
+    if (!stillEmpty) throw new Error('TC5446: after tapping save on an empty note the field no longer shows the empty placeholder (iOS)')
+    await this.backToTransactionsListIOS()
+    await this.openTransactionDetailsIOS(title)
+    if (!(await emptyField.isExisting().catch(() => false))) await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+    const reopenedEmpty = await emptyField.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)
+    console.log(`[Transactions] TC5446 iOS reopened details: note still empty=${reopenedEmpty}`)
+    await this.backToTransactionsListIOS().catch(() => {})
+    if (!reopenedEmpty) throw new Error('TC5446: after reopening the transaction the personal note is no longer empty (iOS)')
+  }
+
+  /**
+   * Lead TC5446 (Android 2.28): an empty personal note cannot be saved. On the details of a transaction without a
+   * note, the note field (an EditText with the "Add personal note" placeholder) carries a trailing save button: it is
+   * disabled while the note is empty, enabled after typing a character, and disabled again once it is deleted.
+   * Never saves; leaves with Back (discarding).
+   */
+  async verifyEmptyPersonalNoteCannotBeSavedAndroid(title: string) {
+    await this.tapShowAll()
+    await this.verifyTransactionsScreen()
+    await this.openTransactionDetailsAndroid(title)
+    const placeholder = $('//android.widget.EditText[.//*[@text="Add personal note"]]')
+    for (let i = 0; i < 3 && !(await placeholder.isDisplayed().catch(() => false)); i++) {
+      await browser.execute('mobile: scrollGesture', { left: 100, top: 600, width: 800, height: 1200, direction: 'down', percent: 0.6 }).catch(() => {})
+    }
+    await placeholder.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5446: no empty personal note field (Add personal note) on the details; the transaction may already have a note' })
+    // After typing, the placeholder is gone, so keep the field by its position.
+    const bounds = String(await placeholder.getAttribute('bounds'))
+    const input = $(`//android.widget.EditText[@bounds="${bounds}"]`)
+    const save = $(`(//android.widget.EditText[@bounds="${bounds}"]//android.widget.Button | //android.widget.EditText[@bounds="${bounds}"]/following-sibling::android.widget.Button)[1]`)
+    await save.waitForExist({ timeout: 5000, timeoutMsg: 'TC5446: the personal note field has no save button' })
+    const enabled = async () => String(await save.getAttribute('enabled')) === 'true'
+    const emptyAtStart = await enabled()
+    await this.tap(input)
+    await browser.keys(['x'])
+    await browser.pause(600)
+    const withChar = await enabled()
+    const typed = String(await input.getText())
+    await browser.keys(['Backspace'])
+    await browser.pause(600)
+    const afterDelete = await enabled()
+    const left = String(await input.getText())
+    console.log(`[Transactions] TC5446 save enabled: empty=${emptyAtStart}, with "${typed}"=${withChar}, after deleting ("${left}")=${afterDelete}`)
+    await browser.hideKeyboard().catch(() => {})
+    for (let i = 0; i < 3 && await this.detailsBackAndroid.isExisting().catch(() => false); i += 1) {
+      await browser.back()
+      await browser.pause(1200)
+      const discard = $('//*[@resource-id="android:id/button2" or @text="Discard" or @text="DISCARD" or @text="Cancel" or @text="CANCEL"]')
+      if (await discard.isDisplayed().catch(() => false)) await this.tap(discard)
+    }
+    if (!withChar) throw new Error('TC5446: the note save button stayed disabled after typing a character, so it is not the save control')
+    if (emptyAtStart) throw new Error('TC5446: the note save button is enabled while the note is empty')
+    if (afterDelete) throw new Error('TC5446: after deleting the note text the save button is still enabled')
+  }
+
+  /** Opens the first dated Recent Activity row from Home (Android 2.28) and waits for its personal note field. */
+  async openFirstRecentTransactionAndroid() {
+    await HomeScreenPage.ensureHomeBeforeSectionLookup()
+    const row = $('(//*[@text="Recent Activity"]/following::android.widget.TextView[contains(@text,", ") and contains(@text,":")]/ancestor-or-self::*[@clickable="true"][1])[1]')
+    await row.waitForDisplayed({ timeout: 20000, timeoutMsg: 'No transaction on Home Recent Activity' })
+    await this.tap(row)
+    await $('//android.widget.EditText[.//*[@text="Add personal note"]]').waitForDisplayed({ timeout: 15000, timeoutMsg: 'Transaction details did not open' })
+  }
+
+  /** iOS 2.26: opens the first Home Recent Activity row (same row as the TC3334 note check). */
+  async openFirstRecentTransactionIOS(nth = 1) {
+    await HomeScreenPage.ensureHomeBeforeSectionLookup()
+    const row = $('(//XCUIElementTypeCell[.//XCUIElementTypeStaticText[@label="To" or starts-with(@label,"Deposit") or starts-with(@label,"From") or starts-with(@label,"To ")]])[' + nth + ']')
+    await row.waitForExist({ timeout: 20000, timeoutMsg: `No transaction ${nth} in Home Recent Activity (iOS)` })
+    await this.tap(row)
+    const input = $('-ios predicate string:type IN {"XCUIElementTypeTextField", "XCUIElementTypeTextView"} AND (placeholderValue == "Add personal note" OR value == "Add personal note" OR name CONTAINS[c] "personalNote")')
+    await input.waitForExist({ timeout: 15000, timeoutMsg: 'Transaction details did not open (iOS)' })
+  }
+
+  /** Lead TC5749 / TC5747 (iOS 2.26): payment details have no "Save beneficiary"; Support opens Support with Chat, FAQ and Call Us. */
+  async verifyDetailsHelpAndNoSaveBeneficiaryIOS() {
+    const texts = async () => [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button) [^>]*?(?:label|name)="([^"]*)"/g)].map((m) => m[1])
+    const before = await texts()
+    console.log(`[TC5747] iOS details: ${before.slice(0, 40).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    const save = before.find((t) => /save (as )?beneficiary|add to beneficiaries/i.test(t))
+    if (save) throw new Error(`TC5749: transaction details show "${save}" (iOS)`)
+    const help = $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText", "XCUIElementTypeCell"} AND (label IN {"Support", "Help", "Get Help"} OR name CONTAINS[c] "support" OR name CONTAINS[c] "help")')
+    if (!(await help.isExisting().catch(() => false))) {
+      await browser.execute('mobile: swipe', { direction: 'up' }).catch(() => {})
+      await browser.pause(1000)
+    }
+    await help.waitForExist({ timeout: 10000, timeoutMsg: 'TC5747: transaction details have no Support/Help action (iOS)' })
+    await help.click()
+    const greeting = $('-ios predicate string:label CONTAINS[c] "how can we help"')
+    await greeting.waitForExist({ timeout: 15000, timeoutMsg: 'TC5747: the Support action did not open Support (iOS)' })
+    for (const option of ['Chat', 'FAQ', 'Call Us']) {
+      await $(`-ios predicate string:label == "${option}" OR name == "${option}" OR label BEGINSWITH "${option}"`).waitForExist({ timeout: 10000, timeoutMsg: `TC5747: Support from transaction details has no ${option} (iOS)` })
+    }
+    console.log(`[TC5747] iOS ${await greeting.getAttribute('label')}`)
+    const close = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"close", "Close", "Back", "Cancel"} OR name IN {"close", "Back"})')
+    if (await close.isExisting().catch(() => false)) await close.click()
+    else {
+      const { width, height } = await browser.getWindowSize()
+      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.3), toX: Math.round(width / 2), toY: Math.round(height * 0.95), duration: 0.2 })
+    }
+    await browser.pause(1500)
+    if (await greeting.isDisplayed().catch(() => false)) throw new Error('TC5747: Support could not be closed (iOS)')
+  }
+
+  /**
+   * Lead TC5749 / TC5747 (Android 2.28): an outgoing payment's details offer no "Save beneficiary" button, and the
+   * Support action opens the Support sheet (greeting with Chat, FAQ and Call Us). Leaves the sheet with Back.
+   */
+  async verifyDetailsHelpAndNoSaveBeneficiaryAndroid() {
+    const details = $('//android.widget.EditText[.//*[@text="Add personal note"]]')
+    await details.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: transaction details are not open' })
+    const save = $('//*[contains(@text,"Save beneficiary") or contains(@text,"Save Beneficiary") or contains(@text,"Save as beneficiary") or contains(@text,"Add to beneficiaries") or contains(@content-desc,"Save beneficiary")]')
+    if (await save.isExisting().catch(() => false)) throw new Error(`TC5749: transaction details show "${await save.getText().catch(() => 'Save beneficiary')}"`)
+    const help = $('(//*[@text="Support" or @content-desc="Support" or @text="Help" or @content-desc="Help"])[1]')
+    await help.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5747: transaction details have no Support/Help action' })
+    await this.tap(help)
+    const greeting = $('//*[contains(@text,"how can we help you")]')
+    await greeting.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5747: the Support action did not open Support' })
+    for (const option of ['Chat', 'FAQ', 'Call Us']) {
+      await $(`//*[@text="${option}" or @content-desc="${option}"]`).waitForDisplayed({ timeout: 10000, timeoutMsg: `TC5747: Support from transaction details has no ${option}` })
+    }
+    console.log(`[TC5747] ${await greeting.getText()}`)
+    await browser.back()
+    await browser.pause(1500)
+    if (await greeting.isDisplayed().catch(() => false)) throw new Error('TC5747: Back did not close Support')
+  }
+
+  /**
+   * TC3333 (Android 2.28): offline, tapping the personal note leaves edit mode at once, so nothing can be typed.
+   * The caller switches the network off; any typed text is discarded with Back, never saved.
+   */
+  async verifyPersonalNoteNotEditableOfflineAndroid() {
+    const note = $('//android.widget.EditText[.//*[@text="Add personal note"]]')
+    await note.waitForDisplayed({ timeout: 10000 })
+    const before = await note.getText().catch(() => '')
+    await note.click()
+    await browser.pause(1500)
+    await note.addValue('Q').catch(() => {})
+    await browser.pause(800)
+    const after = await note.getText().catch(() => '')
+    await browser.hideKeyboard().catch(() => {})
+    for (let i = 0; i < 3 && !(await $('//*[contains(@resource-id,"home_screen")]').isDisplayed().catch(() => false)); i += 1) {
+      await browser.back()
+      await browser.pause(1200)
+      const discard = $('//*[@resource-id="android:id/button2" or @text="Discard" or @text="DISCARD" or @text="Cancel" or @text="CANCEL" or @text="OK"]')
+      if (await discard.isDisplayed().catch(() => false)) await this.tap(discard)
+    }
+    if (after !== before && after.includes('Q')) throw new Error(`TC3333: the personal note accepted typing offline ("${after.slice(0, 40)}")`)
+  }
+
   async verifyPersonalNoteHasNoLimitAndroid() {
     await HomeScreenPage.ensureHomeBeforeSectionLookup()
     // 2.28 rows show the payee name and a "7 Dec 2026, 10:03" date, without a "To "/"From " prefix: take the first
@@ -375,9 +497,14 @@ export default class TransactionsPage extends BasePage {
 
   private async selectWalletFilterAndroid(walletName: string) {
     await this.tap($('//*[@content-desc="Filter"]'))
-    await $('//*[@text="Select Wallet"]').waitForDisplayed({ timeout: 10000, timeoutMsg: 'Filter did not open Select Wallet' })
+    // 2.27 titles the sheet "Select Wallet"; 2.28 may use "Select wallet" or "Wallets", with an All Accounts row.
+    const sheet = $('//*[@text="Select Wallet" or @text="Select wallet" or @text="Wallets" or @text="All Accounts"]')
+    if (!await sheet.waitForDisplayed({ timeout: 10000 }).then(() => true).catch(() => false)) {
+      const shown = [...String(await browser.getPageSource()).matchAll(/(?:text|content-desc)="([^"]{1,60})"/g)].map((m) => m[1]).slice(0, 40).join(' | ')
+      throw new Error(`Filter did not open Select Wallet; screen: ${shown}`)
+    }
     await this.tap($(`//*[@text="${walletName}"]`))
-    await $('//*[@text="Select Wallet"]').waitForDisplayed({ reverse: true, timeout: 10000 })
+    await sheet.waitForDisplayed({ reverse: true, timeout: 10000 })
     await browser.pause(2500)
   }
 
@@ -889,6 +1016,35 @@ export default class TransactionsPage extends BasePage {
   }
 
   /**
+   * Lead TC5746 (iOS 2.26): an investment transaction (a buy or sell of an instrument) offers the Instrument action on
+   * its details. Searches the Transactions list for buy/sell wording; the action is only checked, never tapped.
+   */
+  async verifyInvestmentTransactionInstrumentActionIOS() {
+    const back = $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Transactions"')
+    if (await back.isExisting().catch(() => false)) await this.tap(back)
+    await this.waitForTransactionRowsIOS()
+    let opened = ''
+    let labels: string[] = []
+    for (const term of ['Buy', 'Bought', 'Sell', 'Sold', 'Order']) {
+      await this.searchTransactionsIOS(term)
+      const titles = [...new Set(await this.listedTransactionTitlesIOS())]
+      console.log(`[TxDetails] TC5746 iOS search "${term}": ${titles.slice(0, 8).join(' | ')}`)
+      if (!titles.length) continue
+      await this.openTransactionDetailsIOS(titles[0])
+      labels = await this.detailsLabelsIOS()
+      opened = titles[0]
+      break
+    }
+    if (!opened) throw new Error('TEST_PRECONDITION: TC5746: no buy/sell investment transaction found in Transactions (iOS)')
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const buttons = [...src.matchAll(/<XCUIElementType(?:Button|StaticText) [^>]*?label="([^"]{2,40})"/g)].map((m) => m[1])
+    const action = buttons.find((b) => /instrument/i.test(b)) || ''
+    console.log(`[TxDetails] TC5746 iOS "${opened}": action="${action}"; labels: ${labels.slice(0, 30).join(' | ')}`)
+    await this.backToTransactionsListIOS().catch(() => {})
+    if (!action) throw new Error(`TC5746: the investment transaction "${opened}" offers no Instrument action (iOS)`)
+  }
+
+  /**
    * Opens, one by one, the Transactions rows that carry `title` (several rows can share a merchant name) until the details
    * screen's labels satisfy `accept`. Returns those labels; the details screen is left open.
    */
@@ -965,6 +1121,51 @@ export default class TransactionsPage extends BasePage {
     await row.waitForExist({ timeout: 15000, timeoutMsg: `No "${title}" transaction in the list (Android)` })
     await this.tap(row)
     await this.detailsBackAndroid.waitForExist({ timeout: 15000, timeoutMsg: `"${title}" transaction details did not open (Android)` })
+  }
+
+  /**
+   * Lead TC5742 (Android 2.28): a bank transfer that went through several steps shows a "Payment status" timeline with
+   * each step (Accepted by Moneybase, Processed, Sent to bank, ...). Read-only; back to the list.
+   */
+  async verifyTransferStatusTimelineAndroid(title: string) {
+    await this.openTransactionDetailsAndroid(title)
+    await browser.pause(1500)
+    const all = [...String(await browser.getPageSource().catch(() => '')).matchAll(/(?:text|content-desc)="([^"]{1,90})"/g)].map((m) => m[1])
+    const start = all.findIndex((l) => /^payment status$/i.test(l))
+    const timeline = start >= 0 ? all.slice(start + 1, start + 14) : []
+    const known = ['Accepted by Moneybase', 'Processed', 'Sent to bank', 'Completed', 'Received', 'Pending']
+    const steps = timeline.filter((l) => known.includes(l))
+    const dated = timeline.filter((l) => /\d{1,2} [A-Z][a-z]{2}|[A-Z][a-z]{2} \d{1,2}|\d{2}:\d{2}/.test(l))
+    console.log(`[TxDetails] TC5742 Android "${title}" timeline: ${timeline.join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}; steps: ${steps.join(' / ')}; dates: ${dated.length}`)
+    if (start < 0) throw new Error(`TC5742: "${title}" details show no Payment status timeline (Android): ${all.slice(0, 30).join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>')}`)
+    if (steps.length < 2) throw new Error(`TC5742: the Payment status timeline should list at least two steps (Android): ${timeline.join(' | ')}`)
+    if (dated.length < 2) throw new Error(`TC5742: the Payment status steps carry no dates (Android): ${timeline.join(' | ')}`)
+    await this.backToTransactionsListAndroid()
+  }
+
+  /**
+   * Lead TC5740 (Android 2.28, partial like iOS): an outgoing bank transfer to an IBAN shows the beneficiary, the IBAN
+   * and the BIC; the Fees and Reference rows are checked when shown. Read-only; back to the list.
+   */
+  async verifyOutgoingBankTransferDetailsAndroid(title: string) {
+    await this.openTransactionDetailsAndroid(title)
+    await browser.pause(1500)
+    const labels = (await this.screenTextsAndroid()).map((l) => l.trim())
+    const near = (caption: RegExp, fits: RegExp) => {
+      const i = labels.findIndex((l) => caption.test(l))
+      if (i < 0) return ''
+      return [labels[i + 1], labels[i - 1]].find((v) => v !== undefined && fits.test(v.replace(/\s/g, ''))) || ''
+    }
+    const iban = near(/^IBAN$/, /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/).replace(/\s/g, '')
+    const bic = near(/^BIC( \/ SWIFT)?$|^SWIFT/, /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/)
+    const fees = near(/^Fees?$/, /[€$£]\d|Free/i)
+    const payee = title.replace(/^To /, '')
+    console.log(`[TxDetails] TC5740 Android "${title}": iban=${iban.slice(0, 4)}…${iban.slice(-4)} bic=${bic} fees=${fees} payeeShown=${labels.includes(payee)}; labels: ${labels.join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>').slice(0, 900)}`)
+    if (!labels.includes(payee)) throw new Error(`TC5740: the beneficiary "${payee}" is not shown on the transfer details (Android)`)
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) throw new Error(`TC5740: the beneficiary IBAN is not shown (Android, got "${iban}")`)
+    if (!/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic)) throw new Error(`TC5740: the BIC is not shown (Android, got "${bic}")`)
+    if (labels.some((l) => /^Fees?$/.test(l)) && !/[€$£]\s?\d|Free/i.test(fees)) throw new Error(`TC5740: the Fees row has no amount (Android, got "${fees}")`)
+    await this.backToTransactionsListAndroid()
   }
 
   async backToTransactionsListAndroid() {

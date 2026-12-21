@@ -8,9 +8,13 @@ describe('[TC5330] Change passcode rejects a too-easy passcode', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 500000))
 
   it('[TC5330] 0000 as the new passcode is not accepted', async function () {
-    // iOS 2.26 first (too-easy half); the Android branch is TC5653.
-    if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH_SECURITY)
-    await page.verifyTooEasyNewPasscodeNotAcceptedIOS(AUTH_SECURITY.pin)
+    if (browser.isIOS) await page.verifyTooEasyNewPasscodeNotAcceptedIOS(AUTH_SECURITY.pin)
+    else {
+      // Android 2.28: the too-easy warning is dismissed and the flow stays on New Passcode; left with Back.
+      await page.openSettings()
+      await page.verifyTooEasyNewPasscodeRejected(AUTH_SECURITY.pin)
+      await browser.back().catch(() => {})
+    }
   })
 })

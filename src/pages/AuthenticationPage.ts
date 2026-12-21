@@ -209,6 +209,25 @@ export default class AuthenticationPage extends BasePage {
     }, { timeout, interval: 500, timeoutMsg: 'Expected the passcode lockout countdown to decrease' })
   }
 
+  /**
+   * Enters a wrong passcode and waits for the app's answer to change: a new "You have N more retry/retries" line or a
+   * lock. The check can spin a loader for several seconds, and digits typed meanwhile are lost, so the next attempt
+   * starts only after this answer. Returns "locked" or the retry line.
+   */
+  async enterWrongPinAndReadAnswer(pin: string, previous: string, timeout = 30000): Promise<string> {
+    await this.enterPin(pin)
+    let answer = ''
+    await browser.waitUntil(async () => {
+      const locked = browser.isIOS ? await this.iosSourceHasAccountLocked() : await this.hasAndroidAccountLockedMessage()
+      if (locked) { answer = 'locked'; return true }
+      const source = String(await browser.getPageSource().catch(() => ''))
+      const retry = source.match(/You have \d+ more (?:re)?tr(?:y|ies)/i)?.[0] ?? ''
+      if (retry && retry !== previous) { answer = retry; return true }
+      return false
+    }, { timeout, interval: 700, timeoutMsg: `No new answer to a wrong passcode (last: "${previous || 'none'}")` })
+    return answer
+  }
+
   async waitForAccountLocked(timeout = 15000) {
     const locked = browser.isIOS ? this.accountLockedIOS : this.accountLockedAndroid
     await browser.waitUntil(
@@ -609,6 +628,43 @@ export default class AuthenticationPage extends BasePage {
     await browser.pause(800)
     const after = await this.forgotLabelsIOS()
     console.log(`[Auth] TC5321 retry typing: ${after.slice(0, 14).join(' | ')}`)
+  }
+
+  /**
+   * Lead TC5322: a code can be pasted into the reset code screen. A wrong code (333333) is put on the pasteboard and
+   * pasted with a long press on the code row; it counts as pasted when its digits show or the screen answers Invalid OTP.
+   */
+  async verifyForgotCodePasteIOS() {
+    await browser.setClipboard(Buffer.from('333333').toString('base64'), 'plaintext')
+    const prompt = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "Enter the 6-digit code"')
+    await prompt.waitForExist({ timeout: 10000, timeoutMsg: 'TC5322: reset code screen not shown (iOS)' })
+    const r = await prompt.getElementRect(await prompt.elementId)
+    const paste = $('-ios predicate string:(type == "XCUIElementTypeMenuItem" OR type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND label == "Paste"')
+    // The code boxes sit between the prompt and the resend line and are not in the tree; try points down that band,
+    // with a long press and then a double tap (either can raise the edit menu on a one-time-code field).
+    const cx = Math.round(r.x + r.width / 2)
+    for (const dy of [40, 80, 120, 160, 200, 240]) {
+      if (await paste.isExisting().catch(() => false)) break
+      const y = Math.round(r.y + r.height + dy)
+      await browser.execute('mobile: tap', { x: cx, y }).catch(() => {})
+      await browser.pause(300)
+      await browser.execute('mobile: touchAndHold', { x: cx, y, duration: 1.2 }).catch(() => {})
+      await browser.pause(1000)
+      if (await paste.isExisting().catch(() => false)) break
+      await browser.execute('mobile: doubleTap', { x: cx, y }).catch(() => {})
+      await browser.pause(1000)
+    }
+    console.log(`[Auth] TC5322 before paste: ${(await this.forgotLabelsIOS()).slice(0, 16).join(' | ')}`)
+    if (!(await paste.isExisting().catch(() => false))) throw new Error('TC5322: no Paste action on the reset code screen (iOS)')
+    await paste.click()
+    await browser.pause(1000)
+    const allow = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"Allow Paste", "Allow"}')
+    if (await allow.isExisting().catch(() => false)) await allow.click().catch(() => {})
+    await browser.pause(3000)
+    const shown = await this.forgotLabelsIOS()
+    console.log(`[Auth] TC5322 after paste: ${shown.slice(0, 20).join(' | ')}`)
+    const digits = shown.filter((t) => t === 'StaticText:3').length
+    if (!(digits >= 1 || shown.some((t) => /Invalid OTP/i.test(t)))) throw new Error('TC5322: pasting the code put nothing into the code field (iOS)')
   }
 
   // ── OTP unlock after lockout ─────────────────────────────────────────────
@@ -1020,6 +1076,35 @@ export default class AuthenticationPage extends BasePage {
     }
   }
 
+  /**
+   * Lead TC5863: More -> Settings -> Privacy Settings, select the P2P option `label` ("Everyone" or "My Contacts") and
+   * check it is still selected after reopening (saved). Returns the option the account had before.
+   */
+  async setP2PPrivacyOption(label: 'Everyone' | 'My Contacts') {
+    await this.openSettings()
+    await this.openPrivacySettings()
+    let original: 'Everyone' | 'My Contacts' | 'Switch Off' | undefined
+    for (const option of ['Everyone', 'My Contacts', 'Switch Off'] as const) {
+      if (await this.isSettingsOptionSelected(this.privacyOption(option))) { original = option; break }
+    }
+    console.log(`[Privacy] P2P option was "${original}", setting "${label}"`)
+    if (original !== label) {
+      await this.tap(this.privacyOption(label), 10000)
+      await browser.waitUntil(() => this.isSettingsOptionSelected(this.privacyOption(label)), {
+        timeout: 10000, timeoutMsg: `TC5863: ${label} was not selected in Privacy Settings`,
+      })
+      // The choice is saved in the background; reopen to see it kept before leaving.
+      await browser.pause(3000)
+      await this.backFromTheme()
+      await browser.pause(2000)
+      await this.openPrivacySettings()
+      const kept = await browser.waitUntil(() => this.isSettingsOptionSelected(this.privacyOption(label)), { timeout: 10000, interval: 1000 })
+        .then(() => true).catch(() => false)
+      if (!kept) throw new Error(`TC5863: ${label} was not kept after reopening Privacy Settings`)
+    }
+    return original
+  }
+
   async navigateToChangePasscodeViaSettings() {
     await this.openSettings()
     await this.openChangePasscodeFromSettings()
@@ -1071,6 +1156,37 @@ export default class AuthenticationPage extends BasePage {
       const back = $('//XCUIElementTypeNavigationBar//XCUIElementTypeButton[@name="BackButton" or @label="Settings" or @label="Back"]')
       if (!(await back.isExisting().catch(() => false))) break
       await back.click().catch(() => {})
+      await browser.pause(1000)
+    }
+  }
+
+  /**
+   * Lead TC5654 (Android 2.28): Settings -> Change Passcode, one wrong current passcode shows the wrong-passcode error and
+   * stays on the current-passcode step (no New Passcode). The correct passcode then opens New Passcode (which resets the
+   * attempt counter); the flow is left with Back, the passcode is not changed.
+   */
+  async verifyWrongCurrentPasscodeOnChangeAndroid(currentPin: string) {
+    await this.navigateToChangePasscodeViaSettings()
+    await this.waitForPasscodeScreen()
+    const wrong = currentPin.split('').map((d) => String((Number(d) + 1) % 10)).join('')
+    await this.enterPin(wrong)
+    let error = ''
+    await browser.waitUntil(async () => {
+      for (const el of this.passcodeErrorAndroidCandidates) {
+        if (await el.isDisplayed().catch(() => false)) { error = String(await el.getText().catch(() => '') || 'shown'); return true }
+      }
+      return false
+    }, { timeout: 30000, interval: 500, timeoutMsg: 'TC5654: no wrong-passcode error after a wrong current passcode (Android)' })
+    const newPasscode = $('//*[@text="New Passcode" or @text="Enter New Passcode" or @text="Enter your new passcode" or @text="Create a new passcode" or @content-desc="New Passcode"]')
+    const advanced = await newPasscode.isDisplayed().catch(() => false)
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/ text="([^"]{2,90})"/g)].map((m) => m[1])
+    console.log(`[Auth] TC5654 Android wrong current passcode: error "${error}"; New Passcode shown=${advanced}; screen: ${[...new Set(texts)].slice(0, 12).join(' | ')}`)
+    if (advanced) throw new Error('TC5654: a wrong current passcode still opened New Passcode (Android)')
+    await browser.pause(1500)
+    await this.enterPin(currentPin)
+    await newPasscode.waitForDisplayed({ timeout: 20000, timeoutMsg: 'TC5654: the correct current passcode did not open New Passcode after the error (Android)' })
+    for (let i = 0; i < 3 && !(await this.changePasscodeItemAndroid.isDisplayed().catch(() => false)); i++) {
+      await browser.back().catch(() => {})
       await browser.pause(1000)
     }
   }

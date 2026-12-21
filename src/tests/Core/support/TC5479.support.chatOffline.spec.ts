@@ -10,12 +10,12 @@ describe('[TC5479] SUPPORT-007 [TC2862] Support chat offline', function () {
   })
 
   it('[TC2862] Chat with no network shows an error instead of opening a conversation', async function () {
-    // Android 2.28 Support sheet; iOS is not mapped yet.
-    if (!browser.isAndroid) return this.skip()
+    // Android 2.28 and iOS 2.26 (iOS reaches Support from More).
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
     await home.openSupport()
     await setBrowserStackNetwork('no-network')
-    await home.verifySupportChatOfflineErrorAndroid()
+    if (browser.isIOS) await home.verifySupportChatOfflineErrorIOS()
+    else await home.verifySupportChatOfflineErrorAndroid()
   })
 })

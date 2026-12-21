@@ -12,13 +12,12 @@ describe('[TC5742] Transaction Details — payment status timeline', function ()
   const tx = new TransactionsPage()
 
   it('[TC5742] A multi-step transfer shows its payment status timeline', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
     await tx.verifyRecentActivityVisible()
     await tx.tapShowAll()
     await tx.verifyTransactionsScreen()
-    await tx.verifyTransferStatusTimelineIOS(TIMELINE_TX)
+    if (browser.isIOS) await tx.verifyTransferStatusTimelineIOS(TIMELINE_TX)
+    else await tx.verifyTransferStatusTimelineAndroid(TIMELINE_TX)
   })
 })

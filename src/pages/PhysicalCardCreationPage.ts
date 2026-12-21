@@ -1710,9 +1710,23 @@ class PhysicalCardCreationPage extends BasePage {
    * and goes no further (no OTP, no order). Uses two non-easy PINs that differ in the last digit.
    */
   public async verifyConfirmPinMismatchAndroid() {
+    const screenTexts = async () => [...String(await browser.getPageSource()).matchAll(/text="([^"]+)"/g)].map((m) => m[1]).join(' | ')
+    console.log(`[PhysicalCard] before the valid PIN: ${await screenTexts()}`)
+    // After "Change it" the boxes can still hold the easy PIN; clear them so the valid PIN is typed fresh.
+    const filled = await $$('//android.widget.EditText').map((el) => el.getText().catch(() => ''))
+    if (filled.some((t) => /\d/.test(t))) {
+      for (let i = 0; i < 4; i += 1) await browser.pressKeyCode(67)
+      await browser.pause(500)
+    }
     await this.typeOtpAndroid('4826')
-    const confirm = $('//*[contains(@text,"Confirm your card PIN")]')
-    await confirm.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC3230: Confirm card PIN screen did not open after a valid PIN' })
+    const confirm = $('//*[contains(@text,"Confirm your card PIN") or (contains(translate(@text,"CONFIRMPIN","confirmpin"),"confirm") and contains(@text,"PIN")) or contains(@text,"Re-enter")]')
+    const opened = await confirm.waitForDisplayed({ timeout: 15000 }).then(() => true).catch(() => false)
+    if (!opened) {
+      const now = await screenTexts()
+      // Android 2.28 was seen jumping from Create PIN straight to the SMS code screen (no Confirm PIN step).
+      if (/6-digit code|resend your code/i.test(now)) throw new Error('TC3230: after a valid PIN the app went straight to the SMS code screen; there is no Confirm card PIN step to check a mismatch')
+      throw new Error(`TC3230: Confirm card PIN screen did not open after a valid PIN (screen: ${now.slice(0, 400)})`)
+    }
     await this.typeOtpAndroid('4827')
     const mismatch = $('//*[contains(@text,"match") or contains(@text,"Match") or contains(@text,"do not") or contains(@text,"incorrect")]')
     await mismatch.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC3230: no inline mismatch error after a different confirmation PIN' })

@@ -953,32 +953,28 @@ class BusinessCardTerminatePage extends BasePage {
 
     if (browser.isIOS) {
       // Sheet-scoped row in the new build; older builds have no sheet id, so fall back to the plain row.
-      const sheetShown = await $('~assignBusinessCardUserSelection_screen').isExisting().catch(() => false)
+      const sheetShown = await this.userSelectionScreenIOS.isExisting().catch(() => false)
       const selfOption = sheetShown ? this.selfUserOptionIOS : this.selfUserOptionLegacyIOS
       await selfOption.waitForExist({
-        timeout: 15000,
+        timeout: 45000, // 2.26: the user list can take ~25 s to load after the sheet opens
         timeoutMsg: `User "${BH_SELF_NAME}" not found in Select User list`,
       })
-      await this.tap(selfOption)
-      await browser.pause(600)
-
-      if (await this.selectUserBtnIOS.isExisting().catch(() => false)) {
-        await this.tap(this.selectUserBtnIOS)
+      // The Assign Card To row and Continue stay in the tree behind the sheet, so only the sheet
+      // going away proves the user was picked; a tap while the list is still settling is lost, so retry once.
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        await this.tap(selfOption)
+        await browser.pause(600)
+        if (await this.selectUserBtnIOS.isExisting().catch(() => false)) {
+          await this.tap(this.selectUserBtnIOS)
+        }
+        const closed = await this.userSelectionScreenIOS
+          .waitForExist({ reverse: true, timeout: 10000 })
+          .then(() => true)
+          .catch(() => false)
+        if (closed) break
+        if (attempt === 2) throw new Error('Select User sheet did not close after choosing assignee on iOS')
+        console.warn('[BusinessCardTerminate] Select User sheet still open after tapping the user; tapping again')
       }
-
-      await browser.waitUntil(
-        async () => {
-          const sheetOpen = await this.userSelectionScreenIOS.isExisting().catch(() => false)
-          const selectedAssignee = await this.assigneeRowIOS.isExisting().catch(() => false)
-          const continueVisible = await this.continueBtnIOS.isExisting().catch(() => false)
-          return !sheetOpen || selectedAssignee || continueVisible
-        },
-        {
-          timeout: 10000,
-          interval: 500,
-          timeoutMsg: 'Select User sheet did not close after choosing assignee on iOS',
-        },
-      )
     } else {
       await this.selfUserOptionAndroid.waitForExist({
         timeout: 15000,
@@ -1281,6 +1277,32 @@ class BusinessCardTerminatePage extends BasePage {
     console.log(`[BusinessCard] TC5971 iOS closed by ${how}: terminated=${terminated} details=${details} terminate action=${action} still frozen=${frozen}`)
     if (terminated) throw new Error('TC5971: closing the confirmation terminated the card (iOS)')
     if (!details || !action) throw new Error('TC5971: Card Details with its Terminate action is not back after cancelling (iOS)')
+  }
+
+  /**
+   * Lead TC5971 (Android 2.28): Terminate on a card opens the "Terminate Card" confirmation; closing it with Back
+   * (never its confirm button) keeps the card: no "Card terminated" sheet, and Card Details with Terminate is back.
+   */
+  public async verifyCancelTerminateKeepsCardAndroid() {
+    const action = async () => (await this.terminateBtnAndroid.isExisting().catch(() => false)) || (await this.terminateRowAndroid.isExisting().catch(() => false))
+    if (!(await action())) {
+      await browser.execute('mobile: scrollGesture', { left: 540, top: 1200, width: 200, height: 600, direction: 'down', percent: 0.8 })
+      await browser.pause(500)
+    }
+    await browser.waitUntil(action, { timeout: 15000, interval: 500, timeoutMsg: 'TC5971: Terminate action not found on Card Details (Android)' })
+    const btn = (await this.terminateBtnAndroid.isExisting().catch(() => false)) ? this.terminateBtnAndroid : this.terminateRowAndroid
+    await this.tap(btn)
+    await this.terminateCardConfirmAndroid.waitForExist({ timeout: 10000, timeoutMsg: 'TC5971: "Terminate Card" confirmation did not open (Android)' })
+    const sheet = [...String(await browser.getPageSource().catch(() => '')).matchAll(/(?:text|content-desc)="([^"]{2,90})"/g)].map((m) => m[1])
+    console.log(`[BusinessCard] TC5971 Android confirmation: ${[...new Set(sheet)].filter((t) => /terminat|cancel|close|keep|sure/i.test(t)).join(' | ')}`)
+    await browser.back()
+    await this.terminateCardConfirmAndroid.waitForExist({ reverse: true, timeout: 10000, timeoutMsg: 'TC5971: the confirmation stayed open after Back (Android)' })
+    await browser.pause(1500)
+    const terminated = await this.cardTerminatedSuccessAndroid.isExisting().catch(() => false)
+    const back = await action()
+    console.log(`[BusinessCard] TC5971 Android closed by Back: terminated=${terminated} terminate action=${back}`)
+    if (terminated) throw new Error('TC5971: closing the confirmation terminated the card (Android)')
+    if (!back) throw new Error('TC5971: Card Details with its Terminate action is not back after cancelling (Android)')
   }
 
   public async terminateCard() {

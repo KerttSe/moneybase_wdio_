@@ -406,6 +406,7 @@ class BusinessCardAdminPage extends BasePage {
       },
     )
   }
+
   /**
    * Lead TC5972 (iOS 2.26): on the employee's card (Manage Cards -> other user's card -> Security) the administrator
    * can change each security option (Swipe Payments, Online Transactions, ATM Withdrawals, Contactless Payments).

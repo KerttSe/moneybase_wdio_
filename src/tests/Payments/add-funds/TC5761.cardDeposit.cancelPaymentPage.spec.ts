@@ -8,9 +8,8 @@ describe('[TC5761] Cancelling the card payment page', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   it('[TC5761] Closing the card payment page returns to the app without a deposit', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     await new LoginPage().loginFlow(AUTH)
-    await new AddFundsPage().verifyCancelCardPaymentPageIOS()
+    if (browser.isIOS) await new AddFundsPage().verifyCancelCardPaymentPageIOS()
+    else await new AddFundsPage().verifyCancelCardPaymentPageAndroid()
   })
 })

@@ -1274,37 +1274,6 @@ class BankTransferP2PIndividualPage extends BasePage {
     else await this.prepareSmokeP2PIOS('1')
   }
 
-  /** Lead TC5888: a zero P2P amount keeps Review payment disabled (a valid amount enables it). */
-  public async verifyP2PZeroAmountBlocked() {
-    await this.openP2PAmount()
-    await this.setP2PAmount('5')
-    if (!(await this.isP2PReviewEnabled())) throw new Error('TC5888: a valid amount should enable Review payment')
-    await this.setP2PAmount('0')
-    if (await this.isP2PReviewEnabled()) throw new Error('TC5888: a zero amount should keep Review payment disabled')
-  }
-
-  /** Lead TC5859: an amount above the wallet balance shows the balance with a deposit hint and blocks Review payment. */
-  public async verifyP2PAboveBalanceBlocked() {
-    await this.openP2PAmount()
-    const balanceText = browser.isIOS
-      ? $('-ios predicate string:label CONTAINS[c] "Balance:"')
-      : $('//*[contains(@text,"Balance:")]')
-    await balanceText.waitForExist({ timeout: 10000, timeoutMsg: 'TC5859: the amount screen does not show the wallet balance' })
-    const raw = String(browser.isIOS ? await balanceText.getAttribute('label') : await balanceText.getText())
-    const balance = Number((raw.match(/[\d,]+(?:\.\d+)?/) || ['0'])[0].replace(/,/g, ''))
-    if (!(balance > 0)) throw new Error(`TC5859: could not read the balance from "${raw}"`)
-    const above = String(Math.floor(balance) + 1000)
-    await this.setP2PAmount(above)
-    if (await this.isP2PReviewEnabled()) throw new Error(`TC5859: ${above} is above the balance ${balance} but Review payment is enabled`)
-    const hint = browser.isIOS
-      ? $('-ios predicate string:label CONTAINS[c] "deposit"')
-      : $('//*[contains(translate(@text,"DEPOSIT","deposit"),"deposit")]')
-    const shown = await hint.waitForExist({ timeout: 5000 }).then(() => true).catch(() => false)
-    console.log(`[P2P] balance ${balance}, typed ${above}, deposit hint shown: ${shown}`)
-    // Android 2.28 adds "make a deposit" to the balance line; iOS 2.26 only keeps Review payment disabled.
-    if (!shown && browser.isAndroid) throw new Error('TC5859: an amount above the balance should offer to make a deposit')
-  }
-
   /** Lead TC5834: a Moneybase contact's details show their name, mobile number and a Pay action (Pay is not tapped). */
   public async verifyContactDetailsShowNameMobileAndPay() {
     let name = ''
@@ -1337,6 +1306,37 @@ class BankTransferP2PIndividualPage extends BasePage {
     console.log(`[P2P] contact details: name "${name}" shown=${hasName}, mobile ${mobile || '-'}`)
     if (!hasName) throw new Error(`TC5834: contact details should show the contact's name "${name}"`)
     if (!mobile) throw new Error('TC5834: contact details should show the mobile number')
+  }
+
+  /** Lead TC5888: a zero P2P amount keeps Review payment disabled (a valid amount enables it). */
+  public async verifyP2PZeroAmountBlocked() {
+    await this.openP2PAmount()
+    await this.setP2PAmount('5')
+    if (!(await this.isP2PReviewEnabled())) throw new Error('TC5888: a valid amount should enable Review payment')
+    await this.setP2PAmount('0')
+    if (await this.isP2PReviewEnabled()) throw new Error('TC5888: a zero amount should keep Review payment disabled')
+  }
+
+  /** Lead TC5859: an amount above the wallet balance shows the balance with a deposit hint and blocks Review payment. */
+  public async verifyP2PAboveBalanceBlocked() {
+    await this.openP2PAmount()
+    const balanceText = browser.isIOS
+      ? $('-ios predicate string:label CONTAINS[c] "Balance:"')
+      : $('//*[contains(@text,"Balance:")]')
+    await balanceText.waitForExist({ timeout: 10000, timeoutMsg: 'TC5859: the amount screen does not show the wallet balance' })
+    const raw = String(browser.isIOS ? await balanceText.getAttribute('label') : await balanceText.getText())
+    const balance = Number((raw.match(/[\d,]+(?:\.\d+)?/) || ['0'])[0].replace(/,/g, ''))
+    if (!(balance > 0)) throw new Error(`TC5859: could not read the balance from "${raw}"`)
+    const above = String(Math.floor(balance) + 1000)
+    await this.setP2PAmount(above)
+    if (await this.isP2PReviewEnabled()) throw new Error(`TC5859: ${above} is above the balance ${balance} but Review payment is enabled`)
+    const hint = browser.isIOS
+      ? $('-ios predicate string:label CONTAINS[c] "deposit"')
+      : $('//*[contains(translate(@text,"DEPOSIT","deposit"),"deposit")]')
+    const shown = await hint.waitForExist({ timeout: 5000 }).then(() => true).catch(() => false)
+    console.log(`[P2P] balance ${balance}, typed ${above}, deposit hint shown: ${shown}`)
+    // Android 2.28 adds "make a deposit" to the balance line; iOS 2.26 only keeps Review payment disabled.
+    if (!shown && browser.isAndroid) throw new Error('TC5859: an amount above the balance should offer to make a deposit')
   }
 
   /**

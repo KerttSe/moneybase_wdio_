@@ -2,6 +2,7 @@ import BasePage from './BasePage'
 import { $, $$, browser } from '@wdio/globals'
 import type { ChainablePromiseElement } from 'webdriverio'
 import { waitForControlEnabled } from '../helpers/controlState.helper'
+import { loginPage } from './LoginPage'
 
 class PersonalDetailsPage extends BasePage {
   // ── Navigation entry points ───────────────────────────────────────────────
@@ -502,6 +503,39 @@ class PersonalDetailsPage extends BasePage {
     return field
   }
 
+  /**
+   * Lead TC5335 (iOS 2.26): on the Change Mobile passcode step one wrong passcode shows the wrong-passcode error and
+   * does not open the new number screen; the correct passcode then opens it (resetting the counter) and the screen is
+   * left with Back. No number is typed or submitted.
+   */
+  async verifyChangeMobileWrongPasscodeIOS(pin: string) {
+    const mobile = $('(//XCUIElementTypeButton[contains(@name,"editMobile")] | //XCUIElementTypeCell[starts-with(@label,"Mobile Number") or starts-with(@label,"Phone Number")] | //XCUIElementTypeStaticText[@name="Mobile Number" or @name="Phone Number"]/following::XCUIElementTypeButton[1])[1]')
+    await this.tap(mobile, 10000)
+    const confirm = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Confirm" OR name == "Confirm")')
+    if (await confirm.waitForExist({ timeout: 4000 }).then(() => true).catch(() => false)) await confirm.click()
+    const key = (d: string) => $(`~loginKeyPad_${d}`)
+    await key('1').waitForExist({ timeout: 15000, timeoutMsg: 'TC5335: the mobile row did not open the passcode screen (iOS)' })
+    const wrong = pin.split('').map((d) => String((Number(d) + 1) % 10)).join('')
+    for (const digit of wrong.split('')) { await key(digit).click(); await browser.pause(250) }
+    const error = $('-ios predicate string:(type == "XCUIElementTypeStaticText" OR type == "XCUIElementTypeTextView") AND (label CONTAINS[c] "wrong" OR label CONTAINS[c] "incorrect" OR label CONTAINS[c] "remaining")')
+    await error.waitForExist({ timeout: 30000, timeoutMsg: 'TC5335: no wrong-passcode error on the Change Mobile passcode step (iOS)' })
+    const field = $('-ios predicate string:type == "XCUIElementTypeTextField" AND visible == 1')
+    const advanced = (await field.isExisting().catch(() => false)) || !(await key('1').isExisting().catch(() => false))
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|TextView) [^>]*?label="([^"]{2,90})"/g)].map((m) => m[1])
+    console.log(`[PersonalDetails] TC5335 iOS wrong passcode on Change Mobile: number screen opened=${advanced}; screen: ${[...new Set(texts)].slice(0, 12).join(' | ')}`)
+    if (advanced) throw new Error('TC5335: a wrong passcode still opened the Change Mobile number screen (iOS)')
+    await browser.pause(1500)
+    for (const digit of pin.split('')) { await key(digit).click(); await browser.pause(250) }
+    await key('1').waitForExist({ timeout: 20000, reverse: true, timeoutMsg: 'TC5335: the correct passcode did not open the Change Mobile number screen after the error (iOS)' })
+    await field.waitForExist({ timeout: 15000, timeoutMsg: 'TC5335: the new mobile number field was not found after the correct passcode (iOS)' })
+    for (let i = 0; i < 2 && (await field.isExisting().catch(() => false)); i++) {
+      const back = $('//XCUIElementTypeNavigationBar//XCUIElementTypeButton[@name="BackButton" or @label="Back"]')
+      if (!(await back.isExisting().catch(() => false))) break
+      await back.click().catch(() => {})
+      await browser.pause(1000)
+    }
+  }
+
   /** Lead TC5472 / TC3166 (iOS 2.26): Continue stays disabled while the new mobile number is empty. Nothing is submitted. */
   async verifyChangeMobileContinueDisabledWhenEmptyIOS(pin: string) {
     const field = await this.openChangeMobileNumberIOS(pin, 'TC3166')
@@ -516,6 +550,102 @@ class PersonalDetailsPage extends BasePage {
       if (!(await field.isExisting().catch(() => false))) throw new Error('TC3166: Continue with an empty number left the Change Mobile screen (iOS)')
     }
     console.log('[TC3166] iOS Change Mobile: Continue does nothing while the number is empty')
+  }
+
+  /** Lead TC5332 (iOS 2.26): a new mobile number that belongs to another login is refused with an alert; no OTP opens and no code is entered. */
+  async verifyChangeMobileRegisteredNumberRejectedIOS(pin: string, registeredNumber: string) {
+    const national = registeredNumber.replace(/\D/g, '').replace(/^356/, '')
+    const field = await this.openChangeMobileNumberIOS(pin, 'TC5332')
+    const code = String(await $('~register_button_countryCode').getAttribute('label').catch(() => '') || '')
+    const codeText = String(await $('//*[@name="register_button_countryCode"]//XCUIElementTypeStaticText').getAttribute('label').catch(() => '') || '')
+    if (!`${code} ${codeText}`.includes('+356')) await loginPage.selectCountry('Malta')
+    await field.click()
+    await field.addValue(national)
+    await browser.pause(1000)
+    await browser.hideKeyboard().catch(() => undefined)
+    const continueBtn = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Continue" OR name == "Continue" OR name CONTAINS "button_continue")')
+    await browser.waitUntil(async () => String(await continueBtn.getAttribute('enabled').catch(() => '')) === 'true', { timeout: 10000, timeoutMsg: 'TC5332: Change Mobile Continue did not become active with a full number (iOS)' })
+    await continueBtn.click()
+    // Only a message that names the reason counts; a generic "An error occurred" could be any backend failure.
+    const alert = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND (label CONTAINS[c] "already" OR label CONTAINS[c] "registered" OR label CONTAINS[c] "in use" OR label CONTAINS[c] "another account")')
+    const genericError = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH[c] "An error occurred"')
+    const otp = $('-ios predicate string:name CONTAINS[c] "otp" OR label CONTAINS[c] "Enter the code" OR label CONTAINS[c] "SMS" OR label CONTAINS[c] "verification code"')
+    const texts = async () => [...String(await browser.getPageSource()).matchAll(/<XCUIElementType(?:StaticText|Button|Alert) [^>]*?label="([^"]*)"/g)].map((m) => m[1]).slice(0, 25).join(' | ')
+    await browser.waitUntil(async () => (await alert.isExisting().catch(() => false)) || (await otp.isExisting().catch(() => false)) || (await genericError.isExisting().catch(() => false)), {
+      timeout: 25000, interval: 500, timeoutMsg: 'TC5332: Continue with a registered number showed neither an alert nor an OTP step (iOS)',
+    }).catch(async (e) => { console.log(`[TC5332] iOS screen: ${await texts()}`); throw e })
+    const shown = await texts()
+    if (await otp.isExisting().catch(() => false) && !(await alert.isExisting().catch(() => false))) {
+      throw new Error(`TC5332: a number registered to another account moved on to the OTP step (iOS, no code entered): ${shown}`)
+    }
+    if (!(await alert.isExisting().catch(() => false))) throw new Error(`TC5332: no "already registered" message (iOS shows a generic error instead): ${shown}`)
+    console.log(`[TC5332] iOS alert: ${shown}`)
+    const ok = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Close", "Dismiss"}')
+    if (await ok.isExisting().catch(() => false)) await ok.click()
+  }
+
+  /**
+   * Lead TC5336 (iOS 2.26): on the code screen for a new mobile number a wrong code (111111) shows an error and the
+   * code can be typed again, and Resend is offered only after the countdown. The new number is a generated, unregistered
+   * one; its real code is never entered, so the login's number does not change. The flow is closed at the end.
+   */
+  async verifyChangeMobileNewNumberCodeIOS(pin: string, newNational: string) {
+    const field = await this.openChangeMobileNumberIOS(pin, 'TC5336')
+    const code = String(await $('~register_button_countryCode').getAttribute('label').catch(() => '') || '')
+    const codeText = String(await $('//*[@name="register_button_countryCode"]//XCUIElementTypeStaticText').getAttribute('label').catch(() => '') || '')
+    if (!`${code} ${codeText}`.includes('+356')) await loginPage.selectCountry('Malta')
+    await field.click()
+    await field.addValue(newNational)
+    await browser.pause(1000)
+    await browser.hideKeyboard().catch(() => undefined)
+    const continueBtn = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label == "Continue" OR name == "Continue" OR name CONTAINS "button_continue")')
+    await browser.waitUntil(async () => String(await continueBtn.getAttribute('enabled').catch(() => '')) === 'true', { timeout: 10000, timeoutMsg: 'TC5336: Change Mobile Continue did not become active with a full number (iOS)' })
+    const typed = String(await field.getAttribute('value').catch(() => '') || '').replace(/\D/g, '')
+    console.log(`[TC5336] iOS new number field holds ${typed.length} digits (typed ${newNational.length})`)
+    await continueBtn.click()
+    await browser.pause(3000)
+    // The keyboard cannot be dismissed on this screen; if the first tap did not leave it, tap the button's centre.
+    if (await field.isExisting().catch(() => false)) {
+      const r = await continueBtn.getElementRect(await continueBtn.elementId).catch(() => null)
+      if (r) await browser.execute('mobile: tap', { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) })
+      await browser.pause(3000)
+    }
+    const labels = async () => [...new Set([...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(\w+) [^>]*?(?:name|label)="([^"]{1,120})"[^>]*?enabled="(\w+)"/g)]
+      .map((m) => `${m[1]}:${m[2]}${m[3] === 'false' ? '(off)' : ''}`))].filter((t) => !/scroll bar|moneybase stg|Application|^Key:|UIKeyboard|dictation/.test(t))
+    const countdown = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label MATCHES "(?s).*[0-9]{1,2}:[0-9]{2}.*"')
+    await countdown.waitForExist({ timeout: 30000, timeoutMsg: 'TC5336: no code screen with a resend countdown after Continue (iOS)' })
+      .catch(async (e) => { console.log(`[TC5336] iOS after Continue: ${(await labels()).slice(0, 25).join(' | ')}`); throw e })
+    const first = String(await countdown.getAttribute('label'))
+    console.log(`[TC5336] iOS code screen: ${(await labels()).slice(0, 20).join(' | ')}`)
+    const resend = $('-ios predicate string:(type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND label CONTAINS[c] "resend" AND NOT (label MATCHES "(?s).*[0-9]{1,2}:[0-9]{2}.*")')
+    if (await resend.isExisting().catch(() => false) && String(await resend.getAttribute('enabled').catch(() => 'false')) === 'true') {
+      throw new Error(`TC5336: Resend is active while the countdown runs ("${first}") (iOS)`)
+    }
+    // One wrong code only, typed on the on-screen keyboard.
+    for (const d of '111111'.split('')) {
+      const key = $(`-ios predicate string:type == "XCUIElementTypeKey" AND label == "${d}"`)
+      if (await key.isExisting().catch(() => false)) await key.click()
+      else await browser.execute('mobile: type', { text: d }).catch(() => {})
+      await browser.pause(150)
+    }
+    await browser.pause(3500)
+    const afterWrong = await labels()
+    console.log(`[TC5336] iOS after a wrong code: ${afterWrong.slice(0, 20).join(' | ')}`)
+    if (!afterWrong.some((t) => /invalid|incorrect|wrong|not valid|try again|does not match/i.test(t))) {
+      throw new Error(`TC5336: no error after a wrong code on the new number code screen (iOS): ${afterWrong.slice(0, 12).join(' | ')}`)
+    }
+    if (!(await $('-ios predicate string:type == "XCUIElementTypeKey" AND label == "2"').isExisting().catch(() => false))) {
+      throw new Error('TC5336: after the wrong code the keyboard is gone, the code cannot be entered again (iOS)')
+    }
+    await resend.waitForExist({ timeout: 90000, interval: 2000, timeoutMsg: 'TC5336: no Resend after the countdown ended (iOS)' })
+    console.log(`[TC5336] iOS after the countdown: ${(await labels()).slice(0, 14).join(' | ')}`)
+    // Leave without a code: close / back out of the flow.
+    for (let i = 0; i < 3; i += 1) {
+      const out = $('-ios predicate string:type == "XCUIElementTypeButton" AND (name IN {"close", "BackButton"} OR label IN {"Close", "Back", "Cancel"})')
+      if (!(await out.isExisting().catch(() => false))) break
+      await out.click().catch(() => {})
+      await browser.pause(1200)
+    }
   }
 
   async verifyChangeMobileContinueDisabledWhenEmptyAndroid(pin: string) {
@@ -553,6 +683,138 @@ class PersonalDetailsPage extends BasePage {
       await browser.pause(1200)
     }
     if (await screen.isExisting().catch(() => false)) throw new Error('TC3166: Back did not leave the Change Mobile screen')
+  }
+  /**
+   * Lead TC5332 (Android 2.28): Change Mobile with a new number that already belongs to another Moneybase login is
+   * rejected with an alert; no OTP is sent and the Change Mobile screen stays. Starts on Personal Details.
+   */
+  async verifyChangeMobileRegisteredNumberRejectedAndroid(pin: string, registeredNumber: string) {
+    const national = registeredNumber.replace(/\D/g, '').replace(/^356/, '')
+    await this.tap($('//*[contains(@resource-id,"personalDetails_button_mobileNumber")]'), 10000)
+    const confirm = $('//*[@text="Confirm" or @content-desc="Confirm"]')
+    await confirm.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5332: no confirmation after tapping the mobile number' })
+    await this.tap(confirm)
+    await $('//*[contains(@resource-id,"pin_screen")]').waitForExist({ timeout: 15000, timeoutMsg: 'TC5332: Confirm did not open the current passcode screen' })
+    for (const digit of pin.split('')) {
+      await this.tap($(`//*[contains(@resource-id,"keypad_text_${digit}")]`))
+      await browser.pause(250)
+    }
+    const screen = $('//*[contains(@resource-id,"changeMobileNumber_screen")]')
+    await screen.waitForExist({ timeout: 20000, timeoutMsg: 'TC5332: the passcode did not open the Change Mobile number screen' })
+    const field = $('//*[contains(@resource-id,"changeMobileNumber_screen")]//android.widget.EditText')
+    await field.waitForExist({ timeout: 10000 })
+    // The country code starts on the account's own country (PD: +353); the registered login is a Malta number.
+    const code = $('//*[contains(@resource-id,"changeMobileNumber_screen")]//android.widget.Spinner')
+    if (!String(await code.getText().catch(() => '')).includes('+356')) {
+      await this.tap(code)
+      const search = $('(//android.widget.EditText)[1]')
+      await search.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5332: the country code picker did not open' })
+      await search.setValue('Malta')
+      await browser.hideKeyboard().catch(() => undefined)
+      const malta = $('(//android.widget.TextView[@text="Malta" or contains(@text,"Malta")])[last()]')
+      await malta.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5332: Malta is not in the country code picker' })
+      await this.tap(malta)
+      await browser.waitUntil(async () => String(await code.getText().catch(() => '')).includes('+356'), { timeout: 10000, timeoutMsg: 'TC5332: the country code did not change to +356' })
+    }
+    await field.click()
+    await field.addValue(national)
+    await browser.pause(1000)
+    await browser.hideKeyboard().catch(() => undefined)
+    const continueBtn = $('(//*[contains(@resource-id,"changeMobileNumber_screen")]//*[@text="Continue" or @content-desc="Continue"] | //*[@text="Continue" or @content-desc="Continue"])[1]')
+    await waitForControlEnabled(continueBtn, true, 'TC5332: Change Mobile Continue with a full number').catch(async (e) => {
+      const src = String(await browser.getPageSource())
+      const nodes = [...src.matchAll(/<([\w.]+) [^>]*?(?:text|content-desc)="([^"]{0,40})"[^>]*?enabled="(\w+)"[^>]*?clickable="(\w+)"/g)]
+        .map((m) => `${m[1].split('.').pop()}:"${m[2].replace(/\d/g, '#')}" en=${m[3]} cl=${m[4]}`)
+      console.log(`[TC5332] screen: ${nodes.slice(0, 30).join(' | ')}`)
+      throw e
+    })
+    await this.tap(continueBtn)
+    const alert = $('//*[contains(@text,"already") or contains(@text,"registered") or contains(@text,"in use") or contains(@text,"another account")]')
+    const otp = $('//*[contains(@resource-id,"otp") or contains(@resource-id,"mobileVerification") or contains(@text,"Enter the code") or contains(@text,"SMS")]')
+    await browser.waitUntil(async () => (await alert.isExisting().catch(() => false)) || (await otp.isExisting().catch(() => false)), {
+      timeout: 25000, interval: 500, timeoutMsg: 'TC5332: Continue with a registered number showed neither an alert nor an OTP step',
+    }).catch(async (e) => {
+      const texts = [...String(await browser.getPageSource()).matchAll(/ text="([^"]{2,120})"/g)].map((x) => x[1]).slice(0, 25).join(' | ')
+      console.log(`[TC5332] screen: ${texts}`)
+      throw e
+    })
+    if (await otp.isExisting().catch(() => false) && !(await alert.isExisting().catch(() => false))) {
+      await browser.back().catch(() => undefined)
+      throw new Error('TC5332: a number registered to another account moved on to the OTP step (no code entered)')
+    }
+    console.log(`[TC5332] alert: ${await alert.getText().catch(() => '')}`)
+    await $('//*[@text="OK" or @text="Ok" or @resource-id="android:id/button1"]').click().catch(() => undefined)
+    await browser.pause(1000)
+    for (let i = 0; i < 3 && (await screen.isExisting().catch(() => false)); i += 1) {
+      await browser.back()
+      await browser.pause(1200)
+    }
+  }
+
+  /**
+   * TC2974 (Android 2.28): Personal Details opened offline shows the offline message, Save is disabled and the
+   * fields cannot be edited. The caller switches the network; anything typed is discarded with Back.
+   */
+  async verifyPersonalDetailsOfflineLockedAndroid() {
+    const screen = $('//*[contains(@resource-id,"personalDetails_screen")]')
+    await screen.waitForExist({ timeout: 15000, timeoutMsg: 'Personal Details did not open offline' })
+    await $('//*[contains(@text,"currently offline") and contains(@text,"check your Wi-Fi")]')
+      .waitForExist({ timeout: 10000, timeoutMsg: 'TC2974: Personal Details shows no offline message' })
+    await waitForControlEnabled($('//*[contains(@resource-id,"personalDetails_button_save")]'), false, 'TC2974: Personal Details Save offline')
+    const field = $('(//*[contains(@resource-id,"personalDetails_screen")]//android.widget.EditText)[1]')
+    await field.waitForExist({ timeout: 10000 })
+    const before = await field.getText()
+    await field.click().catch(() => {})
+    await field.addValue('Q').catch(() => {})
+    await browser.pause(800)
+    const after = await field.getText().catch(() => before)
+    await browser.hideKeyboard().catch(() => undefined)
+    for (let i = 0; i < 3 && (await screen.isExisting().catch(() => false)); i += 1) {
+      await browser.back()
+      await browser.pause(1200)
+      const discard = $('//*[@resource-id="android:id/button2" or @text="Discard" or @text="DISCARD" or @text="Leave" or @text="LEAVE"]')
+      if (await discard.isDisplayed().catch(() => false)) await this.tap(discard)
+    }
+    if (after !== before) throw new Error(`TC2974: a Personal Details field could be edited offline ("${before}" became "${after}")`)
+  }
+
+  /**
+   * Lead TC5987 (iOS 2.26), More open and the network off: Personal Details tells the user they are offline and cannot be
+   * edited. Save is never tapped, so nothing typed here is kept. The caller switches the network.
+   */
+  async verifyPersonalDetailsOfflineLockedIOS() {
+    const read = async () => {
+      const src = String(await browser.getPageSource().catch(() => ''))
+      return [...new Set([...src.matchAll(/<XCUIElementType(?:StaticText|Button|Alert) [^>]*?label="([^"]{1,160})"/g)].map((m) => m[1]))]
+    }
+    await this.personalDetailsRowIOS.click()
+    await browser.pause(6000)
+    const labels = await read()
+    console.log(`[PersonalDetails] TC5987 iOS offline: ${labels.map((l) => l.replace(/\d{4,}|\S+@\S+/g, '***')).slice(0, 30).join(' | ')}`)
+    const told = labels.find((l) => /offline|no internet|connection|Wi-?Fi/i.test(l))
+    const ok = $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok"}')
+    if (await ok.isExisting().catch(() => false)) {
+      await ok.click().catch(() => {})
+      await browser.pause(1500)
+    }
+    if (!told) throw new Error('TC5987: opened offline, Personal Details shows no offline message (iOS)')
+    const field = this.firstNameInputIOS
+    if (!(await field.isExisting().catch(() => false))) {
+      console.log('[PersonalDetails] TC5987 iOS offline: the form does not open, so nothing can be edited')
+      return
+    }
+    const before = String(await field.getAttribute('value'))
+    const enabled = await field.isEnabled().catch(() => false)
+    if (enabled) {
+      await field.click().catch(() => {})
+      await field.addValue('Q').catch(() => {})
+      await browser.pause(800)
+    }
+    const after = String(await field.getAttribute('value').catch(() => before))
+    const save = await this.saveButtonIOS.isEnabled().catch(() => false)
+    console.log(`[PersonalDetails] TC5987 iOS offline: name field enabled=${enabled}, took text=${after !== before}, Save enabled=${save}`)
+    if (after !== before && save) throw new Error('TC5987: offline, a Personal Details field can be edited and Save is enabled (iOS)')
+    if (after !== before) throw new Error('TC5987: offline, a Personal Details field can be edited, only Save is disabled (iOS)')
   }
 }
 

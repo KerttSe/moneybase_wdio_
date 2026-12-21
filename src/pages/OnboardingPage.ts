@@ -3046,6 +3046,24 @@ export default class OnboardingPage extends BasePage {
     }
   }
 
+  /**
+   * TC3087 (Android 2.28): with valid names and the network off, Next shows the offline alert instead of creating the
+   * applicant, and the name screen stays. The caller switches the network off first.
+   */
+  async verifyPersonalDetailsSubmitOfflineAndroid() {
+    const next = this.onboardingNameNextBtn
+    await next.waitForExist({ timeout: 10000 })
+    await next.click()
+    const offline = $('//*[contains(@text,"check your Wi-Fi") or contains(@text,"currently offline") or contains(@text,"No internet") or contains(@text,"offline")]')
+    await offline.waitForExist({ timeout: 20000, timeoutMsg: 'TC3087: Next with no network showed no offline alert' })
+    console.log(`[Onboarding] names offline: ${await offline.getText().catch(() => '')}`)
+    if (await this.onboardingAddressScreen.isExisting().catch(() => false) || await this.onboardingDetailsScreen.isExisting().catch(() => false)) {
+      throw new Error('TC3087: onboarding moved past the name step with no network')
+    }
+    await $('//*[@text="OK" or @resource-id="android:id/button1"]').click().catch(() => {})
+    await this.onboardingNameScreen.waitForExist({ timeout: 10000, timeoutMsg: 'TC3087: the name screen did not stay after the offline alert' })
+  }
+
   async verifyValidationPersonalDetailsRejected() {
     const next = this.onboardingNameNextBtn
     await next.waitForExist({ timeout: 10000 })
@@ -3197,6 +3215,48 @@ export default class OnboardingPage extends BasePage {
     await this.fillHomeAddress({ ...address, addressLine2: '' })
     await nextScreen.waitForDisplayed({ timeout: 30000, timeoutMsg: 'Expected onboarding to advance with Address Line 2 left blank' })
     await this.onboardingAddressScreen.waitForDisplayed({ reverse: true, timeout: 10000 })
+  }
+
+  /**
+   * Lead TC5689: Address Line 1 and Address Line 2 keep at most `limit` characters. Types limit + 20 characters into
+   * each and reads back what the field kept. Onboarding is left on the address screen.
+   */
+  async verifyAddressLinesLimited(limit = 100) {
+    await this.openAddressForValidation()
+    const long = 'Triq il-Kbira '.repeat(10).slice(0, limit + 20)
+    const kept: Record<string, number> = {}
+    for (const [name, field] of [['Address Line 1', this.onboardingAddress1Input], ['Address Line 2', this.onboardingAddress2Input]] as const) {
+      await field.waitForExist({ timeout: 15000, timeoutMsg: `TC5689: ${name} is missing on the address screen` })
+      if (browser.isIOS) await this.typeIOSTextInput(field, long)
+      else { await field.clearValue(); await field.setValue(long) }
+      const value = String(browser.isIOS ? await field.getAttribute('value') : await field.getText())
+      kept[name] = value.length
+    }
+    if (browser.isIOS) await this.dismissIOSKeyboardIfOpen()
+    else await browser.hideKeyboard().catch(() => {})
+    console.log(`[Onboarding] TC5689 typed ${long.length} characters; kept ${JSON.stringify(kept)}`)
+    const over = Object.entries(kept).filter(([, n]) => n > limit)
+    if (over.length) {
+      // The field takes the text: the limit may be enforced when the address is submitted. Complete the rest and try Next.
+      await this.tap(this.onboardingAddressCountryBtn)
+      await this.selectSearchOption(this.addressCountrySearchInput, 'Malta')
+      await this.typeElement(this.onboardingCityInput, 'Valletta')
+      await this.typeElement(this.onboardingPostcodeInput, 'VLT 1000')
+      await this.tapNextButton(this.onboardingAddressNextBtn).catch(() => {})
+      await browser.pause(3000)
+      const stayed = await this.onboardingAddress1Input.isExisting().catch(() => false)
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const labels = browser.isIOS
+        ? [...src.matchAll(/<XCUIElementTypeStaticText [^>]*label="([^"]+)"/g)].map((m) => m[1])
+        : [...src.matchAll(/ text="([^"]+)"/g)].map((m) => m[1])
+      const message = labels.find((l) => /100|character|too long|maximum|max\b/i.test(l) && l.length < 160) || ''
+      console.log(`[Onboarding] TC5689 Next with ${JSON.stringify(kept)} characters: stayed on address=${stayed}; message="${message}"`)
+      if (!stayed) throw new Error(`TC5689: address lines of ${JSON.stringify(kept)} characters were accepted (limit ${limit}): onboarding moved past the address screen`)
+      if (!message) throw new Error(`TC5689: ${over.map(([k, n]) => `${k} kept ${n}`).join(', ')} characters and Next shows no length message (limit ${limit})`)
+      return
+    }
+    const short = Object.entries(kept).filter(([, n]) => n < limit)
+    if (short.length) throw new Error(`TC5689: ${short.map(([k, n]) => `${k} kept only ${n}`).join(', ')} characters; ${limit} should fit`)
   }
 
   /**

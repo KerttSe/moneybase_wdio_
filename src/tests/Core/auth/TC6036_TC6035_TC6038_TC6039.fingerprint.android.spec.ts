@@ -4,7 +4,7 @@ import page from '../../../pages/BiometricLoginPage'
 
 // Android 2.28 on BrowserStack with simulated biometrics (wdio.conf, only when this spec runs on its own with --spec). The
 // fingerprint is set up on the session's device only; nothing changes on the account.
-describe('[TC6036] [TC6035] [TC6038] [TC6039] Fingerprint sign-in (Android)', function () {
+describe('[TC6036] [TC6035] [TC6038] [TC6039] [TC6046] Fingerprint sign-in (Android)', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 900000))
   let enabled = false
   const needsFingerprint = (fn: () => Promise<void>) => async function (this: Mocha.Context) {
@@ -27,4 +27,5 @@ describe('[TC6036] [TC6035] [TC6038] [TC6039] Fingerprint sign-in (Android)', fu
 
   it('[TC6039] Cancelling the fingerprint prompt keeps the passcode', needsFingerprint(() => page.verifyFingerprintFallsBackToPasscodeAndroid('cancel', 'TC6039', AUTH.pin)))
 
+  it('[TC6046] The fingerprint switch in Settings turns it off and on', needsFingerprint(() => page.verifyFingerprintSwitchAndroid()))
 })

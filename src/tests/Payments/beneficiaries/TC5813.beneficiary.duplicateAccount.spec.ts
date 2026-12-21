@@ -10,13 +10,14 @@ describe('[TC5813] Add Beneficiary — duplicate account number', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   it('[TC5813] An account number that is already saved is refused', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
-    await new AddBeneficiaryPage().verifyDuplicateAccountNumberRejectedIOS({
+    const details = {
       name: 'Automation', surname: 'Duplicate', account: process.env.DUP_US_ACCOUNT || '123456789',
       bic: 'CHASUS33', bankName: 'JPMorgan Chase Bank',
-    })
+    }
+    const page = new AddBeneficiaryPage()
+    if (browser.isIOS) await page.verifyDuplicateAccountNumberRejectedIOS(details)
+    else await page.verifyDuplicateAccountNumberRejectedAndroid(details)
   })
 })

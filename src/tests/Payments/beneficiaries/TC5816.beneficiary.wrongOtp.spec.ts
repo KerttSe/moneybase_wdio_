@@ -10,10 +10,10 @@ describe('[TC5816] Add Beneficiary — wrong SMS code', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   it('[TC5816] A wrong code is refused and the beneficiary is not saved', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
-    await new AddBeneficiaryPage().verifyBeneficiaryWrongOtpIOS(beneficiaryValidationData())
+    const page = new AddBeneficiaryPage()
+    if (browser.isIOS) await page.verifyBeneficiaryWrongOtpIOS(beneficiaryValidationData())
+    else await page.verifyBeneficiaryWrongOtpAndroid(beneficiaryValidationData())
   })
 })

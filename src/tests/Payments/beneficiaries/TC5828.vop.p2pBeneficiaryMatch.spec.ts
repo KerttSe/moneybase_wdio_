@@ -12,8 +12,6 @@ describe('[TC5828] VOP - P2P bank transfer beneficiary', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   it('[TC5828] A Moneybase IBAN payee gets a name check, and the exact holder name shows Match', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     const iban = (process.env.VOP_KNOWN_IBAN || '').replace(/\s/g, '')
     const holder = (process.env.VOP_KNOWN_NAME || '').trim()
     const [first, ...rest] = holder.split(/\s+/)
@@ -21,6 +19,13 @@ describe('[TC5828] VOP - P2P bank transfer beneficiary', function () {
     if (!/^MT\d{2}[A-Z0-9]{20,}$/.test(iban) || !first || !last) throw new Error('TEST_PRECONDITION: TC5828 needs VOP_KNOWN_IBAN and a two-word VOP_KNOWN_NAME')
     await new LoginPage().loginFlow(AUTH)
     await home.ensureIndividualAccount()
+    if (browser.isAndroid) {
+      const { result, texts } = await new AddBeneficiaryPage().readVopResultAndroid({ name: first, surname: last, iban, bic: 'CCUHMTMTXXX', country: 'Malta' })
+      if (!texts.includes('Moneybase Ltd.')) throw new Error('TC5828: the payee is not shown as a Moneybase (P2P bank transfer) beneficiary (Android)')
+      if (result !== 'Match') throw new Error(`TC5828: expected Match for the exact holder name, got "${result}" (Android)`)
+      await VopPage.close()
+      return
+    }
     await new AddBeneficiaryPage().navigateBeneficiaryToVopIOS({ name: first, surname: last, iban, bic: 'CCUHMTMTXXX', country: 'Malta' })
     await VopPage.waitForVopScreen(30000)
     let result = ''

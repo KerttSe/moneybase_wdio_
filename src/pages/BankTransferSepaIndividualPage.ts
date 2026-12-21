@@ -1059,6 +1059,53 @@ class BankTransferSepaIndividualPage extends BasePage {
     console.log(`[TC6054] Back on the result left the flow; Home shows - €${Number(amount).toFixed(2)} (Android)`)
   }
 
+  /**
+   * Lead TC6098 (Android 2.28): airplane mode on the payment review screen. A 1 EUR SEPA to the smoke payee is taken to
+   * Review, the BrowserStack network is cut (no-network) and the slider is dragged: the app must tell the user they are
+   * offline and must not show a sent result. The network is then restored; whether the payment goes out afterwards is
+   * logged (TC5844), not asserted.
+   */
+  public async verifyAirplaneModeOnReviewAndroid(amount: number | string = 1) {
+    if (!browser.isAndroid) return
+    const { setBrowserStackNetwork } = await import('../helpers/browserstack.helper')
+    const texts = async () => [...new Set([...String(await browser.getPageSource().catch(() => '')).matchAll(/ (?:text|content-desc)="([^"]{2,80})"/g)].map((m) => m[1]))]
+    const offline = $('//*[contains(@text,"currently offline") or contains(@content-desc,"currently offline") or contains(@text,"check your Wi-Fi") or contains(@text,"No internet") or contains(@text,"no internet") or contains(@text,"internet connection") or contains(@text,"offline")]')
+    const result = $('//*[@text="PAYMENT STATUS" or contains(@resource-id,"transactionDetails_button_back") or contains(@text,"Payment sent") or contains(@text,"Payment Sent") or contains(@text,"on its way")]')
+    await this.prepareSmokeSepaAndroid(amount)
+    await this.ensureSliderReadyAndroid()
+    try {
+      await setBrowserStackNetwork('no-network')
+      const bannerOnReview = await offline.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)
+      console.log(`[TC6098] offline on Review: offline message=${bannerOnReview}`)
+      await this.dragSliderToRightAndroid().catch((e) => console.log(`[TC6098] slide: ${String(e).slice(0, 120)}`))
+      let sawOffline = bannerOnReview
+      let sent = false
+      await browser.waitUntil(async () => {
+        sawOffline = sawOffline || await offline.isExisting().catch(() => false)
+        sent = await result.isExisting().catch(() => false)
+        return sent
+      }, { timeout: 15000, interval: 1000 }).catch(() => {})
+      const shown = await texts()
+      console.log(`[TC6098] 15 s after sliding offline: offline message=${sawOffline}, sent result=${sent}; ${shown.slice(0, 30).join(' | ')}`)
+      if (sent) throw new Error('TC6098: with no network the payment showed a sent result (Android)')
+      if (!sawOffline) throw new Error(`TC6098: with no network the Review screen gave no offline message (Android): ${shown.slice(0, 20).join(' | ')}`)
+    } finally {
+      await setBrowserStackNetwork('reset').catch(() => {})
+    }
+    await browser.pause(8000)
+    const afterReset = await texts()
+    const sentLater = await result.isExisting().catch(() => false)
+    console.log(`[TC6098] network back: sent result now=${sentLater}; ${afterReset.slice(0, 30).join(' | ')}`)
+    for (let i = 0; i < 4; i++) {
+      if (await $('//*[contains(@resource-id,"home_screen")]').isExisting().catch(() => false)) break
+      await browser.back().catch(() => {})
+      await browser.pause(1500)
+    }
+    const home = String(await browser.getPageSource().catch(() => ''))
+    const minus = new RegExp(`- ?€ ?${Number(amount).toFixed(2).replace('.', '\\.')}`).test(home)
+    console.log(`[TC6098] Home after the network returned: shows - €${Number(amount).toFixed(2)}=${minus} (TC5844 info)`)
+  }
+
   public async sendSepaBySlideAndroid(amount: number | string = 11) {
     if (!browser.isAndroid) return
     await this.prepareSmokeSepaAndroid(amount)
@@ -1435,6 +1482,42 @@ class BankTransferSepaIndividualPage extends BasePage {
   }
 
   /**
+   * Lead TC5846 (iOS 2.26): on make payment to a EUR payee, an amount typed from the EUR wallet is cleared when
+   * "Pay from" changes to the US Dollar wallet. Review is never tapped; nothing is paid.
+   */
+  public async verifyWalletChangeResetsAmountIOS(payee: string) {
+    await this.openMakePaymentForPayee(payee)
+    for (const k of ['2', '5']) await this.pressAmountKey(k)
+    const before = await this.makePaymentAmountText()
+    if (before.replace(/[^\d]/g, '') !== '25') throw new Error(`TC5846: typing 25 shows "${before}" (iOS)`)
+    await this.pickPayFromWallet('US Dollar')
+    await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "PAY FROM • USD"')
+      .waitForExist({ timeout: 10000, timeoutMsg: 'TC5846: Pay from did not change to USD (iOS)' })
+    const after = await this.makePaymentAmountText()
+    const field = String(await this.makePaymentAmount.getAttribute('value').catch(() => '') ?? '')
+    console.log(`[SEPA] TC5846 iOS amount from EUR "${before}"; after Pay from USD "${after}" (field value "${field}")`)
+    if (/[1-9]/.test(after)) throw new Error(`TC5846: the amount was kept after changing the wallet to USD ("${before}" -> "${after}") (iOS)`)
+  }
+
+  /**
+   * Lead TC5846 (Android 2.28): on make payment to a EUR payee, an amount typed from the EUR wallet is cleared when
+   * "Pay from" changes to the US Dollar wallet. Review is never tapped; nothing is paid.
+   */
+  public async verifyWalletChangeResetsAmountAndroid(payee: string) {
+    await this.openMakePaymentForPayee(payee)
+    for (const k of ['2', '5']) await this.pressAmountKey(k)
+    const before = await this.makePaymentAmountText()
+    if (before.replace(/[^\d]/g, '') !== '25') throw new Error(`TC5846: typing 25 shows "${before}" (Android)`)
+    await this.pickPayFromWallet('US Dollar')
+    await browser.waitUntil(async () => (await this.screenTexts()).some((i) => /\bUSD\b|US Dollar|\$/.test(i.label)), { timeout: 10000, interval: 800 })
+      .catch(() => { throw new Error('TC5846: Pay from did not change to USD (Android)') })
+    await browser.pause(1000)
+    const after = await this.makePaymentAmountText()
+    console.log(`[SEPA] TC5846 Android amount from EUR "${before}"; after Pay from USD "${after}"`)
+    if (/[1-9]/.test(after)) throw new Error(`TC5846: the amount was kept after changing the wallet to USD ("${before}" -> "${after}") (Android)`)
+  }
+
+  /**
    * Lead TC5881 (iOS): paying a EUR payee from the USD wallet shows "You will send: Est US$…", and the estimate
    * follows the amount (EUR 1 -> EUR 10 multiplies it by about ten). Nothing is reviewed.
    */
@@ -1599,6 +1682,47 @@ class BankTransferSepaIndividualPage extends BasePage {
     const top = labels.filter((i) => i.label === 'To').map((i) => i.y).sort((a, b) => b - a)[0] ?? 0
     const bottom = labels.find((i) => i.label === 'Slide to make payment')?.y ?? Number.MAX_SAFE_INTEGER
     return labels.filter((i) => i.y >= top && i.y < bottom).map((i) => i.label)
+  }
+
+  /**
+   * Lead TC5827 (iOS), second half: a saved payee the bank does not match can still be paid. Review Payment (or a
+   * Verification of Payee sheet before it) shows No Match; the payment is confirmed anyway, the slider is dragged and
+   * the amount leaves the wallet (Home shows the minus amount).
+   */
+  public async payAfterNoMatchIOS(payee: string, amount = '1') {
+    await this.openMakePaymentForPayee(payee)
+    for (const k of amount) await this.pressAmountKey(k)
+    await browser.hideKeyboard().catch(async () => { await $('~makePayment_label_title').click().catch(() => {}) })
+    await this.makePaymentReview.waitForEnabled({ timeout: 10000, timeoutMsg: `TEST_PRECONDITION: TC5827: Review Payment is disabled for ${amount}` })
+    await this.makePaymentReview.click()
+    const vopSheet = $('~verificationOfPayee_screen')
+    await browser.waitUntil(async () => (await vopSheet.isExisting().catch(() => false))
+      || (await this.screenTexts()).some((i) => i.label === 'Slide to make payment'), {
+      timeout: 30000, interval: 800, timeoutMsg: 'TC5827: neither Review Payment nor a Verification of Payee sheet opened',
+    })
+    await browser.pause(2500)
+    const seen: string[] = []
+    if (await vopSheet.isExisting().catch(() => false)) {
+      const labels = (await this.screenTexts()).map((i) => i.label).filter((l) => !/scroll bar|moneybase stg/.test(l))
+      seen.push(...labels)
+      console.log(`[SEPA] TC5827 VOP sheet: ${labels.join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>').slice(0, 700)}`)
+      const go = $('-ios predicate string:type == "XCUIElementTypeButton" AND (label IN {"Confirm", "Continue", "Proceed", "Pay anyway", "Continue anyway", "Proceed anyway"} OR name == "review_button_confirm")')
+      await go.waitForExist({ timeout: 10000, timeoutMsg: 'TC5827: the Verification of Payee sheet offers no way to go on after No Match' })
+      await go.click()
+      await browser.waitUntil(async () => (await this.screenTexts()).some((i) => i.label === 'Slide to make payment'), {
+        timeout: 20000, timeoutMsg: 'TC5827: going on from No Match did not open Review Payment',
+      })
+      await browser.pause(1500)
+    }
+    const review = (await this.screenTexts()).map((i) => i.label).filter((l) => !/scroll bar|moneybase stg/.test(l))
+    seen.push(...review)
+    console.log(`[SEPA] TC5827 review: ${review.join(' | ').replace(/[A-Z]{2}\d{2}[ A-Z0-9]{10,}/g, '<iban>').slice(0, 700)}`)
+    if (!seen.some((l) => l === 'No Match' || l.startsWith('Name does not match') || /does not match/i.test(l))) {
+      throw new Error(`TC5827: no No Match name check before paying "${payee}" (iOS): ${seen.filter((l) => /match|verif|name/i.test(l)).join(' | ')}`)
+    }
+    await this.ensureSliderReadyIOS()
+    await this.dragSliderToRightIOS()
+    await this.verifySmokeSepaIOS(amount)
   }
 
   /**

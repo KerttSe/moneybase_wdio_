@@ -38,6 +38,31 @@ class AppLifecyclePage {
     if (asked < 1) throw new Error('TC5640: the login on a new device did not ask for the SMS code (iOS)')
   }
 
+  /** Lead TC5645 (iOS 2.26): after the app is removed and installed again, the next login asks for the SMS code. */
+  async verifyLoginAfterReinstallIOS(auth: AuthData, gapMs: number) {
+    const requested = browser.requestedCapabilities as Record<string, unknown>
+    const app = String(requested['appium:app'] ?? process.env.BS_APP_IOS ?? '')
+    const bundleId = String(requested['appium:bundleId'] ?? 'com.moneybase.quality')
+    if (!app) throw new Error('TEST_PRECONDITION: TC5645: the app to install again is not known (iOS)')
+    await browser.removeApp(bundleId)
+    if (await browser.isAppInstalled(bundleId)) throw new Error('TEST_PRECONDITION: TC5645: the app was not removed from the phone (iOS)')
+    // The same account signs in twice here, so the second login waits as long as separate runs do.
+    for (const until = Date.now() + gapMs; Date.now() < until;) {
+      await browser.pause(20000)
+      await browser.getWindowSize()
+    }
+    await browser.installApp(app)
+    await browser.activateApp(bundleId)
+    await browser.pause(5000)
+    const welcome = await $('~welcomeToMoneybase_screen').isExisting().catch(() => false)
+    const before = loginPage.smsCodesAsked
+    await loginPage.loginFlow(auth)
+    await HomeScreenPage.waitForHomeLoaded()
+    const asked = loginPage.smsCodesAsked - before
+    console.log(`[Lifecycle] TC5645 iOS after reinstalling: Welcome shown=${welcome}, SMS code asked ${asked} time(s), Home opened`)
+    if (asked < 1) throw new Error('TC5645: the login after reinstalling the app did not ask for the SMS code (iOS)')
+  }
+
   async verifyWelcomeSignInAfterAdvancing() {
     await browser.switchContext('NATIVE_APP')
     const next = browser.isIOS
@@ -273,6 +298,7 @@ class AppLifecyclePage {
       await browser.updateSettings({ waitForIdleTimeout: 10000 }).catch(() => {})
     }
   }
+
   /**
    * Lead TC5596 (Android 2.28): signed out, the recent-apps preview shows the Welcome screen itself, not a privacy
    * cover: the upper middle of the preview card has Welcome's blue and its white headline text. No login.
@@ -294,6 +320,7 @@ class AppLifecyclePage {
     const sameBlue = preview.mean.every((v, i) => Math.abs(v - live.mean[i]) <= 30)
     if (b < r + 40 || !sameBlue || preview.white < 0.002) throw new Error(`TC5596: the recent-apps preview does not show the Welcome content (${fmt(preview)})`)
   }
+
   /**
    * Lead TC6071 (Android 2.28): screens other than the card screen are not blocked from capture. A screenshot of Home
    * has real content (not a black secure-window frame) and its recent-apps preview shows Home too. Starts on Home.
@@ -548,6 +575,33 @@ class AppLifecyclePage {
       if (await this.notificationsGrantedAndroid()) throw new Error("TC6085: notifications are granted after Don't allow")
       console.log('[TC6085] Home works with notifications denied')
     }
+  }
+
+  /**
+   * Lead TC6086 (Android 12 and earlier, Android 2.28): with permissions not auto-granted, the first login reaches Home
+   * and no notification permission prompt appears (POST_NOTIFICATIONS only exists from Android 13). The screen is
+   * watched through the login and for 20 s on Home.
+   */
+  async verifyNoNotificationPromptBeforeAndroid13() {
+    const info = await browser.execute('mobile: deviceInfo') as { apiVersion?: string; platformVersion?: string }
+    if (Number(info?.apiVersion) >= 33) throw new Error(`TEST_PRECONDITION: TC6086 needs Android 12 or earlier (API ${info?.apiVersion})`)
+    let seen = ''
+    const watch = setInterval(() => {
+      this.notificationPromptAndroid.isExisting().then(async (on) => { if (on && !seen) seen = await this.notificationPromptAndroid.getText().catch(() => 'prompt') }).catch(() => {})
+    }, 1500)
+    try {
+      loginPage.keepAndroidPermissionPrompts = true
+      await loginPage.loginFlow(AUTH)
+      await HomeScreenPage.waitForHomeLoaded()
+      for (let i = 0; i < 10 && !seen; i += 1) {
+        if (await this.notificationPromptAndroid.isExisting().catch(() => false)) seen = await this.notificationPromptAndroid.getText().catch(() => 'prompt')
+        await browser.pause(2000)
+      }
+    } finally {
+      clearInterval(watch)
+    }
+    console.log(`[TC6086] Android ${info?.platformVersion} (API ${info?.apiVersion}): notification prompt ${seen ? `shown: "${seen}"` : 'not shown'}`)
+    if (seen) throw new Error(`TC6086: a notification permission prompt appeared on Android ${info?.platformVersion}: "${seen}"`)
   }
 
   /**

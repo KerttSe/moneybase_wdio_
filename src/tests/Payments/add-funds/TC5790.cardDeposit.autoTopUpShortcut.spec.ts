@@ -9,15 +9,15 @@ describe('[TC5790] Auto Top-Up from Card Deposit', function () {
   const page = new AddFundsPage()
 
   it('[TC5790] The Auto Top-Up button on Card Deposit opens Auto Top-Up', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)
     await page.openFromHome()
     await page.goToTopUp()
     try {
-      await page.verifyCardDepositOpensAutoTopUpIOS()
+      if (browser.isIOS) await page.verifyCardDepositOpensAutoTopUpIOS()
+      else await page.verifyCardDepositOpensAutoTopUpAndroid()
     } finally {
-      await page.leaveCardDepositToHomeIOS().catch(() => {})
+      if (browser.isIOS) await page.leaveCardDepositToHomeIOS().catch(() => {})
+      else await page.leaveCardDepositToHomeAndroid().catch(() => {})
     }
   })
 })

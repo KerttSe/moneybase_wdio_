@@ -156,6 +156,69 @@ class MoreMenuPage extends BasePage {
   }
 
   /**
+   * Lead TC5989 (iOS 2.26): in Documents, tapping the Proof of Address row starts the document upload (a source
+   * choice such as Photo Library / Take Photo / Choose File, or an upload screen). Nothing is chosen or uploaded; if
+   * Onfido opens instead it is only exited, never automated.
+   */
+  async verifyAddressDocumentStartsUploadIOS() {
+    await this.openItemIOS('Documents')
+    await $('//XCUIElementTypeNavigationBar[@name="Documents"]').waitForExist({ timeout: 15000, timeoutMsg: 'TC5989: Documents did not open (iOS)' })
+    const row = $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "Proof of Address"')
+    await row.waitForExist({ timeout: 10000, timeoutMsg: 'TC5989: no Proof of Address row (iOS)' })
+    await this.tap(row)
+    await browser.pause(3000)
+    const onfido = await $('-ios predicate string:label == "Choose your document" OR label CONTAINS[c] "onfido"').isExisting().catch(() => false)
+    const texts = [...String(await browser.getPageSource().catch(() => '')).matchAll(/<XCUIElementType(?:StaticText|Button|NavigationBar) [^>]*?(?:name|label)="([^"]{2,80})"/g)].map((m) => m[1])
+    const uploadWords = texts.filter((t) => /Photo Library|Take Photo|Choose File|Upload|Camera|Select (?:a )?file|Proof of Address/i.test(t))
+    const stillList = await $('-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "Identity Document"').isDisplayed().catch(() => false)
+    console.log(`[More] TC5989 iOS Proof of Address tapped: onfido=${onfido} list still shown=${stillList}; ${[...new Set(texts)].slice(0, 18).join(' | ')}`)
+    if (onfido) {
+      await $('~exit').click().catch(() => {})
+      throw new Error('TC5989: the address document opened Onfido; Onfido is never automated (iOS)')
+    }
+    const started = uploadWords.some((t) => /Photo Library|Take Photo|Choose File|Upload|Camera|Select (?:a )?file/i.test(t))
+    if (!started) throw new Error(`TC5989: tapping Proof of Address started no upload (iOS): ${[...new Set(texts)].slice(0, 12).join(', ')}`)
+    const dismiss = $('~PopoverDismissRegion')
+    if (await dismiss.isExisting().catch(() => false)) await dismiss.click().catch(() => {})
+    else await $('(//XCUIElementTypeNavigationBar//XCUIElementTypeButton)[1]').click().catch(() => {})
+    await browser.pause(1500)
+  }
+
+  /**
+   * Lead TC5989 (Android 2.28): in Documents, tapping the Proof of Address row starts the document upload (a source
+   * choice such as Camera / Gallery / Files, or the system picker). Nothing is chosen or uploaded: the choice is closed
+   * with Back. If Onfido opens instead it is only exited, never automated.
+   */
+  async verifyAddressDocumentStartsUploadAndroid() {
+    await this.openItem('Documents')
+    await $('//*[contains(@resource-id,"recyclerDocuments") or contains(@resource-id,"documentsList_screen")]')
+      .waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5989: Documents list did not load (Android)' })
+    const row = $('//*[@text="Proof of Address"]/ancestor-or-self::*[@clickable="true"][1]')
+    await row.waitForExist({ timeout: 10000, timeoutMsg: 'TC5989: no Proof of Address row (Android)' })
+    await this.tap(row)
+    await browser.pause(3000)
+    const pkg = String(await browser.getCurrentPackage().catch(() => ''))
+    const src = String(await browser.getPageSource().catch(() => ''))
+    const texts = [...src.matchAll(/ (?:text|content-desc)="([^"]{2,80})"/g)].map((m) => m[1])
+    const onfido = /onfido/i.test(src) || texts.includes('Choose your document')
+    const stillList = await $('//*[starts-with(@text,"Identity Document")]').isDisplayed().catch(() => false)
+    console.log(`[More] TC5989 Android Proof of Address tapped: package=${pkg} onfido=${onfido} list still shown=${stillList}; ${[...new Set(texts)].slice(0, 18).join(' | ')}`)
+    if (onfido) {
+      await browser.back().catch(() => {})
+      throw new Error('TC5989: the address document opened Onfido; Onfido is never automated (Android)')
+    }
+    const systemPicker = !pkg.includes('moneybase') && /documentsui|photopicker|gallery|camera|providers\.media|google\.android\.apps\.photos/i.test(pkg)
+    const choice = texts.some((t) => /Take (?:a )?Photo|Camera|Gallery|Photo Library|Choose (?:a )?File|Files|Upload|Select (?:a )?(?:file|photo)|Browse/i.test(t))
+    for (let i = 0; i < 3; i += 1) {
+      if ((await browser.getCurrentPackage().catch(() => '')).includes('moneybase') && (await $('//*[starts-with(@text,"Identity Document")]').isDisplayed().catch(() => false))) break
+      await browser.back().catch(() => {})
+      await browser.pause(1200)
+    }
+    if (!systemPicker && !choice) throw new Error(`TC5989: tapping Proof of Address started no upload (Android): ${[...new Set(texts)].slice(0, 12).join(', ')}`)
+    await this.backToMore().catch(() => {})
+  }
+
+  /**
    * Lead TC5415 / TC5417 (iOS): Moneybase Club shows the current tier with its balance requirement and the
    * four-tier progress (Starter → Elite with the balance range), and a user below the next tier gets "Join Club".
    * Join is only checked for presence, never tapped.
@@ -195,6 +258,67 @@ class MoreMenuPage extends BasePage {
     if (tiers.length !== 4 || !range) throw new Error(`TC5415: the tier progress should show all four tiers and the balance range (Android; tiers=${tiers.join('/')}, range="${range}")`)
     if (currentTier !== 'Elite' && !join) throw new Error(`TC5417: a ${currentTier} user below the next tier should see Join Club (Android)`)
     await this.backToMore()
+  }
+
+  private async clubTextsAndroid() {
+    const src = String(await browser.getPageSource().catch(() => ''))
+    return [...src.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&').replace(/&#10;/g, ' '))
+  }
+
+  /**
+   * Lead TC5416 / TC5418 (Android 2.28): Moneybase Club shows how many days are left in the current tier, and a user who
+   * has reached the next tier's threshold sees a Maintain button. Read-only: no button is tapped.
+   */
+  async verifyClubDaysLeftAndMaintainAndroid(opts: { daysLeft: boolean; maintain: boolean }) {
+    await this.openItem('Moneybase Club')
+    await this.id('tierDetails_screen').waitForDisplayed({ timeout: 15000, timeoutMsg: 'Moneybase Club did not open (Android)' })
+    await browser.pause(1500)
+    let texts = await this.clubTextsAndroid()
+    for (let i = 0; i < 2 && !texts.some((t) => /days? left|maintain/i.test(t)); i += 1) {
+      const { width, height } = await browser.getWindowSize()
+      await browser.action('pointer').move({ x: Math.round(width / 2), y: Math.round(height * 0.7) }).down().move({ duration: 500, x: Math.round(width / 2), y: Math.round(height * 0.35) }).up().perform()
+      await browser.pause(1000)
+      texts = [...new Set([...texts, ...(await this.clubTextsAndroid())])]
+    }
+    const days = texts.find((t) => /\d+\s*days?\s*(left|remaining)|days? left/i.test(t)) || ''
+    const maintain = texts.find((t) => /maintain/i.test(t)) || ''
+    console.log(`[Club] TC5416/TC5418 (Android) days="${days}" maintain="${maintain}" texts=${[...new Set(texts)].filter((t) => t.length < 90).slice(0, 25).join(' | ')}`)
+    await this.backToMore().catch(() => {})
+    if (opts.daysLeft && !days) throw new Error('TC5416: Moneybase Club shows no days left in the current tier (Android)')
+    if (opts.maintain && !maintain) throw new Error('TC5418: a user who reached the threshold sees no Maintain button (Android)')
+  }
+
+  /**
+   * Lead TC5962 (Android 2.28): in Explore Moneybase Club Benefits, tapping a plan feature expands its details and a
+   * second tap collapses them. Judged by the texts that appear after the first tap and go after the second.
+   */
+  async verifyPlanFeatureExpandsAndroid() {
+    await this.openItem('Moneybase Club')
+    await this.id('tierDetails_screen').waitForDisplayed({ timeout: 15000, timeoutMsg: 'Moneybase Club did not open (Android)' })
+    const explore = this.id('tierDetails_button_exploreClubBenefits')
+    await explore.waitForDisplayed({ timeout: 10000, timeoutMsg: 'TC5962: Explore Moneybase Club Benefits is missing (Android)' })
+    await this.tap(explore)
+    await explore.waitForDisplayed({ reverse: true, timeout: 15000 }).catch(() => {})
+    await browser.pause(1500)
+    const base = await this.clubTextsAndroid()
+    const feature = $('(//*[@clickable="true" and .//android.widget.TextView[string-length(@text) > 8] and not(.//*[@text="Starter" or @text="Select" or @text="Premier" or @text="Elite"]) and not(contains(@resource-id,"button_back")) and not(@content-desc="Back")])[1]')
+    if (!(await feature.isExisting().catch(() => false))) {
+      await this.backToMore().catch(() => {})
+      throw new Error(`TC5962: the plan features are not tappable (Android): ${base.filter((t) => t.length < 70).slice(0, 20).join(' | ')}`)
+    }
+    const label = String(await feature.$('.//android.widget.TextView').getText().catch(() => ''))
+    await this.tap(feature)
+    await browser.pause(1500)
+    const expanded = await this.clubTextsAndroid()
+    const added = expanded.filter((t) => !base.includes(t))
+    await this.tap(feature).catch(() => {})
+    await browser.pause(1500)
+    const collapsed = await this.clubTextsAndroid()
+    const stillThere = added.filter((t) => collapsed.includes(t))
+    console.log(`[Club] TC5962 (Android) feature "${label}": first tap added [${added.join(' | ')}]; after the second tap still shown [${stillThere.join(' | ')}]`)
+    await this.backToMore().catch(() => {})
+    if (!added.length) throw new Error(`TC5962: tapping the plan feature "${label}" expanded nothing (Android)`)
+    if (stillThere.length === added.length) throw new Error(`TC5962: a second tap on "${label}" did not collapse its details (Android)`)
   }
 
   /**

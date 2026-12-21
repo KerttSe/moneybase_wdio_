@@ -10,13 +10,13 @@ describe('[TC5740] Transaction Details — outgoing bank transfer', function () 
   const tx = new TransactionsPage()
 
   it('[TC5740] Outgoing bank transfer shows the beneficiary, IBAN and BIC (fees and reference when shown)', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)
     await home.ensureIndividualAccount()
     await tx.verifyRecentActivityVisible()
     await tx.tapShowAll()
     await tx.verifyTransactionsScreen()
-    await tx.verifyOutgoingBankTransferDetailsIOS()
+    if (browser.isIOS) await tx.verifyOutgoingBankTransferDetailsIOS()
+    // Android searches the list by title: VEG's outgoing SEPA transfer to a saved IBAN beneficiary.
+    else await tx.verifyOutgoingBankTransferDetailsAndroid(process.env.TX_OUTGOING_TITLE || 'To sfsdf sdfsdf')
   })
 })

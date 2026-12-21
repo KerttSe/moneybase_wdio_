@@ -6,7 +6,7 @@ describe('[TC6104] Moneybase web link opens the app', function () {
 
   it('[TC6104] A Moneybase web link tapped outside the app opens the app, not the browser', async function () {
     // Android 2.28 QA build, fresh install, no login.
-    if (!browser.isAndroid) return this.skip()
-    await page.verifyWebLinkOpensAppAndroid()
+    if (browser.isIOS) await page.verifyWebLinkOpensAppIOS()
+    else await page.verifyWebLinkOpensAppAndroid()
   })
 })

@@ -1672,7 +1672,8 @@ class HomeScreenPage extends BasePage {
     const generate = $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText"} AND label == "Generate Statement"')
     await generate.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TEST_PRECONDITION: the Statements screen has no Generate Statement (iOS)' })
     await this.tap(generate)
-    const errorText = $('-ios predicate string:label CONTAINS[c] "offline" OR label CONTAINS[c] "connection" OR label CONTAINS[c] "Wi-Fi" OR label CONTAINS[c] "internet" OR label CONTAINS[c] "went wrong" OR label CONTAINS[c] "try again"')
+    // The global "You're currently offline - Hide" bar is shown anyway and is not the answer.
+    const errorText = $('-ios predicate string:(label CONTAINS[c] "connection" OR label CONTAINS[c] "Wi-Fi" OR label CONTAINS[c] "internet" OR label CONTAINS[c] "went wrong" OR label CONTAINS[c] "try again") AND NOT (label ENDSWITH "- Hide")')
     let outcome = ''
     await browser.waitUntil(async () => {
       const alert = String(await browser.getAlertText().catch(() => '') || '')
@@ -2209,9 +2210,54 @@ class HomeScreenPage extends BasePage {
   }
 
   /**
+   * Lead TC5479 (iOS 2.26): with Support open and the network off, Chat shows an error instead of opening a
+   * conversation. The caller switches the network; the alert is closed.
+   */
+  public async verifySupportChatOfflineErrorIOS() {
+    await this.supportGreeting.waitForExist({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: Support is not open (iOS)' })
+    const chat = $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText", "XCUIElementTypeCell"} AND label == "Chat"')
+    await chat.waitForExist({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: Support has no Chat entry (iOS)' })
+    await this.tap(chat)
+    // The global "You're currently offline - Hide" bar is shown anyway and is not the answer.
+    const errorText = $('-ios predicate string:(label CONTAINS[c] "error" OR label CONTAINS[c] "went wrong" OR label CONTAINS[c] "Wi-Fi" OR label CONTAINS[c] "connection" OR label CONTAINS[c] "internet") AND NOT (label ENDSWITH "- Hide")')
+    let outcome = ''
+    await browser.waitUntil(async () => {
+      const alert = String(await browser.getAlertText().catch(() => '') || '')
+      if (alert) { outcome = `alert "${alert.replace(/\n/g, ' ')}"`; return true }
+      if (await errorText.isExisting().catch(() => false)) { outcome = `text "${await errorText.getAttribute('label').catch(() => '')}"`; return true }
+      return false
+    }, { timeout: 25000, interval: 700 }).catch(() => {})
+    const composer = $('-ios predicate string:(type IN {"XCUIElementTypeTextView", "XCUIElementTypeTextField"}) AND (value CONTAINS[c] "message" OR placeholderValue CONTAINS[c] "message" OR label CONTAINS[c] "message")')
+    const opened = await composer.isExisting().catch(() => false)
+    console.log(`[Support] TC5479 iOS Chat offline: ${outcome || 'nothing'}; composer=${opened}; screen: ${(await this.iosScreenTexts()).slice(0, 12).join(' | ')}`)
+    if (opened) throw new Error('TC5479: a chat conversation opened offline (iOS)')
+    if (!outcome) throw new Error('TC5479: Chat offline showed no error (iOS)')
+    if (outcome.startsWith('alert')) await browser.acceptAlert().catch(() => {})
+    else await $('-ios predicate string:type == "XCUIElementTypeButton" AND label IN {"OK", "Ok", "Close"}').click().catch(() => {})
+  }
+
+  /**
    * TC2865 (Android 2.28): with Support open and the network off, FAQ is not a blank or broken screen: the Freshchat
    * FAQ list (cached) or the SDK's own error is shown. The caller switches the network; leaves with Back.
    */
+  /**
+   * Lead TC5673 (iOS 2.26): with Support open and the network off, FAQ shows FAQ content (cached) or an error, never a
+   * blank screen. The caller switches the network. Read-only.
+   */
+  public async verifySupportFaqOfflineNotBlankIOS() {
+    await this.supportGreeting.waitForExist({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: Support is not open (iOS)' })
+    const faq = $('-ios predicate string:type IN {"XCUIElementTypeButton", "XCUIElementTypeStaticText", "XCUIElementTypeCell"} AND label == "FAQ"')
+    await faq.waitForExist({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: Support has no FAQ entry (iOS)' })
+    await this.tap(faq)
+    await browser.pause(6000)
+    const alert = String(await browser.getAlertText().catch(() => '') || '')
+    const texts = (await this.iosScreenTexts()).filter((t) => !/^(FAQs?|Search|Support|close|Close|Back|Done|You.re currently offline.*|Hide|Chat|Call Us)$/i.test(t) && !/scroll bar|moneybase stg/i.test(t))
+    const error = alert || texts.find((t) => /error|went wrong|wi-fi|connection|offline|try again/i.test(t)) || ''
+    console.log(`[Support] TC5673 iOS FAQ offline: ${error ? `error "${error.replace(/\n/g, ' ')}"` : 'no error'}; screen: ${texts.slice(0, 15).join(' | ')}`)
+    if (!error && texts.length < 3) throw new Error(`TC5673: FAQ offline opened an empty screen (iOS): ${texts.join(' | ')}`)
+    if (alert) await browser.acceptAlert().catch(() => {})
+  }
+
   public async verifySupportFaqOfflineNotBlankAndroid() {
     await $('//*[contains(@text,"how can we help you")]').waitForExist({ timeout: 10000, timeoutMsg: 'TEST_PRECONDITION: Support is not open' })
     await this.tap($('//*[@text="FAQ"]'))
@@ -2264,6 +2310,34 @@ class HomeScreenPage extends BasePage {
       : $('//*[starts-with(@text,"Hi ") and contains(@text,"how can we help you")]')
   }
 
+  /**
+   * Lead TC5478, TC5867 (iOS 2.26): the HELP bubble at the top right of a main tab opens Support, and closing it leaves
+   * the tab as it was. The bubble has no label, so it is the rightmost unlabelled button of the tab's bar.
+   */
+  public async verifyHelpFromTabsIOS(tc: string, tabs: Array<'Home' | 'Cards' | 'Pay' | 'Invest'>) {
+    for (const tab of tabs) {
+      const bar = $(`//XCUIElementTypeNavigationBar[@name="${tab}"]`)
+      await $(`-ios predicate string:type == "XCUIElementTypeButton" AND label == "${tab}" AND rect.y > 700`).click()
+      await browser.pause(2000)
+      // The first opening of Pay on an install asks to enable contacts.
+      if (await $('-ios predicate string:name == "ic_contacts_permission" OR label == "Enable Contacts"').isExisting().catch(() => false)) await this.dismissContactsPermissionIOS()
+      await bar.waitForExist({ timeout: 20000, timeoutMsg: `${tc}: the ${tab} tab did not open (iOS)` })
+      await browser.pause(3000)
+      const buttons = await $$(`//XCUIElementTypeNavigationBar[@name="${tab}"]/XCUIElementTypeButton[not(@name) and not(@label)]`).getElements()
+      const rects = []
+      for (const button of buttons) rects.push(await browser.getElementRect(button.elementId))
+      const help = [...rects].sort((a, b) => b.x - a.x)[0]
+      if (!help) throw new Error(`${tc}: the ${tab} tab has no Help button (iOS)`)
+      await browser.execute('mobile: tap', { x: Math.round(help.x + help.width / 2), y: Math.round(help.y + help.height / 2) })
+      const opened = await this.supportGreeting.waitForExist({ timeout: 10000 }).then(() => true).catch(() => false)
+      console.log(`[Support] ${tc} iOS ${tab}: ${buttons.length} unlabelled buttons, Help at ${help.x},${help.y} opened Support=${opened}`)
+      if (!opened) throw new Error(`${tc}: Help on the ${tab} tab did not open Support; screen: ${(await this.iosScreenTexts()).slice(0, 12).join(' | ')} (iOS)`)
+      await this.verifySupportOptions(false)
+      await this.closeSupport()
+      await bar.waitForExist({ timeout: 10000, timeoutMsg: `${tc}: closing Support did not leave the ${tab} tab (iOS)` })
+    }
+  }
+
   public async verifySignedInSupportOptions() {
     await this.openSupport()
     return this.verifySupportOptions(false)
@@ -2309,6 +2383,7 @@ class HomeScreenPage extends BasePage {
     await browser.activateApp('com.moneybase.qa')
     await browser.pause(2000)
   }
+
   /**
    * Lead TC5615 (iOS 2.26): signed out, on the mobile number screen, Support's Call Us hands the phone number to iOS,
    * which asks to place the call (a system "Call" alert) or opens the Phone app. The call is never placed: the alert is
@@ -2976,6 +3051,32 @@ class HomeScreenPage extends BasePage {
     return String(await icon.getAttribute('content-desc').catch(() => ''))
   }
 
+  /**
+   * Lead TC5780 (Android 2.28): an account with a single wallet (PD, EUR only) shows that wallet and its balance in the
+   * Home header without the wallet picker chevron that multi-wallet accounts have (see switchHeaderWalletAndroid).
+   */
+  public async verifySingleWalletHeaderWithoutPickerAndroid() {
+    await this.waitForHomeLoaded()
+    const currency = await this.headerWalletCurrencyAndroid()
+    const balance = $('//*[@resource-id="home_screen"]//android.widget.TextView[starts-with(@text,"€") or starts-with(@text,"$") or starts-with(@text,"£")]')
+    await balance.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5780: the Home header shows no wallet balance' })
+    if (!currency) throw new Error('TC5780: the Home header shows no wallet currency')
+    const chevron = $('//*[@resource-id="home_screen"]//android.widget.TextView[starts-with(@text,"€") or starts-with(@text,"$") or starts-with(@text,"£")]/following-sibling::android.view.View[@clickable="true"][1]')
+    const present = await chevron.isExisting().catch(() => false)
+    console.log(`[TC5780] header wallet ${currency} ${await balance.getText()}; picker chevron present: ${present}`)
+    if (present) {
+      const el = await chevron.getElement()
+      console.log(`[TC5780] chevron candidate rect ${JSON.stringify(await browser.getElementRect(el.elementId).catch(() => ({})))} desc "${await chevron.getAttribute('content-desc').catch(() => '')}"`)
+      await this.tap(chevron)
+      await browser.pause(2500)
+      const src = String(await browser.getPageSource().catch(() => ''))
+      const texts = [...src.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((m) => m[1])
+      console.log(`[TC5780] after tapping it: ${texts.join(' | ').slice(0, 900)}`)
+      await browser.back().catch(() => undefined)
+      throw new Error('TC5780: a single-wallet account shows the wallet picker chevron')
+    }
+  }
+
   public async switchHeaderWalletAndroid(currency: string) {
     await this.waitForHomeLoaded()
     const chevron = $('//*[@resource-id="home_screen"]//android.widget.TextView[starts-with(@text,"€") or starts-with(@text,"$") or starts-with(@text,"£")]/following-sibling::android.view.View[@clickable="true"][1]')
@@ -3054,6 +3155,29 @@ class HomeScreenPage extends BasePage {
     await this.verifyTotalWealthSectionVisible()
     await this.ensureVisibleByScrolling([$('-ios predicate string:label ==[c] "Recent Payees"')], 'Recent Payees section', 6).catch(() => {})
     if (await analytics.isExisting().catch(() => false)) throw new Error('TC3069: Home shows a Spend Analytics section for an account without transactions (iOS)')
+  }
+
+  /**
+   * TC3059 (Android 2.28): when every Total Wealth total is zero (€0.00, 0 Holdings, 0 Ongoing), the Investments,
+   * Savings and Cash rows each show "0%", not a blank, NaN or a crash.
+   */
+  public async verifyTotalWealthAllZeroSharesAndroid() {
+    await this.waitForHomeLoaded()
+    await this.verifyTotalWealthSectionVisible()
+    await this.ensureVisibleByScrolling([$('//*[@text="Cash"]')], 'Total Wealth Cash row', 4)
+    const texts = [...String(await browser.getPageSource()).matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((m) => m[1])
+    const start = texts.indexOf('Total Wealth')
+    const total = texts.slice(start + 1, start + 4).find((t) => /€/.test(t))?.trim() || ''
+    if (total !== '€0.00') throw new Error(`TEST_PRECONDITION: TC3059 needs a Total Wealth of €0.00 (got ${total || '-'})`)
+    const share = (label: string) => {
+      const i = texts.indexOf(label, start)
+      if (i < 0) return '(row missing)'
+      return texts.slice(i + 1, i + 5).find((t) => /%/.test(t)) || '(no percentage)'
+    }
+    const shares = { Investments: share('Investments'), Savings: share('Savings'), Cash: share('Cash') }
+    console.log(`[Home] zero Total Wealth shares: ${JSON.stringify(shares)}`)
+    const wrong = Object.entries(shares).filter(([, v]) => v !== '0%')
+    if (wrong.length) throw new Error(`TC3059: with zero Total Wealth each row should show 0%; got ${wrong.map(([k, v]) => `${k} ${v}`).join(', ')}`)
   }
 
   public async verifyTotalWealthZeroShares() {

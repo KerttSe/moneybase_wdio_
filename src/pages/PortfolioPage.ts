@@ -557,6 +557,28 @@ export default class PortfolioPage extends BasePage {
    * state checked is the overview's scroll position: scroll down until the portfolio card is gone, go Home, come back,
    * and the overview is still scrolled (a reload would show the portfolio card at the top again).
    */
+  /** Lead INV06 / TC2894 (iOS 2.26): scroll Invest past "Portfolio Value", go Home and back: Invest keeps its scroll position. */
+  async verifyInvestStateKeptAcrossTabsIOS() {
+    const top = $('-ios predicate string:label == "Portfolio Value" AND visible == 1')
+    await top.waitForExist({ timeout: 30000, timeoutMsg: 'TEST_PRECONDITION: Invest shows no Portfolio Value (iOS)' })
+    const { width, height } = await browser.getWindowSize()
+    for (let i = 0; i < 6 && (await top.isExisting().catch(() => false)); i += 1) {
+      await browser.execute('mobile: dragFromToForDuration', { fromX: Math.round(width / 2), fromY: Math.round(height * 0.7), toX: Math.round(width / 2), toY: Math.round(height * 0.3), duration: 0.4 })
+      await browser.pause(1200)
+    }
+    if (await top.isExisting().catch(() => false)) throw new Error('TEST_PRECONDITION: Invest did not scroll past Portfolio Value (iOS)')
+    const seen = [...String(await browser.getPageSource()).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]{3,40})"[^>]*?visible="true"/g)].map((m) => m[1]).slice(0, 8)
+    console.log(`[INV06] iOS scrolled Invest shows: ${seen.join(' | ')}`)
+    await $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Home"').click()
+    await $('~home_screen_view').waitForExist({ timeout: 20000, timeoutMsg: 'Home did not open from Invest (iOS)' })
+    await $('-ios predicate string:type == "XCUIElementTypeButton" AND label == "Invest"').click()
+    await browser.pause(3000)
+    const back = [...String(await browser.getPageSource()).matchAll(/<XCUIElementTypeStaticText [^>]*?label="([^"]{3,40})"[^>]*?visible="true"/g)].map((m) => m[1]).slice(0, 8)
+    console.log(`[INV06] iOS Invest after Home: ${back.join(' | ')}`)
+    if (await top.isExisting().catch(() => false)) throw new Error('TC2894: coming back to Invest showed it from the top (scroll was not kept, iOS)')
+    if (!back.some((t) => seen.includes(t))) throw new Error(`TC2894: Invest after Home shows none of the rows seen before leaving (iOS): ${back.join(' | ')}`)
+  }
+
   async verifyInvestStateKeptAcrossTabsAndroid() {
     const portfolio = $('//*[contains(@resource-id,"investments-overview-portfolio-card")]')
     await portfolio.waitForDisplayed({ timeout: 30000, timeoutMsg: 'TEST_PRECONDITION: the Invest overview shows no portfolio card' })

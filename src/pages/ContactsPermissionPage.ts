@@ -72,6 +72,28 @@ class ContactsPermissionPage extends BasePage {
     console.log(`[Contacts] TC5997 iOS intro again: second opening=${again}, after a restart=${afterRestart}`)
     if (again || afterRestart) throw new Error(`TC5997: the contacts intro came back ${again ? 'on the second opening of Pay' : 'after a restart'} (iOS)`)
   }
+
+  /** Lead TC5792: the first use of Pay explains why contacts are needed, and Continue brings up the iOS prompt. */
+  async verifyPromptOnFirstUse() {
+    if (!(await this.openPay())) throw new Error('TC5792: the first opening of Pay on a new install shows no contacts intro (iOS)')
+    // On 2.26 the intro's Continue is a StaticText, not a Button.
+    await $('-ios predicate string:(type == "XCUIElementTypeButton" OR type == "XCUIElementTypeStaticText") AND label == "Continue"').click()
+    const prompt = $('-ios predicate string:type == "XCUIElementTypeAlert" AND label CONTAINS[c] "Access Your Contacts"')
+    const shown = await prompt.waitForExist({ timeout: 15000 }).then(() => true).catch(() => false)
+    console.log(`[Contacts] TC5792 iOS after Continue: prompt=${shown}; ${(await this.labels()).slice(0, 15).join(' | ')}`)
+    if (!shown) throw new Error('TC5792: Continue on the contacts intro brought up no iOS contacts prompt (iOS)')
+  }
+
+  /** Lead TC5993, with the iOS prompt open: after Don't Allow, Pay asks to enable contacts. */
+  async verifyDeniedMessage() {
+    await $('-ios predicate string:type == "XCUIElementTypeButton" AND label BEGINSWITH "Don" AND label ENDSWITH "Allow"').click()
+    await browser.pause(4000)
+    const labels = await this.labels()
+    console.log(`[Contacts] TC5993 iOS after Don't Allow: ${labels.slice(0, 40).join(' | ')}`)
+    const message = labels.find((l) => /contacts/i.test(l) && /enable|allow|access|settings|permission/i.test(l))
+    if (!message) throw new Error('TC5993: with contacts refused, Pay shows no message about enabling them (iOS)')
+    if (!(await this.pay.isExisting().catch(() => false))) throw new Error(`TC5993: with contacts refused, Pay does not open; the screen says "${message}" (iOS)`)
+  }
 }
 
 export default new ContactsPermissionPage()

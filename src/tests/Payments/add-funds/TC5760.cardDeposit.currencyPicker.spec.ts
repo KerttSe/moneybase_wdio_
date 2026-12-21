@@ -9,15 +9,15 @@ describe('[TC5760] Card Deposit currency picker', function () {
   const page = new AddFundsPage()
 
   it('[TC5760] Choosing US Dollar switches the card deposit to USD', async function () {
-    // iOS 2.26 first; the Android branch is still to be written.
-    if (!browser.isIOS) return this.skip()
     await loginPage.loginFlow(AUTH)
     await page.openFromHome()
     await page.goToTopUp()
     try {
-      await page.verifyCardDepositCurrencyPickerIOS()
+      if (browser.isIOS) await page.verifyCardDepositCurrencyPickerIOS()
+      else await page.verifyCardDepositCurrencyPickerAndroid()
     } finally {
-      await page.leaveCardDepositToHomeIOS().catch(() => {})
+      if (browser.isIOS) await page.leaveCardDepositToHomeIOS().catch(() => {})
+      else await page.leaveCardDepositToHomeAndroid().catch(() => {})
     }
   })
 })

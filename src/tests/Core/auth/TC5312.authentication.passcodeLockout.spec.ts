@@ -36,14 +36,19 @@ describe('[TC5312] Authentication - Security', function () {
   it('AUTH-1.2 App locks after 3 invalid passcode attempts (TC200/TC3134)', async function () {
     const wrongPin = pin === '1111' ? '2222' : '1111'
 
-    await authenticationPage.enterPin(wrongPin)
-    await authenticationPage.waitForPasscodeError()
-
-    await authenticationPage.enterPin(wrongPin)
-    await authenticationPage.waitForPasscodeError()
-
-    await authenticationPage.enterPin(wrongPin)
-    await authenticationPage.waitForAccountLocked()
+    // Each attempt waits for the app's answer, so no digits are typed while it is still checking the last one.
+    let answer = ''
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      answer = await authenticationPage.enterWrongPinAndReadAnswer(wrongPin, answer)
+      console.log(`[Lockout] wrong passcode ${attempt}: ${answer}`)
+      if (answer === 'locked') {
+        if (attempt < 3) throw new Error(`TC3134: the app locked after ${attempt} wrong passcode(s) in this run; 3 expected`)
+        break
+      }
+      const left = Number(answer.match(/\d+/)?.[0])
+      if (attempt + left !== 3) throw new Error(`TC3134: after ${attempt} wrong passcode(s) the app says "${answer}"; 3 attempts expected in total`)
+    }
+    if (answer !== 'locked') throw new Error('TC200: the app did not lock after 3 wrong passcodes')
     await authenticationPage.verifyLockoutCountdownDecreases()
   })
 })

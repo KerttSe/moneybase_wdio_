@@ -4,7 +4,7 @@ import { LoginPage } from '../../../pages/LoginPage'
 import AddFundsPage from '../../../pages/AddFunds'
 import { AUTH } from '../../../data/credentials'
 
-describe('[TC5706] Add Funds', function () {
+describe('[TC5706] [TC5757] Add Funds — card deposit with 3DS', function () {
   this.timeout(Number(process.env.SPEC_MOCHA_TIMEOUT_MS || 600000))
 
   const loginPage = new LoginPage()
@@ -31,7 +31,7 @@ describe('[TC5706] Add Funds', function () {
     await addFundsPage.enterAmount(11)
   }))
 
-  it('AF-1.4 Continue to 3DS', smokeStep(async function () {
+  it('AF-1.4 [TC5757] Pay by card through 3DS and see the deposit approved', smokeStep(async function () {
     if (!(browser.isAndroid || browser.isIOS)) return this.skip()
     await addFundsPage.continueTo3DS()
   }))
