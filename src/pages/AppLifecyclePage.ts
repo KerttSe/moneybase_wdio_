@@ -5,6 +5,11 @@ import { navTab } from '../helpers/navTab'
 import { pngMeanRgb, pngRegionStats } from '../helpers/pngStats'
 import { AUTH, type AuthData } from '../data/credentials'
 
+type Region = [number, number, number, number]
+/** Part of the live iOS screen, and where the app switcher draws it: its card starts at 0.158 / 0.147 and is 0.685 of the size. */
+const LIVE_UNDER_SWITCHER_CARD: Region = [0.1, 0.15, 0.9, 0.85]
+const APP_SWITCHER_CARD: Region = [0.226, 0.25, 0.775, 0.729]
+
 class AppLifecyclePage {
   async verifyWelcomeCarousel() {
     await browser.switchContext('NATIVE_APP')
@@ -61,6 +66,35 @@ class AppLifecyclePage {
     const asked = loginPage.smsCodesAsked - before
     console.log(`[Lifecycle] TC5645 iOS after reinstalling: Welcome shown=${welcome}, SMS code asked ${asked} time(s), Home opened`)
     if (asked < 1) throw new Error('TC5645: the login after reinstalling the app did not ask for the SMS code (iOS)')
+  }
+
+  /**
+   * Lead TC6051 (Android 2.28): after the app's storage is cleared, the same account is a new device again: the app opens
+   * signed out and the login asks for the SMS code. Starts logged in; waits `gapMs` between the two logins.
+   */
+  async verifyClearStorageAsksSmsAgainAndroid(auth: AuthData, gapMs: number) {
+    if (!browser.isAndroid) throw new Error('verifyClearStorageAsksSmsAgainAndroid: Android only')
+    const pkg = this.appPackageAndroid()
+    await browser.terminateApp(pkg)
+    // The same account signs in twice here, so the second login waits as long as separate runs do.
+    for (const until = Date.now() + gapMs; Date.now() < until;) {
+      await browser.pause(20000)
+      await browser.getWindowSize()
+    }
+    await browser.execute('mobile: clearApp', { appId: pkg }).catch((e) => {
+      throw new Error(`TEST_PRECONDITION: TC6051: the device did not allow clearing the app's storage: ${String(e).slice(0, 160)}`)
+    })
+    // Clearing also takes back the permissions the session granted; without this the notification prompt covers the login.
+    await browser.execute('mobile: changePermissions', { permissions: ['android.permission.POST_NOTIFICATIONS'], action: 'grant', appPackage: pkg }).catch(() => {})
+    await browser.activateApp(pkg)
+    await $('//*[contains(@resource-id,"welcomeToMoneybase_screen") or contains(@resource-id,"welcomeToMoneybase_button_next")]')
+      .waitForExist({ timeout: 40000, timeoutMsg: 'TC6051: with its storage cleared the app did not open signed out on Welcome (Android)' })
+    const before = loginPage.smsCodesAsked
+    await loginPage.loginFlow(auth)
+    await HomeScreenPage.waitForHomeLoaded()
+    const asked = loginPage.smsCodesAsked - before
+    console.log(`[Lifecycle] TC6051 Android after clearing storage: SMS code asked ${asked} time(s), Home opened`)
+    if (asked < 1) throw new Error('TC6051: the login after clearing the app storage did not ask for the SMS code (Android)')
   }
 
   async verifyWelcomeSignInAfterAdvancing() {
@@ -321,6 +355,69 @@ class AppLifecyclePage {
     if (b < r + 40 || !sameBlue || preview.white < 0.002) throw new Error(`TC5596: the recent-apps preview does not show the Welcome content (${fmt(preview)})`)
   }
 
+  /** Lead TC5596 (iOS): signed out, the app-switcher card shows the Welcome screen itself, not a privacy cover. No login. */
+  async verifyNoPrivacyCoverWhenLoggedOutIOS() {
+    await browser.switchContext('NATIVE_APP')
+    await $('~welcomeToMoneybase_screen').waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear (iOS)' })
+    const live = await this.screenBandsIOS(Buffer.from(await browser.takeScreenshot(), 'base64'), LIVE_UNDER_SWITCHER_CARD)
+    const distance = AppLifecyclePage.bandDistance(live, await this.appSwitcherPreviewIOS())
+    // Checked on 2026-12-26: Welcome's own preview 19 (its carousel moves), another screen's 169.
+    console.log(`[TC5596] iOS distance between Welcome and its app-switcher preview: ${distance.toFixed(0)}`)
+    if (distance > 45) throw new Error(`TC5596: signed out, the app switcher does not show the Welcome screen (distance ${distance.toFixed(0)}) (iOS)`)
+    await $('~welcomeToMoneybase_screen').waitForExist({ timeout: 15000, timeoutMsg: 'TC5596: the app did not come back to Welcome from the app switcher (iOS)' })
+  }
+
+  /** Opens the iOS app switcher and returns what the app's card shows there; the app is brought back afterwards. */
+  private async appSwitcherPreviewIOS() {
+    const { width, height } = await browser.getWindowSize()
+    const x = Math.round(width / 2)
+    // The bottom-edge swipe is ignored while an app is open, so it is done from the iPhone's home screen.
+    await browser.execute('mobile: pressButton', { name: 'home' })
+    await browser.pause(1500)
+    await browser.execute('mobile: dragFromToWithVelocity', { pressDuration: 0.05, holdDuration: 1.5, velocity: 400, fromX: x, fromY: height - 1, toX: x, toY: Math.round(height * 0.55) })
+    await browser.pause(2000)
+    const png = Buffer.from(await browser.takeScreenshot(), 'base64')
+    await browser.activateApp(this.bundleIdIOS())
+    await browser.pause(2500)
+    return this.screenBandsIOS(png, APP_SWITCHER_CARD)
+  }
+
+  private bundleIdIOS() {
+    const caps = browser.capabilities as Record<string, unknown>
+    return String(caps['appium:bundleId'] || caps.bundleId || process.env.BS_IOS_BUNDLE_ID || 'com.moneybase.quality')
+  }
+
+  /** Mean colour of ten equal bands from top to bottom of a region: enough to tell the same screen from another one. */
+  private screenBandsIOS(png: Buffer, [left, top, right, bottom]: Region) {
+    const step = (bottom - top) / 10
+    return Array.from({ length: 10 }, (_, i) => pngRegionStats(png, 4, [left, top + i * step, right, top + (i + 1) * step]).mean)
+  }
+
+  /** Average colour distance between two captures of the same region, 0 (same) to 255. */
+  private static bandDistance(a: number[][], b: number[][]) {
+    return a.reduce((sum, band, i) => sum + band.reduce((s, v, c) => s + Math.abs(v - b[i][c]), 0) / 3, 0) / a.length
+  }
+
+  /**
+   * Lead TC5595 (iOS): signed in, the app switcher does not show the app's content. Welcome is captured first as a control:
+   * signed out its preview matches the live screen (TC5596), so a preview that differs from Home is a cover, not a bad
+   * capture. Starts on Welcome; `login` ends on Home. Read-only.
+   */
+  async verifyContentHiddenInAppSwitcherIOS(login: () => Promise<unknown>) {
+    const live = async () => this.screenBandsIOS(Buffer.from(await browser.takeScreenshot(), 'base64'), LIVE_UNDER_SWITCHER_CARD)
+    await $('~welcomeToMoneybase_screen').waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear (iOS)' })
+    const welcome = AppLifecyclePage.bandDistance(await live(), await this.appSwitcherPreviewIOS())
+    // Checked on 2026-12-26: Welcome's own preview 19 (its carousel moves), a still screen's 0, another screen's 169.
+    if (welcome > 45) throw new Error(`TEST_PRECONDITION: TC5595: signed out the app switcher does not show Welcome (distance ${welcome.toFixed(0)}), so it proves nothing about Home (iOS)`)
+    await login()
+    await HomeScreenPage.waitForHomeLoaded()
+    await browser.pause(2000)
+    const homeLive = await live()
+    const home = AppLifecyclePage.bandDistance(homeLive, await this.appSwitcherPreviewIOS())
+    console.log(`[TC5595] iOS distance between the live screen and its app-switcher preview: Welcome ${welcome.toFixed(0)}, Home ${home.toFixed(0)}`)
+    if (home <= 25) throw new Error(`TC5595: signed in, the app switcher shows the Home content (distance ${home.toFixed(0)}) (iOS)`)
+  }
+
   /**
    * Lead TC6071 (Android 2.28): screens other than the card screen are not blocked from capture. A screenshot of Home
    * has real content (not a black secure-window frame) and its recent-apps preview shows Home too. Starts on Home.
@@ -529,6 +626,20 @@ class AppLifecyclePage {
     console.log(`[TC6084] POST_NOTIFICATIONS revoked; granted now: ${await this.notificationsGrantedAndroid()}`)
   }
 
+  /** Takes contacts access back from the app (Android stops it for that) and signs in again with the passcode. */
+  async revokeContactsAndReopenAndroid(pin: string) {
+    const pkg = this.appPackageAndroid()
+    const declared = await browser.execute('mobile: getPermissions', { type: 'requested', appPackage: pkg }) as string[]
+    if (!declared.includes('android.permission.READ_CONTACTS')) throw new Error('TC6082: the app does not ask for contacts access at all (READ_CONTACTS is not in its manifest) (Android)')
+    await browser.execute('mobile: changePermissions', { permissions: ['android.permission.READ_CONTACTS'], action: 'revoke', appPackage: pkg })
+    await browser.pause(1500)
+    await browser.activateApp(pkg)
+    const keypad = $('//*[contains(@resource-id,"keypad_text_1")]')
+    await keypad.waitForDisplayed({ timeout: 40000, timeoutMsg: 'TC6082: the reopened app did not ask for the passcode (Android)' })
+    await (loginPage as unknown as { enterAndroidPinWithRetryIfStillOnPasscode(pin: string): Promise<void> }).enterAndroidPinWithRetryIfStillOnPasscode(pin)
+    await HomeScreenPage.waitForHomeLoaded()
+  }
+
   /**
    * Lead TC6084 / TC6085 (Android 13+, Android 2.28): with permissions not auto-granted (wdio.conf for these specs), the
    * system "Allow Moneybase to send you notifications?" prompt appears after the first login. Allow grants
@@ -633,6 +744,70 @@ class AppLifecyclePage {
     if (luminance > 110) throw new Error(`TC5630: the Welcome screen should be dark on a light device, mean luminance is ${luminance.toFixed(0)} of 255 (iOS)`)
   }
 
+  /** iOS 2.25: the five Welcome slides in order, told apart by their first words. */
+  private static readonly WELCOME_SLIDES_IOS = ['The ultimate', 'Stocks, ETFs', 'Send and receive', 'Manage all your company', 'Trusted']
+
+  private async welcomeSlideIOS() {
+    const src = String(await browser.getPageSource())
+    return AppLifecyclePage.WELCOME_SLIDES_IOS.findIndex((words) => src.includes(`label="${words}`))
+  }
+
+  /** Waits until the Welcome carousel has just moved to another slide by itself (optionally one that fits), so a tap lands early in it. */
+  private async freshWelcomeSlideIOS(fits: (index: number) => boolean = () => true) {
+    await browser.switchContext('NATIVE_APP')
+    await $('~welcomeToMoneybase_screen').waitForExist({ timeout: 40000, timeoutMsg: 'TEST_PRECONDITION: Welcome screen did not appear (iOS)' })
+    let previous = await this.welcomeSlideIOS()
+    for (const until = Date.now() + 60000; Date.now() < until;) {
+      const now = await this.welcomeSlideIOS()
+      if (now >= 0 && previous >= 0 && now !== previous && fits(now)) return now
+      if (now >= 0) previous = now
+    }
+    throw new Error('TEST_PRECONDITION: the Welcome carousel did not move by itself within a minute (iOS)')
+  }
+
+  private async pressWelcomeIOS(side: 'left' | 'right', ms = 60) {
+    const { width, height } = await browser.getWindowSize()
+    await browser.action('pointer', { parameters: { pointerType: 'touch' } })
+      .move({ x: Math.round(width * (side === 'right' ? 0.85 : 0.15)), y: Math.round(height * 0.45) }).down().pause(ms).up().perform()
+    await browser.pause(500)
+    return this.welcomeSlideIOS()
+  }
+
+  /**
+   * Lead TC5625 (iOS 2.25): on Welcome a tap on the right moves to the next slide and a tap on the left goes back; holding
+   * a slide pauses the carousel. Fresh install, no login.
+   */
+  async verifyWelcomeCarouselTapAndHoldIOS() {
+    const last = AppLifecyclePage.WELCOME_SLIDES_IOS.length - 1
+    const start = await this.freshWelcomeSlideIOS((i) => i > 0 && i < last)
+    const next = await this.pressWelcomeIOS('right')
+    const back = await this.pressWelcomeIOS('left')
+    console.log(`[TC5625] iOS slide ${start}; tap right -> ${next}; tap left -> ${back}`)
+    if (next !== start + 1) throw new Error(`TC5625: a tap on the right did not move to the next slide (${start} -> ${next}, iOS)`)
+    if (back !== start) throw new Error(`TC5625: a tap on the left did not go back to the previous slide (${next} -> ${back}, iOS)`)
+    const held = await this.freshWelcomeSlideIOS((i) => i > 0 && i < last - 1)
+    // A slide lasts ~4.5 s: without a pause a 9 s hold moves two slides on (one, if the release counts as a tap back).
+    const after = await this.pressWelcomeIOS('left', 9000)
+    console.log(`[TC5625] iOS 9 s hold: slide ${held} -> ${after}`)
+    if (after > held || after < held - 1) throw new Error(`TC5625: holding a slide for 9 s did not pause the carousel (${held} -> ${after}, iOS)`)
+  }
+
+  /** Lead TC5626 (iOS 2.25): a tap forward on the last Welcome slide wraps to the first one. Fresh install, no login. */
+  async verifyWelcomeCarouselWrapIOS() {
+    const last = AppLifecyclePage.WELCOME_SLIDES_IOS.length - 1
+    let slide = await this.freshWelcomeSlideIOS((i) => i > 0 && i < last)
+    const seen = [slide]
+    while (slide !== last && seen.length <= last + 1) {
+      const next = await this.pressWelcomeIOS('right')
+      seen.push(next)
+      if (next !== slide + 1) throw new Error(`TC5626: a tap forward should move one slide on, got ${seen.join(' -> ')} (iOS)`)
+      slide = next
+    }
+    const wrapped = await this.pressWelcomeIOS('right')
+    console.log(`[TC5626] iOS slides ${seen.join(' -> ')}; tap forward on the last slide -> ${wrapped}`)
+    if (wrapped !== 0) throw new Error(`TC5626: a tap forward on the last slide should wrap to the first, got slide ${wrapped} (iOS)`)
+  }
+
   // iOS Welcome rotates its pages on its own; wait for the Trust page and check its three badges.
   async verifyWelcomeTrustBadgesIOS() {
     if (!browser.isIOS) throw new Error('verifyWelcomeTrustBadgesIOS: iOS only')
@@ -708,6 +883,18 @@ class AppLifecyclePage {
     if (await loginPage.authLoginNavBar.isDisplayed().catch(() => false)) {
       throw new Error('TC3083: short background unexpectedly returned to authentication')
     }
+  }
+
+  /** Lead TC5670 (Android 2.28): after a 3-second background the Cards tab is still open and no passcode is asked. */
+  async verifyCardsTabSurvivesBackgroundAndroid() {
+    const cards = $('//*[contains(@resource-id,"cards_screen")]')
+    await $('//*[contains(@resource-id,"navigation_button_cards")]').click()
+    await cards.waitForDisplayed({ timeout: 20000, timeoutMsg: 'TC5670: the Cards tab did not open (Android)' })
+    await browser.execute('mobile: backgroundApp', { seconds: 3 })
+    await browser.pause(1500)
+    const keypad = await $('//*[contains(@resource-id,"loginKeyPad") or contains(@resource-id,"pin_screen")]').isExisting().catch(() => false)
+    if (keypad) throw new Error('TC5670: a 3-second background asked for the passcode again (Android)')
+    await cards.waitForDisplayed({ timeout: 15000, timeoutMsg: 'TC5670: Cards is not shown after a 3-second background (Android)' })
   }
 
   async verifyLongBackgroundRequiresLogin() {
